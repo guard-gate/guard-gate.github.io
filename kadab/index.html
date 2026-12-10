@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0a06">
+<title>مين الكداب؟</title>
+<style>
+:root{--bg:#0e0a06;--board:#1b130b;--line:#3a2716;--gold:#f0a93a;--cream:#f7efe1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--cream);font-family:Cairo,"Noto Kufi Arabic","Noto Sans Arabic",Tahoma,system-ui,sans-serif;
+  display:flex;justify-content:center;padding:8px 8px 14px;min-height:100vh}
+.app{width:100%;max-width:430px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pill{background:#fffaf0;color:#6b3d15;border-radius:999px;padding:4px 11px;
+  font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;box-shadow:0 1px 4px #0006}
+.pill b{color:#1f4d43;font-variant-numeric:tabular-nums}
+.title{font-size:13px;font-weight:800;color:#c8a877;letter-spacing:.2px}
+.bar{height:5px;border-radius:99px;background:#2a1c0f;overflow:hidden;border:1px solid #33220f}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d98b1c,#f0a93a);transition:width .3s}
+.board{position:relative;border-radius:18px;background:var(--board);border:1px solid var(--line);
+  padding:9px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 20px #0007}
+.scene{position:relative;border-radius:13px;overflow:hidden;border:1px solid #2f2011;background:#0d1626}
+.scene svg{display:block;width:100%;height:auto}
+.ask{font-size:12.5px;font-weight:700;color:#d9bf94;text-align:center;line-height:1.4}
+.cards{display:flex;flex-direction:column;gap:7px}
+.card{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:right;font:inherit;
+  background:#fffaf0;color:#2b1a0c;border:2px solid #e6d4b8;border-radius:13px;padding:8px 9px;
+  cursor:pointer;transition:transform .1s,border-color .12s,background .12s,opacity .2s}
+.card:active{transform:scale(.985)}
+.av{flex:none;width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:14px;margin-top:1px}
+.txt{min-width:0}
+.who,.say{display:block}
+.who{font-size:11px;font-weight:800;color:#8f6c42;line-height:1.4}
+.say{font-size:14px;line-height:1.4;font-weight:700;color:#2b1a0c;margin-top:1px}
+.card.good{border-color:#3f9d5c;background:#e9f7ee}
+.card.good .who{color:#2c6b41}
+.card.bad{border-color:#d3504c;background:#fdecea;animation:shake .3s ease}
+.card.dead{opacity:.45;pointer-events:none}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.fb{border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;line-height:1.45;display:none}
+.fb.on{display:block}
+.fb.ok{background:#173a26;border:1px solid #2f7a4d;color:#c9f2d8}
+.fb.no{background:#3a1a18;border:1px solid #8c3b36;color:#ffd6d2}
+.btn{width:100%;border:0;border-radius:13px;background:linear-gradient(180deg,#f5b84e,#e09a26);color:#3a2200;
+  font-family:inherit;font-size:15px;font-weight:800;padding:12px;cursor:pointer;box-shadow:0 3px 0 #8a5c10}
+.btn:active{transform:translateY(1px);box-shadow:0 2px 0 #8a5c10}
+.btn.ghost{background:#241708;color:#e8cf9f;border:1px solid #4a3115;box-shadow:none}
+.end{display:none;flex-direction:column;gap:10px;align-items:center;text-align:center;padding:14px 6px}
+.end.on{display:flex}
+.end h2{margin:0;font-size:22px;color:var(--gold)}
+.end .score{font-size:40px;font-weight:900;color:#fffaf0;line-height:1;font-variant-numeric:tabular-nums}
+.end p{margin:0;font-size:13px;color:#d9bf94;line-height:1.6}
+.end .row{display:flex;gap:8px;width:100%}
+.end .row .btn{flex:1}
+@media (max-width:340px){
+  .say{font-size:13px}
+  .card{padding:7px 8px;gap:7px}
+  .av{width:26px;height:26px;font-size:13px}
+  .ask{font-size:12px}
+  .btn{font-size:14px;padding:11px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="pill">المستوى <b id="lvl">١</b> / ١٠</span>
+    <span class="title">مين الكداب؟</span>
+    <span class="pill">نقط: <b id="pts">٠</b></span>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+
+  <div class="board" id="board">
+    <div class="scene" id="scene"></div>
+    <div class="ask" id="ask">واحد بس من التلاتة بيقول حاجة مش في المشهد. دوس عليه.</div>
+    <div class="cards" id="cards"></div>
+    <div class="fb" id="fb"></div>
+    <button class="btn" id="next" style="display:none">المستوى اللي بعده</button>
+  </div>
+
+  <div class="board end" id="end">
+    <h2>خلصت العشرة</h2>
+    <div class="score"><span id="final">٠</span> / ١٠</div>
+    <p id="verdict"></p>
+    <div class="row">
+      <button class="btn" id="again">العب تاني</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ============ بيانات المستويات ============ */
+/* المشهد كله مرسوم SVG جوه الصفحة: [شكل, x, y, مقياس, لون] */
+const LEVELS = [
+ { bg:'night',
+   items:[['moon',248,18,1],['star',34,26,.85],['star',112,14,.7],['star',186,42,.6],
+          ['house',28,104,1],['cat',146,166,1]],
+   chars:[
+    {n:'أحمد',c:'#c2543f',t:'فيه قطة قاعد قدام البيت',ok:true},
+    {n:'منى', c:'#3f7fc2',t:'الدنيا ليل والقمر طالع في السما',ok:true},
+    {n:'كريم',c:'#7a54c2',t:'فيه شمس طالعة في السما',ok:false}],
+   why:'المشهد ليل: قمر ونجوم. مفيش شمس خالص.' },
+
+ { bg:'room',
+   items:[['table',56,122,1.5],['cup',74,101,1],['cup',104,101,1],['cup',134,101,1],
+          ['plate',160,106,1],['apple',164,90,1],['apple',184,90,1],['chair',12,132,1]],
+   chars:[
+    {n:'عبده',c:'#c27a3f',t:'فيه أربع كراسي حوالين الطرابيزة',ok:false},
+    {n:'سعيد',c:'#3f9d6b',t:'فيه تلات كوبايات على الطرابيزة',ok:true},
+    {n:'هدى', c:'#b8487f',t:'فيه تفاحتين في الطبق',ok:true}],
+   why:'فيه كرسي واحد بس في المشهد، مش أربعة.' },
+
+ { bg:'street',
+   items:[['traffic',240,74,1.4],['car',26,150,1,'#c2453c'],['car',118,150,1,'#3f6fc2'],['person',204,142,1]],
+   chars:[
+    {n:'ليلى',c:'#b8487f',t:'إشارة المرور حمرا',ok:true},
+    {n:'نورا',c:'#7a54c2',t:'الإشارة خضرا والعربيات ماشية',ok:false},
+    {n:'طارق',c:'#3f6fc2',t:'فيه عربيتين واقفين في الشارع',ok:true}],
+   why:'الإشارة حمرا والنور الأخضر مطفي. مفيش عربية ماشية.' },
+
+ { bg:'grass',
+   items:[['sun',14,10,1],['fence',6,108,1.5],['sheep',16,150,1],['sheep',76,150,1],
+          ['sheep',136,150,1],['sheep',196,150,1],['chicken',252,152,.95],['chicken',286,152,.95]],
+   chars:[
+    {n:'حسن',c:'#3f9d6b',t:'فيه أربع خرفان في المزرعة',ok:true},
+    {n:'سلمى',c:'#c2543f',t:'فيه فرختين',ok:true},
+    {n:'فتحي',c:'#3f6fc2',t:'فيه تلات خرفان بس',ok:false}],
+   why:'عد الخرفان: أربعة. الكداب قال تلاتة.' },
+
+ { bg:'room',
+   items:[['clock',26,16,1.2],['window',118,18,1.2],['lamp',252,116,1],['bed',34,142,1.2]],
+   chars:[
+    {n:'مريم',c:'#b8487f',t:'الساعة بتبين تلاتة',ok:true},
+    {n:'ياسر',c:'#7a54c2',t:'الشباك مفتوح على الآخر',ok:false},
+    {n:'خالد',c:'#3f9d6b',t:'اللمبة مقفولة',ok:true}],
+   why:'الشباك مقفول والقزاز كله في مكانه.' },
+
+ { bg:'beach',
+   items:[['sun',252,12,1],['palm',16,66,1.15],['palm',96,80,.95],['boat',168,108,1]],
+   chars:[
+    {n:'رامي',c:'#c27a3f',t:'المركب واقفة على الرمل',ok:false},
+    {n:'هالة',c:'#3f6fc2',t:'فيه مركب في الماية',ok:true},
+    {n:'عمرو',c:'#3f9d6b',t:'فيه نخلتين على الرمل',ok:true}],
+   why:'المركب في الماية على الموج، مش على الرمل.' },
+
+ { bg:'party',
+   items:[['balloon',26,18,1,'#c2453c'],['balloon',66,40,1,'#3f6fc2'],['balloon',238,22,1,'#3f9d6b'],
+          ['cake',104,132,1.2],['gift',248,158,1]],
+   chars:[
+    {n:'دينا',c:'#b8487f',t:'التورتة عليها خمس شمعات',ok:true},
+    {n:'كريم',c:'#7a54c2',t:'فيه تلات بالونات',ok:true},
+    {n:'سيف', c:'#c2543f',t:'فيه هديتين تحت التورتة',ok:false}],
+   why:'فيه هدية واحدة بس، مش هديتين.' },
+
+ { bg:'rain',
+   items:[['bus',24,96,1.4],['umbrella',184,96,.95],['person',192,140,.95],['person',214,140,.95],
+          ['person',236,140,.95],['person',258,140,.95]],
+   chars:[
+    {n:'سامح',c:'#7a54c2',t:'الأتوبيس لونه أحمر',ok:false},
+    {n:'عبير',c:'#b8487f',t:'الدنيا بتمطر',ok:true},
+    {n:'مجدي',c:'#3f9d6b',t:'فيه أربع ناس مستنيين الأتوبيس',ok:true}],
+   why:'الأتوبيس أزرق، مش أحمر.' },
+
+ { bg:'room',
+   items:[['window',204,18,1.2],['moon',224,40,.55],['shelf',232,92,1.2],
+          ['bed',18,140,1.2],['catSleep',60,138,.9],['tv',206,146,1]],
+   chars:[
+    {n:'نادية',c:'#3f6fc2',t:'القطة نايمة على السرير',ok:true},
+    {n:'هشام',c:'#c2543f',t:'التليفزيون شغال',ok:false},
+    {n:'أشرف',c:'#3f9d6b',t:'فيه خمس كتب على الرف',ok:true}],
+   why:'شاشة التليفزيون سودا ومقفولة.' },
+
+ { bg:'stadium',
+   items:[['goal',14,126,1],['referee',124,138,1],['player',168,120,1,'#c2453c'],
+          ['player',206,120,1,'#c2453c'],['player',244,120,1,'#c2453c'],
+          ['player',152,172,1,'#3f6fc2'],['player',196,172,1,'#3f6fc2'],['ball',232,196,1]],
+   chars:[
+    {n:'مصطفى',c:'#c27a3f',t:'فيه تلات لعيبة بلبس أحمر',ok:true},
+    {n:'إيمان',c:'#b8487f',t:'الحكم واقف جنب الجون',ok:true},
+    {n:'وليد', c:'#7a54c2',t:'اللعيبة الزرق أكتر من الحمر',ok:false}],
+   why:'الزرق اتنين والحمر تلاتة، يعني الحمر أكتر.' }
+];
+/* ============ الرسومات (SVG جوه الصفحة، مفيش صور خارجية) ============ */
+const SH = {
+  moon: () => '<circle cx="18" cy="18" r="15" fill="#f7e6a8"/><circle cx="12" cy="12" r="3.2" fill="#e6d18d"/><circle cx="23" cy="22" r="2.2" fill="#e6d18d"/><circle cx="19" cy="8" r="1.6" fill="#e6d18d"/>',
+  star: () => '<path d="M7,0 L8.9,5.1 L14,7 L8.9,8.9 L7,14 L5.1,8.9 L0,7 L5.1,5.1 Z" fill="#ffe9a8"/>',
+  house: () => '<polygon points="45,0 92,36 0,36" fill="#8b4a2f"/><rect x="10" y="34" width="72" height="48" fill="#e2c39a"/><rect x="38" y="54" width="16" height="28" fill="#6b4326"/><rect x="16" y="44" width="16" height="14" fill="#ffe9a8" stroke="#6b4326" stroke-width="1.5"/><rect x="60" y="44" width="16" height="14" fill="#ffe9a8" stroke="#6b4326" stroke-width="1.5"/><rect x="0" y="80" width="92" height="4" fill="#5c3a24"/>',
+  cat: () => '<path d="M5,20 C0,17 2,9 7,10" stroke="#33303a" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="18" rx="11" ry="8" fill="#33303a"/><circle cx="24" cy="9" r="6.5" fill="#33303a"/><polygon points="19,4.5 20.5,0 23,5" fill="#33303a"/><polygon points="26,3.5 28.5,0 29.5,5.5" fill="#33303a"/><circle cx="22" cy="9" r="1.1" fill="#ffe9a8"/><circle cx="26.5" cy="9" r="1.1" fill="#ffe9a8"/>',
+  catSleep: () => '<ellipse cx="17" cy="18" rx="13" ry="6.5" fill="#33303a"/><circle cx="28" cy="15" r="5.5" fill="#33303a"/><polygon points="25,10.5 26,7 28.5,10" fill="#33303a"/><polygon points="29,9.5 31,7 32,10.5" fill="#33303a"/><path d="M26,15.5 h3" stroke="#ffe9a8" stroke-width="1.3" stroke-linecap="round"/><path d="M4,19 C0,16 2,10 6,11" stroke="#33303a" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  table: () => '<rect x="0" y="0" width="100" height="9" rx="2" fill="#a9713f"/><rect x="6" y="9" width="7" height="40" fill="#8a5a30"/><rect x="87" y="9" width="7" height="40" fill="#8a5a30"/>',
+  cup: () => '<rect x="2" y="4" width="12" height="14" rx="2" fill="#fffaf0" stroke="#c9a97c" stroke-width="1.2"/><rect x="3.5" y="6" width="9" height="4" fill="#b5762e"/><path d="M14,7.5 c4.5,0 4.5,7 0,7" stroke="#c9a97c" stroke-width="1.8" fill="none"/>',
+  plate: () => '<ellipse cx="23" cy="6" rx="23" ry="6" fill="#fffaf0" stroke="#d9c3a2" stroke-width="1.2"/>',
+  apple: () => '<circle cx="8" cy="10.5" r="7" fill="#c2453c"/><rect x="7.2" y="1.5" width="1.6" height="4" fill="#6b4326"/><ellipse cx="11.5" cy="3" rx="3" ry="1.6" fill="#4f8f4a" transform="rotate(-18 11.5 3)"/>',
+  chair: () => '<rect x="0" y="0" width="34" height="6" rx="2" fill="#8a5a30"/><rect x="2" y="6" width="4" height="14" fill="#8a5a30"/><rect x="28" y="6" width="4" height="14" fill="#8a5a30"/><rect x="0" y="20" width="34" height="6" rx="2" fill="#a9713f"/><rect x="2" y="26" width="4" height="28" fill="#8a5a30"/><rect x="28" y="26" width="4" height="28" fill="#8a5a30"/>',
+  traffic: () => '<circle cx="13" cy="15" r="11" fill="#ff4d4d" opacity=".22"/><rect x="0" y="0" width="26" height="64" rx="7" fill="#2c2c34"/><circle cx="13" cy="15" r="7" fill="#ff4d4d"/><circle cx="13" cy="33" r="7" fill="#4a3a12"/><circle cx="13" cy="51" r="7" fill="#1f4a2a"/><rect x="10" y="63" width="6" height="10" fill="#3a3a44"/>',
+  car: c => '<rect x="2" y="14" width="72" height="15" rx="5" fill="' + c + '"/><path d="M16,14 L25,4 h26 l10,10 z" fill="' + c + '"/><rect x="27" y="6" width="10" height="7" rx="1.5" fill="#cfe8f7"/><rect x="41" y="6" width="10" height="7" rx="1.5" fill="#cfe8f7"/><circle cx="18" cy="30" r="6" fill="#22222a"/><circle cx="18" cy="30" r="2.4" fill="#8a8a96"/><circle cx="58" cy="30" r="6" fill="#22222a"/><circle cx="58" cy="30" r="2.4" fill="#8a8a96"/><rect x="2" y="20" width="4" height="4" rx="1" fill="#ffe9a8"/>',
+  person: c => '<circle cx="10" cy="7" r="6" fill="#e8b98d"/><path d="M4,6 a6,6 0 0 1 12,0 z" fill="#2b1f18"/><rect x="3" y="13" width="14" height="18" rx="5" fill="' + (c || '#3f6fc2') + '"/><rect x="5" y="31" width="4" height="12" rx="2" fill="#2f3444"/><rect x="11" y="31" width="4" height="12" rx="2" fill="#2f3444"/>',
+  sun: () => {
+    let r = '<circle cx="22" cy="22" r="13" fill="#ffd45e"/>';
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, x1 = 22 + Math.cos(a) * 16, y1 = 22 + Math.sin(a) * 16,
+            x2 = 22 + Math.cos(a) * 21, y2 = 22 + Math.sin(a) * 21;
+      r += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#ffd45e" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    return r;
+  },
+  fence: () => {
+    let r = '';
+    for (let i = 0; i < 6; i++) {
+      const x = i * 17;
+      r += '<polygon points="' + x + ',6 ' + (x + 4.5) + ',0 ' + (x + 9) + ',6 ' + (x + 9) + ',34 ' + x + ',34" fill="#d9b98a"/>';
+    }
+    return r + '<rect x="0" y="11" width="98" height="4" fill="#c2a071"/><rect x="0" y="24" width="98" height="4" fill="#c2a071"/>';
+  },
+  sheep: () => '<ellipse cx="18" cy="16" rx="15" ry="10" fill="#f4f1e8"/><circle cx="34" cy="13" r="7" fill="#6b5a4a"/><circle cx="32" cy="11" r="1.3" fill="#fffaf0"/><rect x="6" y="24" width="3.5" height="6" fill="#4a4038"/><rect x="13" y="24" width="3.5" height="6" fill="#4a4038"/><rect x="21" y="24" width="3.5" height="6" fill="#4a4038"/><rect x="28" y="24" width="3.5" height="6" fill="#4a4038"/>',
+  chicken: () => '<ellipse cx="12" cy="17" rx="9" ry="7" fill="#f0e6d2"/><circle cx="19" cy="9" r="5.5" fill="#f0e6d2"/><polygon points="24,8 29,10 24,12" fill="#e8a33a"/><path d="M16,4 q1.5,-3 3,0 q1.5,-3 3,0" fill="#c2453c"/><circle cx="20.5" cy="8" r="1" fill="#2b1a0c"/><rect x="8" y="23" width="2.5" height="4" fill="#e8a33a"/><rect x="14" y="23" width="2.5" height="4" fill="#e8a33a"/>',
+  clock: () => '<circle cx="23" cy="23" r="20" fill="#fffaf0" stroke="#6b4326" stroke-width="2.5"/><circle cx="23" cy="6" r="1.4" fill="#8a6a44"/><circle cx="40" cy="23" r="1.4" fill="#8a6a44"/><circle cx="23" cy="40" r="1.4" fill="#8a6a44"/><circle cx="6" cy="23" r="1.4" fill="#8a6a44"/><line x1="23" y1="23" x2="23" y2="9" stroke="#2b1a0c" stroke-width="2.2" stroke-linecap="round"/><line x1="23" y1="23" x2="34" y2="23" stroke="#2b1a0c" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="23" r="1.8" fill="#2b1a0c"/>',
+  window: () => '<rect x="2" y="2" width="56" height="52" fill="#bcd8f0" stroke="#8a5a30" stroke-width="4"/><line x1="30" y1="2" x2="30" y2="54" stroke="#8a5a30" stroke-width="3"/><line x1="2" y1="28" x2="58" y2="28" stroke="#8a5a30" stroke-width="3"/><rect x="0" y="54" width="60" height="5" rx="2" fill="#8a5a30"/>',
+  lamp: () => '<rect x="11" y="42" width="14" height="5" rx="2" fill="#4a3115"/><rect x="17" y="26" width="3" height="17" fill="#4a3115"/><polygon points="5,26 31,26 25,11 11,11" fill="#8a6a44"/><circle cx="18" cy="30" r="4.2" fill="#6b6b76"/>',
+  bed: () => '<rect x="0" y="0" width="9" height="48" rx="3" fill="#6b4326"/><rect x="0" y="34" width="110" height="14" rx="3" fill="#8a5a30"/><rect x="6" y="20" width="102" height="16" rx="5" fill="#f4f1e8"/><rect x="12" y="17" width="24" height="11" rx="4" fill="#fffaf0" stroke="#d9c3a2"/><path d="M44,20 h58 a6,6 0 0 1 6,6 v10 h-64 z" fill="#b8487f"/><rect x="102" y="46" width="6" height="12" fill="#6b4326"/><rect x="2" y="46" width="6" height="12" fill="#6b4326"/>',
+  palm: () => '<path d="M22,88 C20,64 24,40 30,22" stroke="#8a5a30" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,21 C40,9 50,11 51,18 C43,18 34,19 30,23 Z" fill="#3f8f4a"/><path d="M30,21 C20,9 10,11 9,18 C17,18 26,19 30,23 Z" fill="#3f8f4a"/><path d="M30,20 C38,4 46,2 48,7 C40,11 34,16 30,23 Z" fill="#357a3f"/><path d="M30,20 C22,4 14,2 12,7 C20,11 26,16 30,23 Z" fill="#357a3f"/><path d="M30,21 C32,8 36,1 41,1 C38,9 34,16 31,23 Z" fill="#3f8f4a"/>',
+  boat: () => '<path d="M4,28 h62 l-10,12 h-42 z" fill="#8a5a30"/><rect x="33" y="2" width="3" height="26" fill="#6b4326"/><path d="M36,4 L36,26 L60,26 Z" fill="#fffaf0"/><path d="M33,8 L33,26 L14,26 Z" fill="#f0d9b0"/>',
+  cake: () => {
+    let r = '<rect x="0" y="50" width="80" height="6" rx="3" fill="#fffaf0"/><rect x="4" y="30" width="72" height="21" rx="4" fill="#e8b98d"/><rect x="4" y="30" width="72" height="6" fill="#fffaf0"/><rect x="10" y="17" width="60" height="14" rx="4" fill="#f0d9b0"/><rect x="10" y="17" width="60" height="5" fill="#fffaf0"/>';
+    for (let i = 0; i < 5; i++) {
+      const x = 17 + i * 12;
+      r += '<rect x="' + x + '" y="6" width="4" height="12" fill="#b8487f"/><ellipse cx="' + (x + 2) + '" cy="4" rx="2.2" ry="3" fill="#ffcf5e"/>';
+    }
+    return r;
+  },
+  balloon: c => '<path d="M13,30 C13,34 11,36 13,40" stroke="#c9a97c" stroke-width="1.4" fill="none"/><ellipse cx="13" cy="13" rx="11" ry="13" fill="' + (c || '#c2453c') + '"/><polygon points="13,26 9,30 17,30" fill="' + (c || '#c2453c') + '"/><ellipse cx="9" cy="9" rx="2.4" ry="3.6" fill="#fff" opacity=".35"/>',
+  gift: () => '<path d="M17,6 C10,-2 4,4 17,6 C30,4 24,-2 17,6" fill="#f0a93a"/><rect x="2" y="10" width="30" height="20" rx="2" fill="#3f9d6b"/><rect x="0" y="6" width="34" height="7" rx="2" fill="#357f57"/><rect x="14" y="6" width="6" height="24" fill="#f0a93a"/>',
+  bus: () => '<rect x="2" y="4" width="106" height="34" rx="6" fill="#3f6fc2"/><rect x="8" y="10" width="18" height="12" rx="2" fill="#cfe8f7"/><rect x="31" y="10" width="18" height="12" rx="2" fill="#cfe8f7"/><rect x="54" y="10" width="18" height="12" rx="2" fill="#cfe8f7"/><rect x="77" y="10" width="18" height="12" rx="2" fill="#cfe8f7"/><rect x="2" y="30" width="106" height="4" fill="#2f5490"/><circle cx="24" cy="42" r="7" fill="#22222a"/><circle cx="24" cy="42" r="2.6" fill="#8a8a96"/><circle cx="86" cy="42" r="7" fill="#22222a"/><circle cx="86" cy="42" r="2.6" fill="#8a8a96"/>',
+  umbrella: () => '<path d="M2,22 A20,20 0 0 1 42,22 Z" fill="#c2453c"/><path d="M2,22 h40" stroke="#8a2f28" stroke-width="2"/><rect x="21" y="22" width="2.5" height="16" fill="#6b4326"/><path d="M23.5,38 q0,5 -6,4" stroke="#6b4326" stroke-width="2.5" fill="none"/>',
+  tv: () => '<rect x="2" y="2" width="66" height="40" rx="5" fill="#22222a"/><rect x="6" y="6" width="58" height="32" rx="3" fill="#141a20"/><path d="M12,10 L26,10 L12,24 Z" fill="#ffffff" opacity=".06"/><rect x="28" y="42" width="14" height="4" fill="#22222a"/><rect x="18" y="46" width="34" height="4" rx="2" fill="#2c2c34"/>',
+  shelf: () => {
+    let r = '<rect x="0" y="30" width="60" height="4" rx="1" fill="#8a5a30"/>';
+    const cols = ['#b8487f', '#3f6fc2', '#3f9d6b', '#c27a3f', '#7a54c2'];
+    for (let i = 0; i < 5; i++) r += '<rect x="' + (i * 12) + '" y="6" width="9" height="24" rx="1" fill="' + cols[i] + '"/>';
+    return r;
+  },
+  goal: () => {
+    let r = '<rect x="0" y="0" width="90" height="4" fill="#fffaf0"/><rect x="0" y="0" width="4" height="46" fill="#fffaf0"/><rect x="86" y="0" width="4" height="46" fill="#fffaf0"/>';
+    for (let i = 1; i < 8; i++) r += '<line x1="' + (i * 11) + '" y1="0" x2="' + (i * 11) + '" y2="46" stroke="#fffaf0" stroke-width="1" opacity=".45"/>';
+    for (let i = 1; i < 4; i++) r += '<line x1="0" y1="' + (i * 11) + '" x2="90" y2="' + (i * 11) + '" stroke="#fffaf0" stroke-width="1" opacity=".45"/>';
+    return r;
+  },
+  referee: () => '<circle cx="10" cy="7" r="6" fill="#e8b98d"/><rect x="3" y="13" width="14" height="16" rx="4" fill="#2b2b33"/><rect x="7" y="13" width="2" height="16" fill="#fffaf0"/><rect x="12" y="13" width="2" height="16" fill="#fffaf0"/><rect x="5" y="29" width="4" height="11" fill="#2b2b33"/><rect x="11" y="29" width="4" height="11" fill="#2b2b33"/>',
+  player: c => '<circle cx="9" cy="6" r="5.5" fill="#e8b98d"/><rect x="2" y="11" width="14" height="13" rx="4" fill="' + (c || '#c2453c') + '"/><rect x="4" y="24" width="3.5" height="10" fill="#2f3444"/><rect x="10.5" y="24" width="3.5" height="10" fill="#2f3444"/>',
+  ball: () => '<circle cx="6" cy="6" r="5.5" fill="#fffaf0" stroke="#2b1a0c" stroke-width="1"/><circle cx="6" cy="6" r="1.7" fill="#2b1a0c"/>'
+};
+
+const BG = {
+  night:   { sky: ['#0d1a2f', '#26374f'], ground: '#1a2436', gy: 182 },
+  room:    { sky: ['#3b2a1c', '#241a12'], ground: '#1d140e', gy: 168 },
+  street:  { sky: ['#93abc6', '#d3dde6'], ground: '#4a4a52', gy: 172 },
+  grass:   { sky: ['#bfe4ff', '#eaf6ff'], ground: '#6fb35a', gy: 172 },
+  beach:   { sky: ['#cfeaff', '#f6fbff'], ground: '#f0dfae', gy: 152 },
+  party:   { sky: ['#2a2036', '#3d2b4e'], ground: '#241a2c', gy: 170 },
+  rain:    { sky: ['#8a97a6', '#b9c3cc'], ground: '#454a52', gy: 168 },
+  stadium: { sky: ['#a9d8f2', '#dff2ff'], ground: '#4f9e4a', gy: 150 }
+};
+
+function drawItem(it) {
+  const s = it[0], x = it[1], y = it[2], k = it[3] || 1, c = it[4];
+  const fn = SH[s];
+  if (!fn) return '';
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + k + ')">' + fn(c) + '</g>';
+}
+
+function sceneSVG(lv) {
+  const b = BG[lv.bg];
+  let o = '<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + b.sky[0] + '"/><stop offset="1" stop-color="' + b.sky[1] + '"/></linearGradient></defs>' +
+    '<rect width="320" height="220" fill="url(#skyg)"/>';
+  if (lv.bg === 'beach') {
+    o += '<rect x="0" y="126" width="320" height="26" fill="#4aa3c9"/>';
+    for (let i = 0; i < 6; i++) o += '<path d="M' + (i * 60 - 10) + ',140 q10,-5 20,0 q10,5 20,0" stroke="#bfe6f5" stroke-width="2" fill="none" opacity=".75"/>';
+  }
+  o += '<rect x="0" y="' + b.gy + '" width="320" height="' + (220 - b.gy) + '" fill="' + b.ground + '"/>';
+  if (lv.bg === 'rain') {
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 37) % 330, y = (i * 53) % 150 + 8;
+      o += '<line x1="' + x + '" y1="' + y + '" x2="' + (x - 6) + '" y2="' + (y + 16) + '" stroke="#eaf4fa" stroke-width="1.6" opacity=".6"/>';
+    }
+  }
+  if (lv.bg === 'street') for (let i = 0; i < 4; i++) o += '<rect x="' + (18 + i * 80) + '" y="198" width="34" height="4" rx="2" fill="#e8e2cf" opacity=".85"/>';
+  if (lv.bg === 'stadium') o += '<rect x="0" y="150" width="320" height="3" fill="#e9f6ea" opacity=".65"/>';
+  o += lv.items.map(drawItem).join('');
+  return '<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="المشهد">' + o + '</svg>';
+}
+
+/* ============ اللعبة ============ */
+const $ = id => document.getElementById(id);
+const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+let li = 0, score = 0, locked = false;
+
+function renderLevel() {
+  const lv = LEVELS[li];
+  $('scene').innerHTML = sceneSVG(lv);
+  $('lvl').textContent = AR(li + 1);
+  $('pts').textContent = AR(score);
+  $('prog').style.width = (li / LEVELS.length * 100) + '%';
+  $('fb').className = 'fb';
+  $('fb').textContent = '';
+  $('next').style.display = 'none';
+  $('ask').textContent = 'واحد بس من التلاتة بيقول حاجة مش في المشهد. دوس عليه.';
+  const wrap = $('cards');
+  wrap.innerHTML = '';
+  lv.chars.forEach((ch, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'card';
+    b.dataset.i = i;
+    const av = document.createElement('span');
+    av.className = 'av';
+    av.style.background = ch.c;
+    av.textContent = ch.n.charAt(0);
+    const txt = document.createElement('span');
+    txt.className = 'txt';
+    const who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = ch.n;
+    const say = document.createElement('span');
+    say.className = 'say';
+    say.textContent = ch.t;
+    txt.appendChild(who);
+    txt.appendChild(say);
+    b.appendChild(av);
+    b.appendChild(txt);
+    b.addEventListener('click', () => pick(i));
+    wrap.appendChild(b);
+  });
+  locked = false;
+  window.__state = { level: li + 1, score: score, liar: lv.chars.findIndex(c => !c.ok), answered: false };
+}
+
+function pick(i) {
+  if (locked) return;
+  const lv = LEVELS[li], ch = lv.chars[i];
+  const cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  const fb = $('fb');
+  if (ch.ok) {
+    const el = cards[i];
+    el.classList.add('bad');
+    setTimeout(() => el.classList.remove('bad'), 800);
+    fb.className = 'fb no on';
+    fb.textContent = 'لأ، ' + ch.n + ' كلامه صح. بص في المشهد تاني.';
+    return;
+  }
+  locked = true;
+  score++;
+  cards[i].classList.add('good');
+  cards.forEach((c, j) => { if (j !== i) c.classList.add('dead'); });
+  $('pts').textContent = AR(score);
+  fb.className = 'fb ok on';
+  fb.textContent = 'صح! ' + ch.n + ' هو الكداب. ' + lv.why;
+  $('ask').textContent = 'مين الكداب؟';
+  const btn = $('next');
+  btn.textContent = li === LEVELS.length - 1 ? 'شوف النتيجة' : 'المستوى اللي بعده';
+  btn.style.display = 'block';
+  window.__state = { level: li + 1, score: score, liar: i, answered: true };
+}
+
+function showEnd() {
+  $('board').style.display = 'none';
+  $('end').classList.add('on');
+  $('final').textContent = AR(score);
+  $('verdict').textContent = score === 10 ? 'عشرة من عشرة. مفيش كدبة عدت عليك.' :
+    score >= 7 ? 'لعب حلو. المستويات اللي جاية تبقى أصعب شوية.' :
+    'خد وقتك في المشهد قبل ما تدوس. جرّب تاني.';
+  $('prog').style.width = '100%';
+}
+
+$('next').addEventListener('click', () => {
+  if (li === LEVELS.length - 1) { showEnd(); return; }
+  li++;
+  renderLevel();
+  window.scrollTo(0, 0);
+});
+$('again').addEventListener('click', () => {
+  li = 0; score = 0;
+  $('end').classList.remove('on');
+  $('board').style.display = 'flex';
+  renderLevel();
+  window.scrollTo(0, 0);
+});
+
+/* نقاط للاختبار الآلي بس */
+window.__goto = i => { li = i; renderLevel(); };
+window.__levels = LEVELS.length;
+
+renderLevel();
+
+</script>
+</body>
+</html>
