@@ -1,14 +1,10 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<base href="../en/">
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130b">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Guard Gate">
@@ -176,62 +172,13 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
 <script>
 (function(){
   var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  if(!SDK||typeof SDK.init!=="function")return;
   var ready=false,playing=false;
   function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
   function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
-  function watch(){
-    var root=document.getElementById("root");if(!root)return;
-    try{new MutationObserver(function(){
-      var overlay=document.querySelector(".hrt-overlay");
-      var claim=document.querySelector(".hrt-claim");
-      if(overlay){stop();}
-      else if(claim){start();}
-    }).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
-  }
-  SDK.init().then(function(){ready=true;watch();}).catch(function(){});
-})();
-</script>
-<script>
-(function(){
-  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  if(!SDK||typeof SDK.init!=="function")return;
-  var ready=false,playing=false;
-  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
-  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
-  function watch(){
-    var root=document.getElementById("root");if(!root)return;
-    try{new MutationObserver(function(){
-      var overlay=document.querySelector(".hrt-overlay");
-      var claim=document.querySelector(".hrt-claim");
-      if(overlay){stop();}
-      else if(claim){start();}
-    }).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
-  }
-  SDK.init().then(function(){ready=true;watch();}).catch(function(){});
-})();
-</script>
-<script>
-(function(){
-  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  var ready=false,playing=false;
-  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
-  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
-  function copy(){
-    var ps=document.querySelectorAll('.hrt-card .hrt-card-text');
-    if(ps.length&&/Every visitor says/.test(ps[0].textContent)){
-      ps[0].innerHTML='Check the <b>Residents sheet</b>: the name, the flat and the time all have to match. <b>Let him in</b> when they do, otherwise <b>Reject him</b>.';
-      if(ps[1]) ps[1].innerHTML='<b>Search him</b> only when something feels off. It costs his patience.';
-      for(var i=2;i<ps.length;i++) ps[i].textContent='';
-    }
-    var pr=document.querySelector('.hrt-progress');
-    if(pr) for(var ti=0;ti<pr.childNodes.length;ti++){var nd=pr.childNodes[ti];if(nd.nodeType===3&&nd.nodeValue.indexOf('\u00b7 Goal ')>-1) nd.nodeValue=nd.nodeValue.replace('\u00b7 Goal ','\u00b7 Today ');}
-  }
   function tick(){
     var overlay=document.querySelector('.hrt-overlay');
     var claim=document.querySelector('.hrt-claim');
     if(overlay){stop();}else if(claim){start();}
-    copy();
   }
   function watch(){
     var root=document.getElementById('root');if(!root)return;
@@ -240,22 +187,6 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
   }
   watch();
   if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;}).catch(function(){});}
-})();
-</script>
-<script>
-(function(){
-  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  if(!SDK||typeof SDK.init!=="function")return;
-  var started=false,stopped=false;
-  function ls(){if(started)return;started=true;try{SDK.game.loadingStart()}catch(e){}}
-  function le(){if(stopped||!started)return;stopped=true;try{SDK.game.loadingStop()}catch(e){}}
-  SDK.init().then(function(){
-    ls();
-    var t=setInterval(function(){
-      if(document.querySelector(".hrt-cta")){clearInterval(t);setTimeout(le,150);}
-    },200);
-    setTimeout(function(){clearInterval(t);le();},15000);
-  }).catch(function(){});
 })();
 </script>
 </body>
