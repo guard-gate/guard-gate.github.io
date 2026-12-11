@@ -147,5 +147,93 @@ window.GGSetUpdate = function (o) {
 </script>
 <script data-cfasync="false" src="https://bauval.org/22/7a9da19aecaea18b90f27fdaf52fff14"></script>
 </div>
+<!-- update pill (English): reads version.json and shows a yellow "New version available" pill -->
+<style>
+#gg-upd-pill{position:fixed;z-index:60;top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border-radius:999px;
+  background:#FFD21E;color:#0A0A0C;font:800 13.5px/1 Cairo,system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;
+  box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.12);cursor:pointer;user-select:none;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;max-width:calc(100vw - 24px)}
+#gg-upd-pill:active{transform:translateX(-50%) scale(.97)}
+#gg-upd-pill svg{flex:none;display:block}
+#gg-upd-pill .gg-upd-x{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  border:0;border-radius:50%;background:rgba(0,0,0,.14);color:#0A0A0C;font:800 15px/1 system-ui,sans-serif;
+  cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.gg-upd-on .itch-shell{margin-top:46px;height:calc(100dvh - 96px);max-height:calc(100dvh - 96px)}
+.hrt-webupd{display:none !important}
+</style>
+<script>
+(function(){
+  var cur = String(window.GG_BUILD || "");
+  var shown = null, last = 0;
+  function newer(a, b){
+    var na = parseFloat(a), nb = parseFloat(b);
+    if(!isNaN(na) && !isNaN(nb)) return na > nb;
+    return a !== b;
+  }
+  function dismissed(v){
+    try { return sessionStorage.getItem("gg_upd_x_" + v) === "1"; } catch(e){ return false; }
+  }
+  function hide(){
+    var el = document.getElementById("gg-upd-pill");
+    if(el && el.parentNode) el.parentNode.removeChild(el);
+    document.documentElement.classList.remove("gg-upd-on");
+    shown = null;
+  }
+  function go(v){
+    var url = location.pathname + "?u=" + encodeURIComponent(v);
+    function jump(){ location.replace(url); }
+    try { fetch(url, {cache:"reload"}).then(jump, jump); } catch(e){ jump(); }
+  }
+  function show(v){
+    if(shown === v || dismissed(v)) return;
+    hide();
+    var pill = document.createElement("div");
+    pill.id = "gg-upd-pill";
+    pill.setAttribute("role", "button");
+    pill.setAttribute("tabindex", "0");
+    pill.setAttribute("aria-label", "New version available, tap to update");
+    pill.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>New version available</span>';
+    var x = document.createElement("button");
+    x.type = "button";
+    x.className = "gg-upd-x";
+    x.setAttribute("aria-label", "Not now");
+    x.textContent = "×";
+    x.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      try { sessionStorage.setItem("gg_upd_x_" + v, "1"); } catch(e){}
+      hide();
+    });
+    pill.appendChild(x);
+    pill.addEventListener("click", function(){ go(v); });
+    pill.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); go(v); }
+    });
+    document.body.appendChild(pill);
+    document.documentElement.classList.add("gg-upd-on");
+    shown = v;
+  }
+  function check(){
+    var now = Date.now();
+    if(now - last < 15000) return;
+    last = now;
+    try {
+      fetch("version.json?t=" + now, {cache:"no-store"})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(o){
+          if(o && o.version && newer(String(o.version), cur)) show(String(o.version));
+        })
+        .catch(function(){});
+    } catch(e){}
+  }
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(check, 1500); });
+  } else { setTimeout(check, 1500); }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") check();
+  });
+  window.addEventListener("focus", check);
+})();
+</script>
 </body>
 </html>
