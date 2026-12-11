@@ -70,6 +70,7 @@ window.GGSetUpdate = function (o) {
 /* ===== CrazyGames build: game only, no page chrome, fits their iframes ===== */
 .itch-head,.itch-closing{display:none !important}
 .hrt-rate{display:none !important}
+.hrt-webupd{display:none !important}
 #gg-apk,#ad-slot{display:none !important}
 html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}
 .itch-shell{max-width:none !important;height:100dvh !important;max-height:100dvh !important;padding:0 !important;display:flex !important;background:#120b04 !important}
@@ -239,8 +240,8 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
     try{new MutationObserver(tick).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
     tick();
   }
-  if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;watch();}).catch(function(){watch();});}
-  else{watch();}
+  watch();
+  if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;}).catch(function(){});}
 })();
 </script>
 </body>
