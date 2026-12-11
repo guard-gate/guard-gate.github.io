@@ -218,9 +218,16 @@ function qPoint(A,C,B,u){ var m=1-u;
   return {x:m*m*A.x+2*m*u*C.x+u*u*B.x, y:m*m*A.y+2*m*u*C.y+u*u*B.y}; }
 function qLen(A,C,B){ var n=20,l=0,i,p=qPoint(A,C,B,0),q;
   for(i=1;i<=n;i++){ q=qPoint(A,C,B,i/n); l+=Math.hypot(q.x-p.x,q.y-p.y); p=q; } return l; }
-function turnGeo(dir){
+function turnGeo(dir,side){
   var d=DIRS[dir];
   var A={x:d.ox+d.ax*(-96), y:d.oy+d.ay*(-96)};
+  if(side==='L'){
+    var lft={x:d.ay,y:-d.ax};
+    var B={x:lft.x*96-lft.y*31, y:lft.y*96+lft.x*31};
+    var k=(B.x-A.x)*d.ax+(B.y-A.y)*d.ay;
+    var C={x:A.x+d.ax*k, y:A.y+d.ay*k};
+    return {A:A,B:B,C:C,right:lft,Lq:qLen(A,C,B)};
+  }
   var C={x:A.x+d.ax*65, y:A.y+d.ay*65};
   var right={x:-d.ay, y:d.ax};
   var B={x:C.x+right.x*65, y:C.y+right.y*65};
@@ -233,7 +240,8 @@ function mkCar(dir,kind){
          rot0:Math.atan2(DIRS[dir].ax,-DIRS[dir].ay), turn:false, outT:BOX};
   c.rot=c.rot0;
   if((kind!=='amb') && st.turnP && Math.random()<st.turnP){
-    var g=turnGeo(dir);
+    var side=(st.day>=6 && Math.random()<0.38)?'L':'R';
+    var g=turnGeo(dir,side);
     c.turn=true; c.A=g.A; c.B=g.B; c.C=g.C; c.right=g.right; c.Lq=g.Lq;
     c.outT=-96+g.Lq;
   }
@@ -651,7 +659,7 @@ function drawCop(){
   }
 }
 
-window.__M={get st(){return st},front:frontWaiting,debugCar:function(dir,turn){var c=mkCar(dir,'taxi'); if(turn){var g=turnGeo(dir); c.turn=true;c.A=g.A;c.B=g.B;c.C=g.C;c.right=g.right;c.Lq=g.Lq;c.outT=-96+g.Lq;} return c;},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
+window.__M={get st(){return st},front:frontWaiting,debugCar:function(dir,turn,side){var c=mkCar(dir,'taxi'); if(turn){var g=turnGeo(dir,side||'R'); c.turn=true;c.A=g.A;c.B=g.B;c.C=g.C;c.right=g.right;c.Lq=g.Lq;c.outT=-96+g.Lq;} return c;},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
 
 /* ---------- boot ---------- */
 loadAssets(function(){
