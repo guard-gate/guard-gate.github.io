@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
-<base href="/">
+<base href="/en/">
 <script>
 (function(){
   var ok=/^(https?:)?\/\/([a-z0-9-]+\.)*(crazygames\.com|guard-gate\.github\.io)(\/|$)/i;
@@ -191,6 +191,8 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
   function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
   function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
   function tick(){
+    var rt=document.querySelector('.hrt-rate');
+    if(rt&&rt.parentNode){rt.parentNode.removeChild(rt);}
     var root=document.getElementById('root');
     if(root&&root.firstChild){loadingStop();}
     var overlay=document.querySelector('.hrt-overlay');
