@@ -3,6 +3,18 @@
 <head>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <base href="/">
+<script>
+(function(){
+  var ok=/^(https?:)?\/\/([a-z0-9-]+\.)*(crazygames\.com|guard-gate\.github\.io)(\/|$)/i;
+  var wo=window.open;
+  window.open=function(u){try{if(u&&!ok.test(String(u)))return null;}catch(e){}return wo.apply(window,arguments);};
+  document.addEventListener("click",function(ev){
+    var a=ev.target&&ev.target.closest?ev.target.closest("a[href]"):null;
+    if(!a)return;var h=a.getAttribute("href")||"";
+    if(/^https?:/i.test(h)&&!ok.test(h)){ev.preventDefault();ev.stopPropagation();}
+  },true);
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130b">
