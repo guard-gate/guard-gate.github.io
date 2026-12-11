@@ -172,10 +172,14 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
 <script>
 (function(){
   var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  var ready=false,playing=false;
+  var ready=false,playing=false,loadStarted=false,loadStopped=false;
+  function loadingStart(){if(loadStarted)return;try{SDK.game.loadingStart();loadStarted=true;}catch(e){}}
+  function loadingStop(){if(loadStopped)return;try{SDK.game.loadingStop();loadStopped=true;}catch(e){}}
   function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
   function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
   function tick(){
+    var root=document.getElementById('root');
+    if(root&&root.firstChild&&!loadStopped){loadingStop();}
     var overlay=document.querySelector('.hrt-overlay');
     var claim=document.querySelector('.hrt-claim');
     if(overlay){stop();}else if(claim){start();}
@@ -185,8 +189,10 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
     try{new MutationObserver(tick).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
     tick();
   }
-  watch();
-  if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;}).catch(function(){});}
+  if(SDK&&typeof SDK.init==='function'){
+    loadingStart();
+    SDK.init().then(function(){ready=true;loadingStart();watch();}).catch(function(){});
+  }
 })();
 </script>
 </body>
