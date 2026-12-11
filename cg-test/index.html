@@ -227,7 +227,7 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
       for(var i=2;i<ps.length;i++) ps[i].textContent='';
     }
     var pr=document.querySelector('.hrt-progress');
-    if(pr&&pr.textContent.indexOf('\u00b7 Goal ')>-1) pr.textContent=pr.textContent.replace('\u00b7 Goal ','\u00b7 Today ');
+    if(pr) for(var ti=0;ti<pr.childNodes.length;ti++){var nd=pr.childNodes[ti];if(nd.nodeType===3&&nd.nodeValue.indexOf('\u00b7 Goal ')>-1) nd.nodeValue=nd.nodeValue.replace('\u00b7 Goal ','\u00b7 Today ');}
   }
   function tick(){
     var overlay=document.querySelector('.hrt-overlay');
