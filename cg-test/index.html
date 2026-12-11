@@ -189,9 +189,10 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
     try{new MutationObserver(tick).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
     tick();
   }
+  watch();
   if(SDK&&typeof SDK.init==='function'){
     loadingStart();
-    SDK.init().then(function(){ready=true;loadingStart();watch();}).catch(function(){});
+    SDK.init().then(function(){ready=true;loadingStart();}).catch(function(){});
   }
 })();
 </script>
