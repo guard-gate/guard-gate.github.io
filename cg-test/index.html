@@ -184,24 +184,27 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
 </script>
 <script>
 (function(){
-  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
-  var ready=false,playing=false,loadStarted=false,loadStopped=false;
-  function loadingStart(){if(loadStarted||!SDK||!SDK.game)return;try{SDK.game.loadingStart();loadStarted=true;}catch(e){}}
-  function loadingStop(){if(loadStopped||!loadStarted||!SDK||!SDK.game)return;try{SDK.game.loadingStop();loadStopped=true;}catch(e){}}
-  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
-  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
+  var SDK=null,ready=false,playing=false,loadStarted=false,loadStopped=false;
+  function sdk(){return window.CrazyGames&&window.CrazyGames.SDK;}
+  function loadingStart(){if(loadStarted)return;var S=sdk();if(!S||!S.game)return;try{S.game.loadingStart();loadStarted=true;}catch(e){}}
+  function loadingStop(){if(loadStopped||!loadStarted)return;var S=sdk();if(!S||!S.game)return;try{S.game.loadingStop();loadStopped=true;}catch(e){}}
+  function start(){if(!ready||playing)return;var S=sdk();if(!S||!S.game)return;playing=true;try{S.game.gameplayStart()}catch(e){}}
+  function stop(){if(!ready||!playing)return;var S=sdk();if(!S||!S.game)return;playing=false;try{S.game.gameplayStop()}catch(e){}}
   function tick(){
     var rt=document.querySelector('.hrt-rate');
     if(rt&&rt.parentNode){rt.parentNode.removeChild(rt);}
     var root=document.getElementById('root');
     if(root&&root.firstChild){loadingStop();}
-    var overlay=document.querySelector('.hrt-overlay');
-    var claim=document.querySelector('.hrt-claim');
-    if(overlay){stop();}else if(claim){start();}
+    if(document.querySelector('.hrt-overlay')){stop();}
+    else if(document.querySelector('.hrt-claim')){start();}
   }
-  if(!SDK||typeof SDK.init!=='function')return;
-  loadingStart();
-  SDK.init().then(function(){ready=true;loadingStart();}).catch(function(){});
+  var boot=setInterval(function(){
+    var S=sdk();
+    if(!S||typeof S.init!=='function')return;
+    clearInterval(boot);
+    loadingStart();
+    S.init().then(function(){ready=true;loadingStart();}).catch(function(){});
+  },100);
   setInterval(tick,250);
   tick();
 })();
