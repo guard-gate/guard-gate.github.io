@@ -186,10 +186,10 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
 (function(){
   var SDK=null,ready=false,playing=false,loadStarted=false,loadStopped=false;
   function sdk(){return window.CrazyGames&&window.CrazyGames.SDK;}
-  function loadingStart(){if(loadStarted)return;var S=sdk();if(!S||!S.game)return;try{S.game.loadingStart();loadStarted=true;}catch(e){}}
-  function loadingStop(){if(loadStopped||!loadStarted)return;var S=sdk();if(!S||!S.game)return;try{S.game.loadingStop();loadStopped=true;}catch(e){}}
-  function start(){if(!ready||playing)return;var S=sdk();if(!S||!S.game)return;playing=true;try{S.game.gameplayStart()}catch(e){}}
-  function stop(){if(!ready||!playing)return;var S=sdk();if(!S||!S.game)return;playing=false;try{S.game.gameplayStop()}catch(e){}}
+  function G(){try{var S=sdk();return S?S.game:null;}catch(e){return null;}}
+  function loadingStart(){if(loadStarted)return;var g=G();if(!g)return;try{g.loadingStart();loadStarted=true;}catch(e){}}
+  function loadingStop(){if(loadStopped||!loadStarted)return;var g=G();if(!g)return;try{g.loadingStop();loadStopped=true;}catch(e){}}
+  function start(){if(!ready||playing)return;var g=G();if(!g)return;playing=true;try{g.gameplayStart()}catch(e){}}
   function tick(){
     var rt=document.querySelector('.hrt-rate');
     if(rt&&rt.parentNode){rt.parentNode.removeChild(rt);}
