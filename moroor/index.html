@@ -364,6 +364,38 @@ $('#btnNext').addEventListener('click',function(){ startDay(st.day+1); });
 $('#btnRetry').addEventListener('click',function(){ startDay(st.day); });
 
 /* ---------- render ---------- */
+function rnd(seed){ var x=Math.sin(seed*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+function roadDetail(hw,hh){
+  var i,x,y;
+  /* tyre wear tracks along every lane */
+  ctx.save(); ctx.globalAlpha=0.13; ctx.fillStyle='#0a0a0c';
+  [[-42,13],[-20,13],[20,13],[42,13]].forEach(function(b){ ctx.fillRect(b[0]-b[1]/2,-hh,b[1],hh*2); });
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha=0.11; ctx.fillStyle='#0a0a0c';
+  [[-42,13],[-20,13],[20,13],[42,13]].forEach(function(b){ ctx.fillRect(-hw,b[0]-b[1]/2,hw*2,b[1]); });
+  ctx.restore();
+  /* tar patches and repairs */
+  for(i=0;i<26;i++){
+    x=-hw+rnd(i*3.1)*hw*2; y=-hh+rnd(i*7.7+5)*hh*2;
+    if(Math.abs(x)>ROAD+4 && Math.abs(y)>ROAD+4) continue;
+    ctx.save(); ctx.globalAlpha=0.18+rnd(i)*0.16; ctx.fillStyle=(i%3===0)?'#101014':'#000000';
+    ctx.beginPath(); ctx.ellipse(x,y,10+rnd(i*2.3)*26,7+rnd(i*4.7)*18,rnd(i*5.9)*3,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  /* oil stains in lane centres near the stop lines */
+  [[-31,-150],[31,150],[-150,31],[150,-31]].forEach(function(c,k){
+    ctx.save(); ctx.globalAlpha=0.20; ctx.fillStyle='#08080a';
+    var g=ctx.createRadialGradient(c[0],c[1],2,c[0],c[1],34);
+    g.addColorStop(0,'rgba(8,8,10,.55)'); g.addColorStop(1,'rgba(8,8,10,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(c[0],c[1],34,22,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  });
+  /* faded paint erosion over the markings */
+  for(i=0;i<90;i++){
+    x=-hw+rnd(i*11.3+2)*hw*2; y=-hh+rnd(i*13.7+9)*hh*2;
+    if(Math.abs(x)>ROAD+18 && Math.abs(y)>ROAD+18) continue;
+    ctx.save(); ctx.globalAlpha=0.35+rnd(i)*0.3; ctx.fillStyle='#2b2b2e';
+    ctx.fillRect(x,y,3+rnd(i*2)*9,2+rnd(i*3)*5); ctx.restore();
+  }
+}
 function resize(){
   var r=cv.getBoundingClientRect();
   VW=r.width||390; VH=r.height||520;
@@ -376,7 +408,7 @@ window.addEventListener('resize',function(){ setTimeout(resize,60); });
 var patAsp=null, patRoof=null;
 function patterns(){
   if(IMG.asphalt&&IMG.asphalt.complete&&!patAsp){ try{ patAsp=ctx.createPattern(IMG.asphalt,'repeat');
-      if(patAsp.setTransform) patAsp.setTransform(new DOMMatrix([0.19,0,0,0.19,0,0])); }catch(e){} }
+      if(patAsp.setTransform) patAsp.setTransform(new DOMMatrix([0.15,0,0,0.15,0,0])); }catch(e){} }
   if(IMG.roofs&&IMG.roofs.complete&&!patRoof){ try{ patRoof=ctx.createPattern(IMG.roofs,'repeat');
       if(patRoof.setTransform) patRoof.setTransform(new DOMMatrix([0.62,0,0,0.62,0,0])); }catch(e){} }
 }
@@ -416,6 +448,7 @@ function draw(){
   ctx.save(); ctx.globalAlpha=0.26; ctx.fillStyle='#17171d';
   ctx.fillRect(-ROAD,-hh,ROAD*2,hh*2); ctx.fillRect(-hw,-ROAD,hw*2,ROAD*2);
   ctx.restore();
+  roadDetail(hw,hh);
   ctx.save(); ctx.globalAlpha=0.22; ctx.fillStyle='#000';
   ctx.fillRect(-ROAD-WALK,-hh,WALK,hh*2); ctx.fillRect(ROAD,-hh,WALK,hh*2);
   ctx.fillRect(-hw,-ROAD-WALK,hw*2,WALK); ctx.fillRect(-hw,ROAD,hw*2,WALK);
@@ -531,4 +564,4 @@ loadAssets(function(){
 
 </script>
 </body>
-</html>
+  </html>
