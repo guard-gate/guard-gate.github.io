@@ -447,3 +447,49 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
   box-shadow:0 0 0 2px #0C0C0F;
 }
 .gh-fab[hidden]{display:none}
+
+/* ===== density pass: a notch smaller, more air between blocks ===== */
+.gh-wrap{gap:11px;padding:calc(11px + env(safe-area-inset-top,0px)) 14px 8px}
+.gh-cta{height:52px;font-size:17px;gap:8px;border-radius:999px}
+.gh-cta svg{width:18px;height:18px}
+.gh-row{gap:11px;padding:8px 13px;font-size:13px;border-radius:999px}
+.gh-row .gh-ico svg{width:14px;height:14px}
+.gh-news{padding:9px 11px}
+.gh-news-t{font-size:11.8px}
+.gh-news-s{font-size:9.9px}
+.gh-news-tag{font-size:9px}
+.gh-lvl-top b{font-size:11.4px}
+.gh-lvl-top span{font-size:9.4px}
+.gh-lvl-sub{font-size:9px}
+.gh-coins b{font-size:13px}
+.gh-coin{width:15px;height:15px}
+.gh-bar{height:6px}
+.gh-logo-sub{font-size:10.4px}
+.gh-li{font-size:11.8px;padding:10px 0;line-height:1.7}
+.gh-stat{padding:9px 11px;border-radius:14px}
+.gh-tabs{padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px))}
+.gh-tab svg{width:18px;height:18px}
+.gh-fab svg{width:21px;height:21px}
+.hrt-board{gap:10px;padding:12px}
+.hrt-hud{height:27px;font-size:10.8px;border-radius:11px}
+.hrt-hud.is-second{height:22px;font-size:9.6px}
+.hrt-scene{padding:9px;gap:9px;border-radius:18px}
+.hrt-photo{width:92px;height:118px}
+.hrt-bubble{padding:6px 10px 0}
+.hrt-bubble-top b{font-size:11.4px}
+.hrt-claim{font-size:11.2px;line-height:1.62}
+.hrt-arrive{font-size:9.2px}
+.hrt-tell,.hrt-found{font-size:9.6px}
+.hrt-id-main{padding:6px 10px 7px}
+.hrt-id-label{font-size:8.8px}
+.hrt-id-field em{font-size:8.3px}
+.hrt-id-field b{font-size:10.6px}
+.hrt-search{width:62px;font-size:10.6px;border-radius:11px}
+.hrt-sheet{padding:7px 10px 8px}
+.hrt-sheet-title{font-size:10.3px}
+.hrt-sheet-row{font-size:10.3px;padding:4px 0}
+.hrt-clock{font-size:10.3px}
+.hrt-actions{gap:9px}
+.hrt-act{height:53px;border-radius:14px;font-size:16px}
+.hrt-card-title{font-size:20px}
+.hrt-card-text{font-size:12.4px;line-height:1.8}
