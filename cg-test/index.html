@@ -2,6 +2,9 @@
 <html lang="en" dir="ltr">
 <head>
 <base href="../en/">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<base href="../en/">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130b">
@@ -60,7 +63,7 @@ window.GGSetUpdate = function (o) {
 };
 </script>
 <script>window.GG_BUILD="144";</script>
-<script src="main.js?v=144" defer></script>
+<script src="/cg-test/main.js?v=144" defer></script>
 <style>.hrt-webupd{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#fff3d6;border:1px solid #e8c98a;font-size:11px;font-weight:800;color:#6b3d15}.hrt-webupd span{flex:1 1 auto;min-width:0}.hrt-webupd button{flex:none;border:0;border-radius:8px;padding:5px 9px;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#f0a93a,#d9861f);color:#3a2200}.hrt-webupd .hrt-webupd-x{background:transparent;color:#8a7561;font-size:13px;padding:2px 4px}</style>
 <style>/* download pill */#gg-apk{position:fixed;left:50%;white-space:nowrap;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:70;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#f6ead6;border:1px solid #d9c2a2;color:#6b3d15;font:800 13px/1 Cairo,Noto Kufi Arabic,Tahoma,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 8px 22px #00000066;max-width:calc(100% - 32px)}#gg-apk[hidden]{display:none}#gg-apk:before{content:"\2193";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1f6b52;color:#fff;font-size:12px;line-height:1}@media(max-height:640px){#gg-apk{padding:8px 14px;font-size:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px))}}</style>
 <style id="cg">
@@ -169,6 +172,75 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
     if(n===100&&!asked){txt(T.slow);}
     if(n===400)fail();
   },100);
+})();
+</script>
+<script>
+(function(){
+  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
+  if(!SDK||typeof SDK.init!=="function")return;
+  var ready=false,playing=false;
+  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
+  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
+  function watch(){
+    var root=document.getElementById("root");if(!root)return;
+    try{new MutationObserver(function(){
+      var overlay=document.querySelector(".hrt-overlay");
+      var claim=document.querySelector(".hrt-claim");
+      if(overlay){stop();}
+      else if(claim){start();}
+    }).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
+  }
+  SDK.init().then(function(){ready=true;watch();}).catch(function(){});
+})();
+</script>
+<script>
+(function(){
+  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
+  if(!SDK||typeof SDK.init!=="function")return;
+  var ready=false,playing=false;
+  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
+  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
+  function watch(){
+    var root=document.getElementById("root");if(!root)return;
+    try{new MutationObserver(function(){
+      var overlay=document.querySelector(".hrt-overlay");
+      var claim=document.querySelector(".hrt-claim");
+      if(overlay){stop();}
+      else if(claim){start();}
+    }).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
+  }
+  SDK.init().then(function(){ready=true;watch();}).catch(function(){});
+})();
+</script>
+<script>
+(function(){
+  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
+  var ready=false,playing=false;
+  function start(){if(!ready||playing)return;playing=true;try{SDK.game.gameplayStart()}catch(e){}}
+  function stop(){if(!ready||!playing)return;playing=false;try{SDK.game.gameplayStop()}catch(e){}}
+  function copy(){
+    var ps=document.querySelectorAll('.hrt-card .hrt-card-text');
+    if(ps.length&&/Every visitor says/.test(ps[0].textContent)){
+      ps[0].innerHTML='Check the <b>Residents sheet</b>: the name, the flat and the time all have to match. <b>Let him in</b> when they do, otherwise <b>Reject him</b>.';
+      if(ps[1]) ps[1].innerHTML='<b>Search him</b> only when something feels off. It costs his patience.';
+      for(var i=2;i<ps.length;i++) ps[i].textContent='';
+    }
+    var pr=document.querySelector('.hrt-progress');
+    if(pr&&pr.textContent.indexOf('\u00b7 Goal ')>-1) pr.textContent=pr.textContent.replace('\u00b7 Goal ','\u00b7 Today ');
+  }
+  function tick(){
+    var overlay=document.querySelector('.hrt-overlay');
+    var claim=document.querySelector('.hrt-claim');
+    if(overlay){stop();}else if(claim){start();}
+    copy();
+  }
+  function watch(){
+    var root=document.getElementById('root');if(!root)return;
+    try{new MutationObserver(tick).observe(root,{childList:true,subtree:true,characterData:true});}catch(e){}
+    tick();
+  }
+  if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;watch();}).catch(function(){watch();});}
+  else{watch();}
 })();
 </script>
 </body>
