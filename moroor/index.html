@@ -186,8 +186,8 @@ var st={day:1,hearts:3,passed:0,total:0,dirs:['N','S'],green:null,cars:[],sched:
 function cfg(d){
   var dirs = d<=2 ? ['N','S'] : ['N','S','W','E'];
   var total = Math.round(10 + (d-1)*3.2);
-  var speed = 66 + Math.min(70,(d-1)*6.0);
-  var gap   = Math.max(0.62, 2.1 - (d-1)*0.085);
+  var speed = 72 + Math.min(72,(d-1)*6.0);
+  var gap   = Math.max(0.60, 1.75 - (d-1)*0.08);
   var vip   = d>=5 ? Math.min(0.30, 0.10+(d-5)*0.025) : 0;
   var amb   = d>=7 ? Math.min(0.26, 0.08+(d-7)*0.022) : 0;
   var pat   = d>=5 ? Math.max(5.5, 10-(d-5)*0.3) : 99;
@@ -216,7 +216,7 @@ function startDay(d){
 /* ---------- cars ---------- */
 function mkCar(dir,kind){
   var sp=st.speed*(kind==='amb'?1.35:(kind==='vip'?1.1:1))*(0.9+Math.random()*0.2);
-  return {dir:dir,kind:kind,t:-430-Math.random()*40,sp:sp,waiting:false,wait:0,alive:true,
+  return {dir:dir,kind:kind,t:-330-Math.random()*50,sp:sp,waiting:false,wait:0,alive:true,
           img:(kind==='amb'?'ambulance':kind==='vip'?'suv':kind==='microbus'?'microbus':kind==='moto'?'moto':'taxi'),
           rot:Math.atan2(DIRS[dir].ax,-DIRS[dir].ay)};
 }
@@ -261,7 +261,7 @@ function update(dt){
       if(o!==c && o.alive && o.dir===c.dir && o.t>c.t && (!ahead||o.t<ahead.t)) ahead=o;
     }
     if(ahead) target=Math.min(target, ahead.t-CARL/2-8);
-    var want=Math.max(-440, target-CARL/2);
+    var want=Math.max(-420, target-CARL/2);
     if(c.t<want-0.4){ c.t=Math.min(want, c.t+c.sp*dt); c.waiting=false; }
     else { c.t=Math.max(c.t,want); c.waiting=true; }
     if(c.waiting && (c.kind==='vip'||c.kind==='amb')){
@@ -375,7 +375,7 @@ window.addEventListener('resize',function(){ setTimeout(resize,60); });
 var patAsp=null, patRoof=null;
 function patterns(){
   if(IMG.asphalt&&IMG.asphalt.complete&&!patAsp){ try{ patAsp=ctx.createPattern(IMG.asphalt,'repeat');
-      if(patAsp.setTransform) patAsp.setTransform(new DOMMatrix([0.34,0,0,0.34,0,0])); }catch(e){} }
+      if(patAsp.setTransform) patAsp.setTransform(new DOMMatrix([0.19,0,0,0.19,0,0])); }catch(e){} }
   if(IMG.roofs&&IMG.roofs.complete&&!patRoof){ try{ patRoof=ctx.createPattern(IMG.roofs,'repeat');
       if(patRoof.setTransform) patRoof.setTransform(new DOMMatrix([0.62,0,0,0.62,0,0])); }catch(e){} }
 }
@@ -412,7 +412,7 @@ function draw(){
     ctx.fillRect(-hw,-ROAD-WALK,hw*2,WALK); ctx.fillRect(-hw,ROAD,hw*2,WALK);
     ctx.restore();
   }
-  ctx.save(); ctx.globalAlpha=0.30; ctx.fillStyle='#14141a';
+  ctx.save(); ctx.globalAlpha=0.26; ctx.fillStyle='#17171d';
   ctx.fillRect(-ROAD,-hh,ROAD*2,hh*2); ctx.fillRect(-hw,-ROAD,hw*2,ROAD*2);
   ctx.restore();
   ctx.save(); ctx.globalAlpha=0.22; ctx.fillStyle='#000';
@@ -530,4 +530,4 @@ loadAssets(function(){
 
 </script>
 </body>
-</html>
+  </html>
