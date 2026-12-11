@@ -211,6 +211,10 @@ function startDay(d){
   }
   st.sched.sort(function(a,b){return a.at-b.at});
   hideScreens(); syncHud(); showToast('يوم '+d,800);
+  if(d===1 && !save.tut){
+    save.tut=true; persist();
+    setTimeout(function(){ showBanner('دوس على الاتجاه اللي عايزه يعدّي. استنى العربية اللي في النص تخرج قبل ما تفتح اتجاه تاني.',7000); },900);
+  }
 }
 
 /* ---------- cars ---------- */
@@ -418,6 +422,11 @@ function syncHud(){
     if(!cnt){ cnt=document.createElement('span'); cnt.className='cnt'; b.appendChild(cnt); }
     cnt.textContent = locked?'مقفول':(n?String(n):'');
   });
+}
+var bannerTimer=null;
+function showBanner(txt,ms){
+  var el=$('#banner'); el.textContent=txt; el.classList.add('on');
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){el.classList.remove('on')},ms||6000);
 }
 var toastTimer=null;
 function showToast(txt,ms){ var el=$('#toast'); el.textContent=txt; el.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove('on')}, ms||900); }
