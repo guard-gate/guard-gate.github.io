@@ -252,7 +252,8 @@ function update(dt){
   for(i=0;i<st.cars.length;i++){
     c=st.cars[i]; if(!c.alive) continue;
     var front=c.t+CARL/2;
-    var allowed=(st.green===c.dir);
+    var entered=(c.t > LINE-CARL/2-1);
+    var allowed=(st.green===c.dir)||entered;
     var target=front+400;
     if(!allowed) target=Math.min(target,LINE);
     var ahead=null;
