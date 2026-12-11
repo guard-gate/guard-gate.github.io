@@ -3,8 +3,6 @@
 <head>
 <base href="../en/">
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
-<base href="../en/">
-<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130b">
@@ -242,6 +240,22 @@ html,body{background:#120b04 !important;-webkit-user-select:none;-moz-user-selec
   }
   watch();
   if(SDK&&typeof SDK.init==='function'){SDK.init().then(function(){ready=true;}).catch(function(){});}
+})();
+</script>
+<script>
+(function(){
+  var SDK=window.CrazyGames&&window.CrazyGames.SDK;
+  if(!SDK||typeof SDK.init!=="function")return;
+  var started=false,stopped=false;
+  function ls(){if(started)return;started=true;try{SDK.game.loadingStart()}catch(e){}}
+  function le(){if(stopped||!started)return;stopped=true;try{SDK.game.loadingStop()}catch(e){}}
+  SDK.init().then(function(){
+    ls();
+    var t=setInterval(function(){
+      if(document.querySelector(".hrt-cta")){clearInterval(t);setTimeout(le,150);}
+    },200);
+    setTimeout(function(){clearInterval(t);le();},15000);
+  }).catch(function(){});
 })();
 </script>
 </body>
