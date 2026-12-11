@@ -180,7 +180,7 @@ function chime(){ beep(660,880,0.16,'sine',0.12); setTimeout(function(){beep(880
 function coin(){ beep(1200,1600,0.06,'square',0.045); }
 
 /* ---------- state ---------- */
-var st={day:1,hearts:3,passed:0,total:0,dirs:['N','S'],green:null,cars:[],peds:[],sched:[],t:0,running:false,over:false,
+var st={day:1,hearts:3,passed:0,total:0,dirs:['N','S'],green:null,waveTo:null,waveT:0,cars:[],peds:[],sched:[],t:0,running:false,over:false,
         money:save.money,crashes:0,best:save.best,vipDone:0,speed:80,patience:9};
 
 function cfg(d){
@@ -190,14 +190,14 @@ function cfg(d){
   var gap   = Math.max(0.60, 1.75 - (d-1)*0.08);
   var vip   = d>=5 ? Math.min(0.30, 0.10+(d-5)*0.025) : 0;
   var amb   = d>=7 ? Math.min(0.26, 0.08+(d-7)*0.022) : 0;
-  var pat   = d>=5 ? Math.max(5.5, 10-(d-5)*0.3) : 99;
+  var pat   = d>=5 ? Math.max(7.5, 12-(d-5)*0.25) : 99;
   return {dirs:dirs,total:total,speed:speed,gap:gap,vip:vip,amb:amb,patience:pat};
 }
 
 function startDay(d){
   var c=cfg(d);
   st.day=d; st.hearts=3; st.passed=0; st.total=c.total; st.dirs=c.dirs; st.green=null;
-  st.cars=[]; st.peds=[]; st.pedAt=(d>=3?8+Math.random()*6:1e9); st.sched=[]; st.t=0; st.over=false; st.running=true; st.crashes=0; st.vipDone=0;
+  st.cars=[]; st.peds=[]; st.waveTo=null; st.waveT=0; st.pedAt=(d>=4?9+Math.random()*6:1e9); st.sched=[]; st.t=0; st.over=false; st.running=true; st.crashes=0; st.vipDone=0;
   st.speed=c.speed; st.patience=c.patience; st.turnP = d<2 ? 0 : Math.min(0.42, 0.12+(d-2)*0.045);
   var time=1.0;
   for(var i=0;i<c.total;i++){
@@ -293,13 +293,14 @@ function frame(ts){
 }
 function update(dt){
   st.t+=dt;
+  if(st.waveT>0){ st.waveT-=dt; if(st.waveT<=0) st.waveTo=null; }
   spawn();
   var i,j,c,o;
   for(i=0;i<st.cars.length;i++){
     c=st.cars[i]; if(!c.alive) continue;
     var front=c.t+CARL/2;
     var entered=(c.t > LINE-CARL/2-1);
-    var allowed=(st.green===c.dir)||entered;
+    var allowed=(st.green===c.dir)||c.permit||entered;
     var target=front+400;
     if(!allowed) target=Math.min(target,LINE);
     var ahead=null;
@@ -327,7 +328,7 @@ function update(dt){
     }
   }
   /* pedestrians */
-  if(st.day>=3 && st.t>st.pedAt && st.peds.length<2){ spawnPed(); st.pedAt=st.t+9+Math.random()*8; }
+  if(st.day>=4 && st.t>st.pedAt && st.peds.length<2){ spawnPed(); st.pedAt=st.t+9+Math.random()*8; }
   for(i=0;i<st.peds.length;i++){
     var pd=st.peds[i]; if(!pd.alive) continue;
     var dirn=(pd.goal>0?1:-1);
@@ -421,9 +422,21 @@ function showScreen(sel){ hideScreens(); $(sel).classList.add('on'); }
 function hideScreens(){ $$('.screen').forEach(function(s){s.classList.remove('on')}); }
 
 /* ---------- input ---------- */
+function frontWaiting(dir){
+  var best=null;
+  for(var i=0;i<st.cars.length;i++){ var c=st.cars[i];
+    if(c.alive&&c.dir===dir&&c.t<LINE&&(!best||c.t>best.t)) best=c; }
+  return best;
+}
 function setGreen(d){
   if(!st.running||st.over) return;
   if(st.dirs.indexOf(d)<0) return;
+  var f=frontWaiting(d);
+  if(f && (f.kind==='vip'||f.kind==='amb') && st.green!==d){
+    f.permit=true; st.waveTo=d; st.waveT=1.1; whistle();
+    showToast(f.kind==='amb'?'الإسعاف عدّى':'الموكب عدّى',700);
+    return;
+  }
   st.green=(st.green===d)?null:d;
   if(st.green) whistle();
   syncHud();
@@ -614,7 +627,8 @@ function drawPed(pd){
 }
 function drawCop(){
   var img=IMG.cop;
-  var face=st.green?DIRS[st.green].face:Math.PI;
+  var faceD=(st.waveTo&&st.waveT>0)?st.waveTo:st.green;
+  var face=faceD?DIRS[faceD].face:Math.PI;
   var bob=Math.sin(st.t*2.2)*1.4;
   var H=96, Wd=H*0.86;
   ctx.save(); ctx.translate(0,bob);
@@ -627,8 +641,9 @@ function drawCop(){
     ctx.restore();
   }
   ctx.restore();
-  if(st.green){
-    var d=DIRS[st.green];
+  var armD=(st.waveTo&&st.waveT>0)?st.waveTo:st.green;
+  if(armD){
+    var d=DIRS[armD];
     ctx.save(); ctx.globalAlpha=0.45+0.2*Math.sin(st.t*5);
     ctx.strokeStyle='#FFE14A'; ctx.lineWidth=3; ctx.setLineDash([7,9]);
     ctx.beginPath(); ctx.moveTo(d.ox*1.2,d.oy*1.2); ctx.lineTo(d.ox*1.2+d.ax*72,d.oy*1.2+d.ay*72); ctx.stroke();
@@ -636,7 +651,7 @@ function drawCop(){
   }
 }
 
-window.__M={get st(){return st},debugCar:function(dir,turn){var c=mkCar(dir,'taxi'); if(turn){var g=turnGeo(dir); c.turn=true;c.A=g.A;c.B=g.B;c.C=g.C;c.right=g.right;c.Lq=g.Lq;c.outT=-96+g.Lq;} return c;},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
+window.__M={get st(){return st},front:frontWaiting,debugCar:function(dir,turn){var c=mkCar(dir,'taxi'); if(turn){var g=turnGeo(dir); c.turn=true;c.A=g.A;c.B=g.B;c.C=g.C;c.right=g.right;c.Lq=g.Lq;c.outT=-96+g.Lq;} return c;},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
 
 /* ---------- boot ---------- */
 loadAssets(function(){
