@@ -198,7 +198,7 @@ function startDay(d){
   var c=cfg(d);
   st.day=d; st.hearts=3; st.passed=0; st.total=c.total; st.dirs=c.dirs; st.green=null;
   st.cars=[]; st.sched=[]; st.t=0; st.over=false; st.running=true; st.crashes=0; st.vipDone=0;
-  st.speed=c.speed; st.patience=c.patience;
+  st.speed=c.speed; st.patience=c.patience; st.turnP = d<2 ? 0 : Math.min(0.42, 0.12+(d-2)*0.045);
   var time=1.0;
   for(var i=0;i<c.total;i++){
     var dir=c.dirs[Math.floor(Math.random()*c.dirs.length)];
@@ -214,13 +214,43 @@ function startDay(d){
 }
 
 /* ---------- cars ---------- */
+function qPoint(A,C,B,u){ var m=1-u;
+  return {x:m*m*A.x+2*m*u*C.x+u*u*B.x, y:m*m*A.y+2*m*u*C.y+u*u*B.y}; }
+function qLen(A,C,B){ var n=20,l=0,i,p=qPoint(A,C,B,0),q;
+  for(i=1;i<=n;i++){ q=qPoint(A,C,B,i/n); l+=Math.hypot(q.x-p.x,q.y-p.y); p=q; } return l; }
+function turnGeo(dir){
+  var d=DIRS[dir];
+  var A={x:d.ox+d.ax*(-96), y:d.oy+d.ay*(-96)};
+  var C={x:A.x+d.ax*65, y:A.y+d.ay*65};
+  var right={x:-d.ay, y:d.ax};
+  var B={x:C.x+right.x*65, y:C.y+right.y*65};
+  return {A:A,B:B,C:C,right:right,Lq:qLen(A,C,B)};
+}
 function mkCar(dir,kind){
   var sp=st.speed*(kind==='amb'?1.35:(kind==='vip'?1.1:1))*(0.9+Math.random()*0.2);
-  return {dir:dir,kind:kind,t:-330-Math.random()*50,sp:sp,waiting:false,wait:0,alive:true,
-          img:(kind==='amb'?'ambulance':kind==='vip'?'suv':kind==='microbus'?'microbus':kind==='moto'?'moto':'taxi'),
-          rot:Math.atan2(DIRS[dir].ax,-DIRS[dir].ay)};
+  var c={dir:dir,kind:kind,t:-330-Math.random()*50,sp:sp,waiting:false,wait:0,alive:true,
+         img:(kind==='amb'?'ambulance':kind==='vip'?'suv':kind==='microbus'?'microbus':kind==='moto'?'moto':'taxi'),
+         rot0:Math.atan2(DIRS[dir].ax,-DIRS[dir].ay), turn:false, outT:BOX};
+  c.rot=c.rot0;
+  if((kind!=='amb') && st.turnP && Math.random()<st.turnP){
+    var g=turnGeo(dir);
+    c.turn=true; c.A=g.A; c.B=g.B; c.C=g.C; c.right=g.right; c.Lq=g.Lq;
+    c.outT=-96+g.Lq;
+  }
+  return c;
 }
-function carPos(c){ var d=DIRS[c.dir]; return {x:d.ox+d.ax*c.t, y:d.oy+d.ay*c.t}; }
+function carPos(c){
+  var d=DIRS[c.dir];
+  if(!c.turn || c.t<=-96) return {x:d.ox+d.ax*c.t, y:d.oy+d.ay*c.t, rot:c.rot0};
+  var u=c.t+96;
+  if(u<c.Lq){
+    var q=qPoint(c.A,c.C,c.B,u/c.Lq);
+    var q2=qPoint(c.A,c.C,c.B,Math.min(1,(u+3)/c.Lq));
+    return {x:q.x,y:q.y,rot:Math.atan2(q2.x-q.x,-(q2.y-q.y))};
+  }
+  var v=u-c.Lq;
+  return {x:c.B.x+c.right.x*v, y:c.B.y+c.right.y*v, rot:Math.atan2(c.right.x,-c.right.y)};
+}
 function laneLast(dir){
   var best=null;
   for(var i=0;i<st.cars.length;i++){ var c=st.cars[i]; if(c.dir===dir&&c.alive){ if(!best||c.t<best.t) best=c; } }
@@ -272,7 +302,7 @@ function update(dt){
         if(st.hearts<=0){ failDay(); return; }
       }
     } else if(!c.waiting){ c.wait=0; }
-    if(c.t>BOX+40){
+    if(c.t>c.outT+40){
       c.alive=false; st.passed++;
       st.money+=(c.kind==='vip'?18:c.kind==='amb'?12:3);
       if(c.kind==='vip'||c.kind==='amb') st.vipDone++;
@@ -284,7 +314,7 @@ function update(dt){
     c=st.cars[i]; if(!c.alive) continue;
     for(j=i+1;j<st.cars.length;j++){
       o=st.cars[j]; if(!o.alive||o.dir===c.dir) continue;
-      if(Math.abs(c.t)>BOX+8||Math.abs(o.t)>BOX+8) continue;
+      if(c.t< -100||c.t>c.outT+6||o.t< -100||o.t>o.outT+6) continue;
       var p=carPos(c), q=carPos(o), dx=p.x-q.x, dy=p.y-q.y;
       if(dx*dx+dy*dy<40*40){ crash(c,o); return; }
     }
@@ -499,6 +529,7 @@ function draw(){
 }
 function drawCar(c){
   var p=carPos(c), img=IMG[c.img];
+  c.rot=p.rot;
   var L=CARL*(c.kind==='moto'?0.8:1), Wd=CARW*(c.kind==='moto'?0.65:1);
   if(c.kind==='microbus') L=CARL*1.05;
   ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(c.rot);
@@ -550,7 +581,7 @@ function drawCop(){
   }
 }
 
-window.__M={get st(){return st},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
+window.__M={get st(){return st},debugCar:function(dir,turn){var c=mkCar(dir,'taxi'); if(turn){var g=turnGeo(dir); c.turn=true;c.A=g.A;c.B=g.B;c.C=g.C;c.right=g.right;c.Lq=g.Lq;c.outT=-96+g.Lq;} return c;},setGreen:setGreen,startDay:startDay,cfg:cfg,stop:function(){st.green=null;syncHud()}};
 
 /* ---------- boot ---------- */
 loadAssets(function(){
