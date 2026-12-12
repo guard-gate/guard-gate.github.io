@@ -40,22 +40,14 @@
       يشوفها كمان أول مرة.
    ============================================================ */
 window.GG_WHATS_NEW = {
-  version: "1.4",
+  version: "2.3.0",
   key: "gg_seen_version",
-  title: "اللعبة اتحدثت",
+  title: "تحديث 2.3.0",
   tag: "جديد",
   items: [
-    "٥٠ يوم بدل ٢٠، والقصة بقت أطول",
-    "٢٥ اسم ساكن جديد وأسماء غلط جديدة",
-    "أيام بقواعد: مفيش دليفري، وكل شقة مرة واحدة بس",
-    "ورقة السكان بقت بتعلّم الشقق اللي دخلت",
-    "صور وناس جداد كل يوم",
-    "الوردية الليلية من يوم ٢١: الدنيا أغمق، والبطاقة مش بتتقرا غير لما تنوّرها بالكشاف",
-    "في الليل ٤ قلوب، والغلطة بتنقص قلبين",
-    "الكشاف معاك مجانًا في الليل، والزوار في الليل أقل ودفعهم أعلى",
-    "لو خسرت يوم، بترجع تعيده من نفس اليوم وفلوسك معاك",
-    "في التطبيق: تنبيه لما ينزل تحديث جديد",
-    "ولو عجبتك، قيّمها على itch"
+    "لو خلّصت اليوم التالت، هيظهرلك كارت صغير مرة واحدة بس: قيّم اللعبة على itch",
+    "التقييم بيفرق: بيخلي اللعبة تظهر لناس أكتر",
+    "الكارت بيختفي خلاص لو قلت بعدين"
   ],
   button: "تمام",
   showToNewPlayers: false
@@ -73,9 +65,9 @@ window.GGSetUpdate = function (o) {
   try { window.dispatchEvent(new Event("ggupdate")); } catch (e) {}
 };
 </script>
-<script>window.GG_BUILD="2.2.0";</script>
+<script>window.GG_BUILD="2.3.0";</script>
 <script src="gg-char.js"></script>
-<script src="main.js?v=220" defer></script>
+<script src="main.js?v=230" defer></script>
 <style>.hrt-webupd{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#fff3d6;border:1px solid #e8c98a;font-size:11px;font-weight:800;color:#6b3d15}.hrt-webupd span{flex:1 1 auto;min-width:0}.hrt-webupd button{flex:none;border:0;border-radius:8px;padding:5px 9px;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#f0a93a,#d9861f);color:#3a2200}.hrt-webupd .hrt-webupd-x{background:transparent;color:#8a7561;font-size:13px;padding:2px 4px}</style>
 <style>/* download pill */#gg-apk{position:fixed;left:50%;white-space:nowrap;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#f6ead6;border:1px solid #d9c2a2;color:#6b3d15;font:800 13px/1 Cairo,Noto Kufi Arabic,Tahoma,Segoe UI,sans-serif;text-decoration:none;box-shadow:0 8px 22px #00000066;max-width:calc(100% - 32px)}#gg-apk[hidden]{display:none}#gg-apk:before{content:"\2193";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#1f6b52;color:#fff;font-size:12px;line-height:1}@media(max-height:640px){#gg-apk{padding:8px 14px;font-size:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}}</style>
 <link rel="stylesheet" href="gg-theme.css">
@@ -140,7 +132,7 @@ window.GGSetUpdate = function (o) {
 })();
 </script>
 <style>#gg-ver{position:fixed;left:6px;bottom:6px;z-index:80;padding:2px 6px;border-radius:6px;background:#00000066;color:#f6ead6;font:700 10px/1.4 ui-monospace,Menlo,monospace;direction:ltr;pointer-events:none;opacity:.85}</style>
-<div id="gg-ver">v2.2.0</div>
+<div id="gg-ver">v2.3.0</div>
 <script src="gg-home.js" defer></script>
 </body>
 </html>
