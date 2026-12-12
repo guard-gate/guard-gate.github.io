@@ -60,6 +60,14 @@ window.GG_WHATS_NEW = {
    في المتصفح مفيش حد بيناديها، فمفيش أي تنبيه.
    ============================================================ */
 window.GG_UPDATE = null;
+window.ggSyncPill = function () {
+  try {
+    var a = document.getElementById("gg-apk");
+    var u = window.GG_UPDATE;
+    if (a && u && u.url) a.href = String(u.url);
+  } catch (e) {}
+};
+window.addEventListener("ggupdate", function () { window.ggSyncPill(); });
 window.GGSetUpdate = function (o) {
   window.GG_UPDATE = (o && o.version && o.url) ? { version: String(o.version), url: String(o.url) } : null;
   try { window.dispatchEvent(new Event("ggupdate")); } catch (e) {}
