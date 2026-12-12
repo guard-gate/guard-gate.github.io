@@ -142,7 +142,7 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-bubble:before{background:var(--g-panel2);box-shadow:-1px 1px 0 #30303A}
 .hrt-bubble-top b{color:var(--g-y);font-size:13px;font-weight:900}
 .hrt-arrive{color:var(--g-dim);font-size:10px;font-weight:700}
-.hrt-claim{color:#F2F2F7;font-size:12.5px;line-height:1.6}
+.hrt-claim{color:#F2F2F7;font-size:12px;line-height:1.65}
 .hrt-claim b{color:var(--g-y);font-weight:900}
 .hrt-tell{background:rgba(255,210,30,.13);color:#FFDE6B;border-radius:8px;font-weight:700;padding:2px 7px}
 .hrt-found{background:rgba(255,90,90,.15);color:#FF9B9B;border-radius:8px;padding:2px 7px}
@@ -175,7 +175,7 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-sheet-title{color:var(--g-txt);font-size:11px;font-weight:900}
 .hrt-clock{color:var(--g-y);font-weight:900}
 .hrt-sheet-rows{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:space-between}
-.hrt-sheet-row{border-top:1px solid #26262E;color:var(--g-txt);font-size:11.5px;padding:5px 0}
+.hrt-sheet-row{border-top:1px solid #26262E;color:var(--g-txt);font-size:11px;padding:7px 0}
 .hrt-apt{color:var(--g-y);font-weight:900}
 .hrt-resident{color:#EDEDF3}
 .hrt-window{color:var(--g-dim)}
@@ -183,7 +183,7 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-in{color:var(--g-green)}
 
 /* ---------- أزرار القرار ---------- */
-.hrt-actions{gap:10px}
+.hrt-actions{gap:14px}
 .hrt-board>.hrt-actions.hrt-actions{
   margin:auto -10px 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));
   background:linear-gradient(180deg,rgba(10,10,12,0) 0%,rgba(10,10,12,.96) 34%);
@@ -208,16 +208,16 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-overlay{background:rgba(6,6,9,.84);padding:16px}
 .hrt-card{
   background:linear-gradient(180deg,#1B1B22,#131318);
-  border:1px solid var(--g-line);border-radius:26px;padding:20px 18px;
+  border:1px solid var(--g-line);border-radius:26px;padding:24px 20px;
   box-shadow:0 26px 64px rgba(0,0,0,.72);max-width:352px;
 }
-.hrt-card-title{color:var(--g-txt);font-size:21px;font-weight:900;margin:0 0 10px}
+.hrt-card-title{color:var(--g-txt);font-size:20px;font-weight:900;margin:0 0 12px}
 .hrt-card-text{color:#C7C7D2;font-size:13px;line-height:1.9}
 .hrt-card-text b{color:var(--g-y)}
 .hrt-cta{
-  height:52px;border-radius:999px;
+  height:48px;border-radius:999px;
   background:linear-gradient(180deg,#FFE14A,#FFC000);color:var(--g-ink);
-  font:900 17px/1 var(--g-font);
+  font:900 16px/1 var(--g-font);
   box-shadow:0 14px 28px rgba(255,190,0,.26),inset 0 1px 0 rgba(255,255,255,.55);
 }
 .hrt-stats span{background:var(--g-panel2);border:1px solid #2E2E38;border-radius:14px;padding:7px 9px}
@@ -475,9 +475,9 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-hud.is-second{height:22px;font-size:9.6px}
 .hrt-scene{padding:9px;gap:9px;border-radius:18px}
 .hrt-photo{width:92px;height:118px}
-.hrt-bubble{padding:6px 10px 0}
+.hrt-bubble{padding:10px 12px 0}
 .hrt-bubble-top b{font-size:11.4px}
-.hrt-claim{font-size:11.2px;line-height:1.62}
+.hrt-claim{font-size:10.8px;line-height:1.66}
 .hrt-arrive{font-size:9.2px}
 .hrt-tell,.hrt-found{font-size:9.6px}
 .hrt-id-main{padding:6px 10px 7px}
@@ -487,10 +487,10 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 .hrt-search{width:62px;font-size:10.6px;border-radius:11px}
 .hrt-sheet{padding:7px 10px 8px}
 .hrt-sheet-title{font-size:10.3px}
-.hrt-sheet-row{font-size:10.3px;padding:4px 0}
+.hrt-sheet-row{font-size:9.8px;padding:6px 0}
 .hrt-clock{font-size:10.3px}
 .hrt-actions{gap:9px}
-.hrt-act{height:53px;border-radius:14px;font-size:16px}
+.hrt-act{height:50px;border-radius:14px;font-size:15px}
 .hrt-card-title{font-size:20px}
 .hrt-card-text{font-size:12.4px;line-height:1.8}
 
@@ -503,10 +503,13 @@ body{font-family:var(--g-font);-webkit-tap-highlight-color:transparent}
 
 
 /* ---------- كارت التحديث: قائمة التغييرات + سطر التقييم ---------- */
-.hrt-new-list{margin:8px 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.hrt-new-list{margin:10px 0 14px;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
 .hrt-new-list li{font-size:13px;line-height:1.75;color:#C7C7D2;position:relative;padding-inline-start:16px}
 .hrt-new-list li:before{content:"\2022";position:absolute;inset-inline-start:0;top:-1px;color:var(--g-y);font-weight:900}
 .hrt-wn-rate{display:block;margin:2px 0 14px;padding-bottom:8px;border-bottom:1px dashed rgba(255,210,30,.4);
   color:var(--g-y);font:700 12.5px/1.6 var(--g-font);text-decoration:none}
 .hrt-wn-rate:active{opacity:.7}
 .hrt-whats-new .hrt-cta{width:100%}
+
+/* ---------- رقم الكارنيه في ورقة الساكنين ---------- */
+.hrt-no{color:var(--g-y);font-weight:900;opacity:.9;margin-inline-end:6px;font-variant-numeric:tabular-nums}
