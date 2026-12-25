@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T01:43:38+02:00",
+ "updated_at": "2026-12-26T01:45:46+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -213,14 +213,14 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T01:43:38+02:00",
+  "updated_at": "2026-12-26T01:45:46+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
   {
    "slug": "telegram",
    "name": "قناة التلجرام",
-   "members": 38,
+   "members": 40,
    "url": "https://t.me/+DFeByCXtdDxmNGU0"
   }
  ]
