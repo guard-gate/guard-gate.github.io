@@ -66,21 +66,9 @@ react/cjs/react-jsx-runtime.production.min.js:
    *)
 */
 </script>
-<script>/* launch counter: one silent ping per open. Never blocks the game, never breaks offline play. */
-(function(){try{
-  var G="sais";
-  if(!G)return;
-  if(document.visibilityState==="prerender")return;
-  if(navigator.onLine===false)return;
-  try{var k="lc_"+G,t=Date.now(),p=+(sessionStorage.getItem(k)||0);if(p&&t-p<1800000)return;sessionStorage.setItem(k,String(t));}catch(e){}
-  var U="https://abacus.jasoncameron.dev/hit/mazzix/"+G;
-  function ping(){try{
-    if(window.fetch){fetch(U,{mode:"cors",cache:"no-store",keepalive:true,credentials:"omit"})["catch"](function(){});}
-    else{var i=new Image();i.src=U+"?t="+Date.now();}
-  }catch(e){}}
-  if(document.readyState==="complete"){setTimeout(ping,700);}
-  else{window.addEventListener("load",function(){setTimeout(ping,700);});}
-}catch(e){}})();
+
+<script>/* launch counter (see counter.js) */
+(function(){try{var s=document.createElement("script");s.src="https://guard-gate.github.io/counter.js?g=sais";s.async=true;s.onerror=function(){};document.head.appendChild(s);}catch(e){}})();
 </script>
 </body>
 </html>
