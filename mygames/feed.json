@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T01:18:31+02:00",
+ "updated_at": "2026-12-26T01:36:16+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -35,7 +35,8 @@
    ],
    "comments": [],
    "launches": 2,
-   "launches_key": "guard-gate"
+   "launches_key": "guard-gate",
+   "in_channel": true
   },
   {
    "slug": "guard-gate-en",
@@ -50,7 +51,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "guard-gate-en"
+   "launches_key": "guard-gate-en",
+   "in_channel": false
   },
   {
    "slug": "taameya-ar",
@@ -65,7 +67,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "taameya-ar"
+   "launches_key": "taameya-ar",
+   "in_channel": true
   },
   {
    "slug": "taameya-en",
@@ -80,7 +83,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "taameya-en"
+   "launches_key": "taameya-en",
+   "in_channel": false
   },
   {
    "slug": "kadab",
@@ -95,7 +99,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "kadab"
+   "launches_key": "kadab",
+   "in_channel": false
   },
   {
    "slug": "moroor",
@@ -110,7 +115,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "moroor"
+   "launches_key": "moroor",
+   "in_channel": false
   },
   {
    "slug": "sais",
@@ -125,7 +131,8 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": "sais"
+   "launches_key": "sais",
+   "in_channel": false
   },
   {
    "slug": "tuktuk-assta-el-sharaa",
@@ -153,7 +160,8 @@
    ],
    "comments": [],
    "launches": 1,
-   "launches_key": "tuktuk"
+   "launches_key": "tuktuk",
+   "in_channel": false
   },
   {
    "slug": "soaaq-microbus",
@@ -181,7 +189,8 @@
    ],
    "comments": [],
    "launches": null,
-   "launches_key": null
+   "launches_key": null,
+   "in_channel": false
   },
   {
    "slug": "mawakit-alsalat",
@@ -196,14 +205,15 @@
    "referrers": null,
    "comments": [],
    "launches": null,
-   "launches_key": null
+   "launches_key": null,
+   "in_channel": false
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T01:18:31+02:00",
+  "updated_at": "2026-12-26T01:36:16+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
