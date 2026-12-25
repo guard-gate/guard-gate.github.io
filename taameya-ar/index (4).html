@@ -104,6 +104,13 @@
   .stat{ display:flex; gap:18px; font-size:12px; color:#c9b795 }
   .stat b{ display:block; color:#f2b544; font-size:17px }
   .badge{ font-size:10.5px; letter-spacing:2.2px; text-transform:uppercase; color:#b98f4d; font-weight:900 }
+
+  .tglink{ display:inline-flex; align-items:center; gap:7px; margin-top:6px; padding:8px 14px;
+    border-radius:999px; text-decoration:none; font-size:12.5px; font-weight:800; letter-spacing:.2px;
+    color:#e8d3a6; background:rgba(255,255,255,.06); border:1px solid rgba(242,181,68,.28);
+    box-shadow:0 4px 12px rgba(0,0,0,.35) }
+  .tglink:active{ transform:translateY(1px) }
+  .tglink .tg-ico{ width:15px; height:15px; flex:0 0 15px; display:block; opacity:.95 }
   .toast{ position:absolute; left:50%; top:44%; transform:translate(-50%,-50%) scale(.9); z-index:30;
     padding:12px 18px; border-radius:14px; font-weight:900; font-size:16px; text-align:center; line-height:1.3;
     background:rgba(8,6,2,.95); border:1px solid rgba(242,181,68,.35); color:#ffe6b0;
@@ -157,6 +164,7 @@
     <p>الطابور واقف على عربيتك. كل زبون عايز خلطة مظبوطة — غرفها لغرفة قبل ما الوقت يخلص.</p>
     <button class="btn" id="playBtn">ابدأ الشيفت</button>
     <div class="stat"><div><b id="bestDay">1</b>أحسن يوم</div></div>
+    <a class="tglink" href="https://t.me/+DFeByCXtdDxmNGU0" target="_blank" rel="noopener"><svg class="tg-ico" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.6 3.3 2.9 10.6c-.9.3-.9 1.5 0 1.8l4.5 1.5 1.7 5.2c.3.8 1.3 1 1.9.4l2.5-2.3 4.3 3.1c.7.5 1.7.1 1.9-.8l3-14.1c.2-.9-.7-1.6-1.1-1.1Z" fill="#e8d3a6"/></svg><span>قناة التلجرام</span></a>
   </div>
 
   <div class="screen hidden" id="dayScreen">
@@ -171,6 +179,7 @@
     <h1 id="dayDoneTitle">يوم ١ خلص</h1>
     <p id="dayDoneText"></p>
     <button class="btn" id="nextDayBtn">اليوم اللي بعده</button>
+    <a class="tglink" href="https://t.me/+DFeByCXtdDxmNGU0" target="_blank" rel="noopener"><svg class="tg-ico" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.6 3.3 2.9 10.6c-.9.3-.9 1.5 0 1.8l4.5 1.5 1.7 5.2c.3.8 1.3 1 1.9.4l2.5-2.3 4.3 3.1c.7.5 1.7.1 1.9-.8l3-14.1c.2-.9-.7-1.6-1.1-1.1Z" fill="#e8d3a6"/></svg><span>قناة التلجرام</span></a>
   </div>
 
   <div class="screen hidden" id="overScreen">
@@ -369,18 +378,18 @@
     var plan=dayPlan(S.day);
     S.customers=plan.customers; S.served=0; S.dayCash=0; S.dayGoal=plan.goal;
     buildButtons(plan.ing); renderHud(); renderBowl();
-    el.dayBadge.textContent='يوم '+S.day; el.dayTitle.textContent='يوم '+S.day;
-    el.dayGoal.innerHTML='<span class="big">'+plan.customers+' زبون</span><br>لمّ '+plan.goal+' جنيه قبل ما الشيفت يخلص.<br>'+plan.timePer+' ثانية للطلب.';
+    el.dayBadge.textContent='يوم '+ar(S.day); el.dayTitle.textContent='يوم '+ar(S.day);
+    el.dayGoal.innerHTML='<span class="big">'+ar(plan.customers)+' زبون</span><br>لمّ '+ar(plan.goal)+' جنيه قبل ما الشيفت يخلص.<br>'+ar(plan.timePer)+' ثانية للطلب.';
     el.dayBtn.textContent='افتح العربية';
     showScreen(el.dayS);
   }
   function openDay(){ showScreen(null); newCustomer(); }
   function dayComplete(){
-    if(S.dayCash<S.dayGoal){ SDK.sad('day_target_missed'); return gameOver('يوم '+S.day+' — مش جبت التارجت','كنت محتاج '+S.dayGoal+' جنيه وعملت '+Math.round(S.dayCash)+' جنيه.'); }
+    if(S.dayCash<S.dayGoal){ SDK.sad('day_target_missed'); return gameOver('يوم '+ar(S.day)+' — مش جبت التارجت','كنت محتاج '+ar(S.dayGoal)+' جنيه وعملت '+ar(Math.round(S.dayCash))+' جنيه.'); }
     SDK.happy('day_complete');
     if(S.day>S.best){ S.best=S.day; try{ localStorage.setItem('tk_best',String(S.best)); }catch(e){} }
-    el.dayDoneTitle.textContent='يوم '+S.day+' خلص';
-    el.dayDoneText.innerHTML='<span class="big">'+Math.round(S.dayCash)+' جنيه</span> النهاردة.<br>'+Math.round(S.cash)+' جنيه في الدرج.';
+    el.dayDoneTitle.textContent='يوم '+ar(S.day)+' خلص';
+    el.dayDoneText.innerHTML='<span class="big">'+ar(Math.round(S.dayCash))+' جنيه</span> النهاردة.<br>'+ar(Math.round(S.cash))+' جنيه في الدرج.';
     showScreen(el.dayDone);
     if(SDK.ready) SDK.interstitial();
   }
@@ -420,7 +429,7 @@
   el.reward.addEventListener('click',onReward);
 
   try{ var b=parseInt(localStorage.getItem('tk_best')||'1',10); if(b>1) S.best=b; }catch(e){}
-  el.best.textContent=S.best;
+  el.best.textContent=ar(S.best);
   SDK.loading(0); renderHud(); renderBowl();
   SDK.loading(100);
   SDK.loaded().then(function(){ SDK.ready=true; showScreen(el.start); });
