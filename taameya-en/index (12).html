@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1206">
+<title>Ta'ameya King</title>
+<script>
+  window.GamePixConfig = { lifecycle: 'manual' };
+</script>
+<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>
+<style>
+  :root{
+    --ink:#1b1206;
+    --cream:#f6e7c8;
+    --gold:#f2b544;
+    --gold-2:#c9862a;
+    --steel:#9aa3a8;
+    --steel-d:#5d666b;
+    --foul:#5d3a1c;
+    --foul-2:#7b4d22;
+    --tameya:#b4741f;
+    --tameya-2:#d99a3a;
+    --salad:#4f7a2a;
+    --salad-2:#7aa93f;
+    --pickle:#8a9b4a;
+    --pickle-2:#b9c46a;
+    --tomato:#b23a26;
+    --ok:#5fbf6b;
+    --bad:#d9534f;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; margin:0; }
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:#0d0904; color:var(--cream);
+    overflow:hidden; overscroll-behavior:none;
+    user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  #app{
+    position:fixed; inset:0;
+    display:flex; flex-direction:column;
+    max-width:560px; margin:0 auto;
+    background:
+      radial-gradient(120% 60% at 50% 0%, #3a2a12 0%, #1a1108 55%, #0b0703 100%);
+    overflow:hidden;
+  }
+  /* ---------- street backdrop ---------- */
+  .street{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .glow{
+    position:absolute; left:50%; top:6%; width:150%; height:52%;
+    transform:translateX(-50%);
+    background: radial-gradient(ellipse at 50% 20%, rgba(255,196,92,.30) 0%, rgba(255,160,40,.10) 40%, rgba(0,0,0,0) 72%);
+    filter: blur(2px);
+  }
+  .bldg{ position:absolute; bottom:44%; width:100%; height:34%; opacity:.85; }
+  .bldg i{
+    position:absolute; bottom:0; background:linear-gradient(180deg,#241a10 0%, #150e07 100%);
+    border-top:1px solid rgba(255,200,120,.08);
+  }
+  .bldg i::after{
+    content:""; position:absolute; inset:6px 6px auto 6px; height:60%;
+    background-image:
+      radial-gradient(circle, rgba(255,196,92,.55) 1.4px, transparent 1.8px),
+      radial-gradient(circle, rgba(255,196,92,.25) 1.4px, transparent 1.8px);
+    background-size: 18px 22px, 26px 30px;
+    background-position: 2px 4px, 11px 14px;
+    opacity:.5;
+  }
+  .noise{
+    position:absolute; inset:0; opacity:.045; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.7'/></svg>");
+  }
+  /* ---------- HUD ---------- */
+  header{
+    position:relative; z-index:5;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 6px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .pill{
+    background:rgba(20,13,6,.72); border:1px solid rgba(242,181,68,.28);
+    border-radius:999px; padding:6px 11px; font-size:13px; font-weight:700;
+    letter-spacing:.2px; display:flex; align-items:center; gap:6px;
+    backdrop-filter: blur(6px);
+  }
+  .pill small{ font-weight:600; opacity:.62; font-size:11px; letter-spacing:.6px; }
+  .pill b{ color:var(--gold); font-variant-numeric: tabular-nums; }
+  .hearts{ margin-left:auto; display:flex; gap:4px; }
+  .heart{ width:15px; height:15px; background:#7a2a24; clip-path:path("M7.5 14S0 9.2 0 4.6C0 2 2 0 4.4 0 6 0 7.1 .9 7.5 1.7 7.9 .9 9 0 10.6 0 13 0 15 2 15 4.6 15 9.2 7.5 14 7.5 14z"); }
+  .heart.on{ background:#e2574c; box-shadow:0 0 8px rgba(226,87,76,.6); }
+  /* ---------- stage ---------- */
+  .stage{ position:relative; flex:1; display:flex; flex-direction:column; min-height:0; z-index:4; }
+  /* customer */
+  .customer{
+    position:absolute; right:1%; bottom:104px; width:96px; height:132px; opacity:.92; z-index:0;
+    transition:opacity .25s, transform .35s;
+  }
+  .customer.leaving{ opacity:0; transform:translateX(18px) }
+  .cust-body{
+    position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:86px; height:104px; border-radius:40px 40px 14px 14px;
+    background:linear-gradient(160deg,#3b2b1d 0%, #241a12 60%, #171009 100%);
+    box-shadow: inset -6px 0 14px rgba(255,180,90,.16), inset 6px 0 16px rgba(0,0,0,.6);
+  }
+  .cust-head{
+    position:absolute; bottom:96px; left:50%; transform:translateX(-50%);
+    width:46px; height:52px; border-radius:50% 50% 46% 46%;
+    background:linear-gradient(150deg,#4a3626 0%, #2a1d13 70%);
+    box-shadow: inset -5px -2px 10px rgba(255,180,90,.14), inset 4px 0 10px rgba(0,0,0,.55);
+  }
+  .cust-head::after{
+    content:""; position:absolute; right:-2px; top:6px; width:8px; height:34px;
+    border-radius:50%; background:linear-gradient(180deg, rgba(255,186,96,.35), rgba(255,186,96,0));
+    filter:blur(1px);
+  }
+  .cust-neck{ position:absolute; bottom:88px; left:50%; transform:translateX(-50%); width:18px; height:12px; background:#2b1e14; }
+  /* order bubble */
+  .order{
+    position:relative; margin:10px 14px 0; z-index:6;
+    background:linear-gradient(180deg, #fff6e3 0%, #f2e2c2 100%);
+    color:#231708; border-radius:16px; padding:11px 13px 12px;
+    box-shadow:0 12px 26px rgba(0,0,0,.45), inset 0 1px 0 #fff;
+  }
+  .order::after{
+    content:""; position:absolute; right:34px; bottom:-8px;
+    width:16px; height:16px; background:#f2e2c2; transform:rotate(45deg);
+    border-radius:0 0 4px 0; box-shadow:6px 6px 10px rgba(0,0,0,.12);
+  }
+  .order h2{ margin:0 0 3px; font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:#8a6a35; font-weight:800; }
+  .order .want{ font-size:15px; font-weight:800; line-height:1.35; letter-spacing:.1px; }
+  .order .want span{ white-space:nowrap; }
+  .order .want .dot{ color:#b99a63; padding:0 3px; }
+  /* timer */
+  .timerwrap{ margin:10px 14px 0; height:6px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; }
+  .timerbar{ height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#7ec96f,#f2b544); transition:width .2s linear; }
+  .timerbar.low{ background:linear-gradient(90deg,#f2b544,#e2574c); }
+  /* ---------- bowl + cart ---------- */
+  .counter{
+    position:relative; margin-top:auto; padding:0 12px;
+  }
+  .bowlzone{
+    position:relative; height:clamp(150px, 23vh, 200px); display:flex; align-items:flex-end; justify-content:center;
+  }
+  .bowl{
+    position:relative; width:236px; height:132px;
+    border-radius: 12px 12px 118px 118px / 12px 12px 92px 92px;
+    background:linear-gradient(180deg,#fbf7ee 0%, #e9e0cf 42%, #cfc3ad 100%);
+    box-shadow: inset 0 -14px 24px rgba(120,100,70,.35), inset 0 8px 10px rgba(255,255,255,.9), 0 16px 30px rgba(0,0,0,.5);
+    overflow:hidden;
+    transition:transform .12s;
+  }
+  .bowl.hit{ transform:scale(1.025); }
+  .mix{ position:absolute; left:0; right:0; bottom:0; top:0; display:flex; flex-direction:column-reverse; }
+  .mix i{ display:block; width:100%; flex:0 0 auto; transition:height .18s ease-out; }
+  .mix i.foul{ background:linear-gradient(180deg,#6b451f 0%, #4a2c12 100%); box-shadow:inset 0 2px 4px rgba(255,200,120,.22); }
+  .mix i.tameya{ background:linear-gradient(180deg,#c88a30 0%, #8f5c17 100%); box-shadow:inset 0 2px 4px rgba(255,220,150,.28); }
+  .mix i.salad{ background:linear-gradient(180deg,#6f9a37 0%, #3f6320 100%); }
+  .mix i.pickle{ background:linear-gradient(180deg,#a8b95e 0%, #6f7f38 100%); }
+  .mix i.tahini{ background:linear-gradient(180deg,#e8dcc0 0%, #c8b691 100%); }
+  .bowl::after{
+    content:""; position:absolute; inset:0;
+    background:radial-gradient(120% 40% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%);
+    pointer-events:none;
+  }
+  .steam{ position:absolute; bottom:120px; width:120px; height:80px; pointer-events:none; opacity:.5; }
+  .steam span{
+    position:absolute; bottom:0; width:10px; height:10px; border-radius:50%;
+    background:rgba(255,240,214,.35); filter:blur(4px);
+    animation:rise 3.6s ease-in-out infinite;
+  }
+  .steam span:nth-child(2){ left:26px; animation-delay:.9s }
+  .steam span:nth-child(3){ left:56px; animation-delay:1.7s }
+  .steam span:nth-child(4){ left:84px; animation-delay:2.4s }
+  @keyframes rise{
+    0%{ transform:translateY(0) scale(.7); opacity:0 }
+    25%{ opacity:.7 }
+    100%{ transform:translateY(-64px) scale(1.9); opacity:0 }
+  }
+  .mixreadout{
+    position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
+    display:flex; gap:5px; font-size:11px; font-weight:800;
+    color:#2a1c0c; background:rgba(255,248,232,.92); padding:4px 9px; border-radius:99px;
+    box-shadow:0 4px 12px rgba(0,0,0,.35); white-space:nowrap;
+  }
+  .mixreadout .m{ display:flex; align-items:center; gap:3px; }
+  .mixreadout .sw{ width:8px; height:8px; border-radius:2px; }
+  /* cart front */
+  .cart{
+    height:112px; margin:0 -12px; position:relative;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 22%),
+      linear-gradient(180deg,#8e979c 0%, #6d767b 18%, #4b5459 60%, #343b40 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -10px 24px rgba(0,0,0,.55), 0 -8px 24px rgba(0,0,0,.35);
+    border-top:2px solid rgba(255,255,255,.22);
+  }
+  .cart::before{
+    content:""; position:absolute; inset:0;
+    background-image:repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, rgba(255,255,255,.05) 1px 3px);
+    opacity:.5;
+  }
+  .trays{ position:absolute; top:-26px; left:0; right:0; display:flex; gap:6px; padding:0 10px; }
+  .tray{
+    flex:1; height:30px; border-radius:6px 6px 3px 3px; position:relative;
+    background:linear-gradient(180deg,#b9c0c4,#7d868b);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 10px rgba(0,0,0,.4);
+    overflow:hidden;
+  }
+  .tray::after{ content:""; position:absolute; inset:3px; border-radius:4px; }
+  .tray.foul::after{ background:radial-gradient(circle at 30% 30%, #7a5127, #4a2c12); }
+  .tray.tameya::after{ background:radial-gradient(circle at 30% 30%, #d59a3c, #8f5c17); }
+  .tray.salad::after{ background:radial-gradient(circle at 30% 30%, #7aa93f, #3f6320); }
+  .tray.pickle::after{ background:radial-gradient(circle at 30% 30%, #b9c46a, #6f7f38); }
+  .tray.tahini::after{ background:radial-gradient(circle at 30% 30%, #efe3c8, #c8b691); }
+  .sign{
+    position:absolute; top:-52px; left:50%; transform:translateX(-50%);
+    font-size:10px; letter-spacing:3px; font-weight:800; color:#f6d99a;
+    text-shadow:0 2px 10px rgba(255,180,80,.5); opacity:.9;
+  }
+  /* ---------- controls ---------- */
+  .controls{
+    position:relative; z-index:6;
+    padding:10px 12px calc(10px + var(--safe-b));
+    background:linear-gradient(180deg, rgba(8,5,2,.0) 0%, rgba(8,5,2,.85) 30%, #070402 100%);
+  }
+  .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid.two{ grid-template-columns:1fr 1fr; margin-top:8px; }
+  .ing{
+    position:relative; border:1px solid rgba(255,255,255,.10); border-radius:14px;
+    padding:11px 6px 9px; font-size:13px; font-weight:800; letter-spacing:.2px;
+    color:#20160b; cursor:pointer; overflow:hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 14px rgba(0,0,0,.45);
+    transition:transform .08s, filter .12s;
+    font-family:inherit;
+  }
+  .ing:active{ transform:translateY(2px) scale(.985); filter:brightness(.95); }
+  .ing .lbl{ position:relative; z-index:2; display:block; }
+  .ing .sub{ position:relative; z-index:2; display:block; font-size:10px; font-weight:700; opacity:.62; margin-top:2px; letter-spacing:.4px; }
+  .ing.foul{ background:linear-gradient(180deg,#8a5a2a,#5d3a1c); color:#ffeed6; }
+  .ing.tameya{ background:linear-gradient(180deg,#d99a3a,#a3651b); color:#2b1a06; }
+  .ing.salad{ background:linear-gradient(180deg,#7aa93f,#4a7027); color:#0f1d07; }
+  .ing.pickle{ background:linear-gradient(180deg,#b9c46a,#7d8c42); color:#1a2008; }
+  .ing.tahini{ background:linear-gradient(180deg,#efe3c8,#cbb894); color:#241a0c; }
+  .ing:disabled{ opacity:.32; filter:grayscale(.4); }
+  .action{
+    border-radius:14px; padding:14px 10px; font-size:15px; font-weight:900; letter-spacing:.4px;
+    border:none; cursor:pointer; font-family:inherit; transition:transform .08s;
+  }
+  .action:active{ transform:translateY(2px) scale(.99); }
+  .serve{ background:linear-gradient(180deg,#ffd070,#e09b22); color:#231503; box-shadow:0 8px 18px rgba(224,155,34,.35), inset 0 1px 0 #ffe9b8; }
+  .serve:disabled{ opacity:.4; box-shadow:none; }
+  .dump{ background:rgba(255,255,255,.08); color:#f0e3cb; border:1px solid rgba(255,255,255,.16); }
+  /* ---------- overlays ---------- */
+  .screen{
+    position:absolute; inset:0; z-index:20; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:26px;
+    background:radial-gradient(120% 80% at 50% 0%, rgba(58,42,18,.96), rgba(6,4,1,.98));
+    text-align:center;
+  }
+  .screen.hidden{ display:none; }
+  .screen h1{ font-size:30px; margin:0; letter-spacing:.5px; line-height:1.1;
+    background:linear-gradient(180deg,#ffe3a8,#e0a13a); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .screen p{ margin:0; font-size:14px; line-height:1.55; color:#d8c8a8; max-width:330px; }
+  .screen .big{ font-size:15px; font-weight:800; color:#f6e7c8; }
+  .screen .btn{
+    width:min(300px,84vw); padding:15px; border-radius:16px; border:none; font-family:inherit;
+    font-size:16px; font-weight:900; letter-spacing:.3px; cursor:pointer;
+    background:linear-gradient(180deg,#ffd070,#e09b22); color:#231503;
+    box-shadow:0 10px 24px rgba(224,155,34,.35), inset 0 1px 0 #ffe9b8;
+  }
+  .screen .btn.ghost{ background:rgba(255,255,255,.08); color:#f0e3cb; box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .screen .stat{ display:flex; gap:18px; font-size:13px; color:#c9b795; }
+  .screen .stat b{ color:#f2b544; font-size:17px; display:block; }
+  .toast{
+    position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) scale(.9);
+    padding:12px 18px; border-radius:14px; font-weight:900; font-size:17px; z-index:30;
+    background:rgba(12,8,3,.92); border:1px solid rgba(242,181,68,.35);
+    color:#ffe6b0; opacity:0; pointer-events:none; transition:opacity .18s, transform .18s;
+    text-align:center; line-height:1.3;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .toast.good{ border-color:rgba(95,191,107,.55); color:#d6f5c9 }
+  .toast.bad{ border-color:rgba(217,83,79,.55); color:#ffd0cc }
+  .badge{ font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#b98f4d; font-weight:800 }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="street">
+    <div class="glow"></div>
+    <div class="bldg"><i style="left:0;width:22%;height:88%"></i><i style="left:23%;width:17%;height:64%"></i><i style="left:41%;width:26%;height:100%"></i><i style="left:68%;width:14%;height:52%"></i><i style="left:83%;width:18%;height:76%"></i></div>
+    <div class="noise"></div>
+  </div>
+
+  <header>
+    <div class="pill"><small>DAY</small><b id="hudDay">1</b></div>
+    <div class="pill"><small>CASH</small><b id="hudCash">0</b><span style="opacity:.6;font-size:11px">EGP</span></div>
+    <div class="hearts" id="hudHearts"></div>
+  </header>
+
+  <div class="stage">
+    <div class="customer" id="customer">
+      <div class="cust-body"></div>
+      <div class="cust-neck"></div>
+      <div class="cust-head"></div>
+    </div>
+
+    <div class="order">
+      <h2>The order</h2>
+      <div class="want" id="wantText">—</div>
+    </div>
+    <div class="timerwrap"><div class="timerbar" id="timerBar"></div></div>
+
+    <div class="counter">
+      <div class="bowlzone">
+        <div class="steam" id="steam"><span></span><span></span><span></span><span></span></div>
+        <div class="bowl" id="bowl"><div class="mix" id="mix"></div></div>
+        <div class="mixreadout" id="readout"></div>
+      </div>
+      <div class="cart">
+        <div class="sign">FOUL &amp; TA'AMEYA</div>
+        <div class="trays" id="trays"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="grid" id="ingGrid"></div>
+    <div class="grid two">
+      <button class="action dump" id="dumpBtn">Empty bowl</button>
+      <button class="action serve" id="serveBtn">Serve</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- start -->
+  <div class="screen" id="startScreen">
+    <div class="badge">Foul &amp; Ta'ameya cart · Cairo</div>
+    <h1>Ta'ameya King</h1>
+    <p>The queue is at your cart. Every customer wants an exact mix — build it scoop by scoop before the clock runs out.</p>
+    <button class="btn" id="playBtn">Start the shift</button>
+    <div class="stat"><div><b id="bestDay">1</b>best day</div></div>
+  </div>
+
+  <!-- day intro -->
+  <div class="screen hidden" id="dayScreen">
+    <div class="badge" id="dayBadge">Day 1</div>
+    <h1 id="dayTitle">Day 1</h1>
+    <p id="dayGoal"></p>
+    <button class="btn" id="dayBtn">Open the cart</button>
+  </div>
+
+  <!-- day complete -->
+  <div class="screen hidden" id="dayDone">
+    <div class="badge">Shift closed</div>
+    <h1 id="dayDoneTitle">Day 1 done</h1>
+    <p id="dayDoneText"></p>
+    <button class="btn" id="nextDayBtn">Next day</button>
+  </div>
+
+  <!-- game over -->
+  <div class="screen hidden" id="overScreen">
+    <div class="badge">Cart closed</div>
+    <h1 id="overTitle">Day failed</h1>
+    <p id="overText"></p>
+    <button class="btn" id="retryBtn">Try again</button>
+    <button class="btn ghost hidden" id="rewardBtn">Watch an ad · keep the shift alive</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------------- GamePix SDK (safe wrappers) ---------------- */
+  var GP = window.GamePix || null;
+  var SDK = {
+    ready:false,
+    loading:function(p){ try{ GP && GP.lifecycle && GP.lifecycle.loading(p); }catch(e){} },
+    loaded:function(){ return new Promise(function(res){ try{ if(GP && GP.lifecycle && GP.lifecycle.loaded){ GP.lifecycle.loaded().then(res,res); } else res(null);}catch(e){ res(null);} }); },
+    gameStart:function(){ try{ GP && GP.lifecycle && GP.lifecycle.gameStart && GP.lifecycle.gameStart(); }catch(e){} },
+    on:function(ev,cb){ try{ if(GP && GP.events && GP.events.on){ return GP.events.on(ev,cb); } }catch(e){} return function(){}; },
+    interstitial:function(){ try{ if(GP && GP.ads && GP.ads.interstitial){ return GP.ads.interstitial().catch(function(){return {success:false};}); } }catch(e){} return Promise.resolve({success:false}); },
+    reward:function(){ try{ if(GP && GP.ads && GP.ads.reward){ return GP.ads.reward().catch(function(){return {success:false};}); } }catch(e){} return Promise.resolve({success:false}); },
+    happy:function(t){ try{ GP && GP.happyMoment && GP.happyMoment(t); }catch(e){} },
+    sad:function(t){ try{ GP && GP.sadMoment && GP.sadMoment(t); }catch(e){} }
+  };
+
+  /* ---------------- audio (tiny WebAudio, mute-aware) ---------------- */
+  var Audio2 = (function(){
+    var ctx=null, muted=false;
+    function ac(){ if(!ctx){ try{ ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ ctx=null; } } return ctx; }
+    function tone(freq, dur, type, gain){
+      if(muted) return; var c=ac(); if(!c) return;
+      try{
+        var o=c.createOscillator(), g=c.createGain();
+        o.type=type||'sine'; o.frequency.value=freq;
+        g.gain.setValueAtTime(0.0001,c.currentTime);
+        g.gain.exponentialRampToValueAtTime(gain||0.08,c.currentTime+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur+0.02);
+      }catch(e){}
+    }
+    return {
+      scoop:function(){ tone(180+Math.random()*60,0.09,'triangle',0.05); },
+      good:function(){ tone(660,0.09,'sine',0.07); setTimeout(function(){tone(880,0.12,'sine',0.06);},90); },
+      bad:function(){ tone(150,0.22,'sawtooth',0.05); },
+      coin:function(){ tone(1180,0.07,'square',0.035); setTimeout(function(){tone(1560,0.1,'square',0.03);},70); },
+      setMuted:function(m){ muted=m; },
+      unlock:function(){ var c=ac(); if(c && c.state==='suspended'){ c.resume(); } }
+    };
+  })();
+
+  /* ---------------- state ---------------- */
+  var ING = {
+    foul:   { name:'Foul',    css:'foul',   color:'#5d3a1c' },
+    tameya: { name:"Ta'ameya",css:'tameya', color:'#b4741f' },
+    salad:  { name:'Salad',   css:'salad',  color:'#4f7a2a' },
+    pickle: { name:'Pickles', css:'pickle', color:'#8a9b4a' }
+  };
+  var BOWL_SCOOPS = 10;
+
+  var S = {
+    day:1, cash:0, hearts:3,
+    customers:0, served:0, dayGoal:0, dayCash:0,
+    active:[], target:{}, bowl:{}, scoops:0,
+    timeLeft:0, timeMax:0, running:false, paused:false,
+    lastTick:0, busy:false, best:1
+  };
+
+  function dayPlan(d){
+    var ing;
+    if(d<=1) ing=['foul','tameya'];
+    else if(d<=2) ing=['foul','tameya','salad'];
+    else ing=['foul','tameya','salad','pickle'];
+    var customers = Math.min(3 + Math.floor((d-1)/2), 7);
+    var timePer = d<=1?60: d<=3?50: 45;
+    var tol = d<=1?14: d<=3?12: 10;
+    var price = 12 + (d-1)*3;
+    var goal = customers * Math.round(price*0.72);
+    return { ing:ing, customers:customers, timePer:timePer, tol:tol, price:price, goal:goal };
+  }
+
+  function randTarget(ings){
+    // random split of 10 scoops across the ingredients, every ingredient at least 1
+    var n = ings.length, parts = new Array(n).fill(1);
+    var left = BOWL_SCOOPS - n;
+    while(left>0){ parts[Math.floor(Math.random()*n)]++; left--; }
+    // avoid boring all-equal splits on later days half the time
+    var obj={};
+    ings.forEach(function(k,i){ obj[k]=parts[i]*10; });
+    return obj;
+  }
+
+  /* ---------------- dom ---------------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var el = {
+    hudDay:$('hudDay'), hudCash:$('hudCash'), hudHearts:$('hudHearts'),
+    want:$('wantText'), timer:$('timerBar'), bowl:$('bowl'), mix:$('mix'), readout:$('readout'),
+    ingGrid:$('ingGrid'), trays:$('trays'), serve:$('serveBtn'), dump:$('dumpBtn'),
+    customer:$('customer'), toast:$('toast'),
+    start:$('startScreen'), dayS:$('dayScreen'), dayDone:$('dayDone'), over:$('overScreen'),
+    dayTitle:$('dayTitle'), dayGoal:$('dayGoal'), dayBadge:$('dayBadge'), dayBtn:$('dayBtn'),
+    dayDoneTitle:$('dayDoneTitle'), dayDoneText:$('dayDoneText'), nextDay:$('nextDayBtn'),
+    overTitle:$('overTitle'), overText:$('overText'), retry:$('retryBtn'), reward:$('rewardBtn'),
+    best:$('bestDay'), play:$('playBtn')
+  };
+
+  function renderHearts(){
+    el.hudHearts.innerHTML='';
+    for(var i=0;i<3;i++){
+      var d=document.createElement('div');
+      d.className='heart'+(i<S.hearts?' on':'');
+      el.hudHearts.appendChild(d);
+    }
+  }
+  function renderHud(){
+    el.hudDay.textContent = S.day;
+    el.hudCash.textContent = Math.round(S.cash);
+    renderHearts();
+  }
+
+  function buildButtons(ings){
+    el.ingGrid.innerHTML='';
+    ings.forEach(function(k){
+      var b=document.createElement('button');
+      b.className='ing '+ING[k].css; b.type='button'; b.dataset.k=k;
+      b.innerHTML='<span class="lbl">'+ING[k].name+'</span><span class="sub">+10%</span>';
+      b.addEventListener('click', function(){ scoop(k); });
+      el.ingGrid.appendChild(b);
+    });
+    el.trays.innerHTML='';
+    ings.forEach(function(k){
+      var t=document.createElement('div'); t.className='tray '+ING[k].css; el.trays.appendChild(t);
+    });
+  }
+
+  function orderText(){
+    var parts=[];
+    S.active.forEach(function(k){ parts.push('<span>'+ING[k].name+' <b>'+S.target[k]+'%</b></span>'); });
+    el.want.innerHTML = parts.join('<span class="dot">·</span>');
+  }
+
+  function renderBowl(){
+    var total=0, i;
+    for(i=0;i<S.active.length;i++) total += (S.bowl[S.active[i]]||0);
+    var html='';
+    for(i=0;i<S.active.length;i++){
+      var k=S.active[i], v=S.bowl[k]||0;
+      if(v>0) html += '<i class="'+ING[k].css+'" style="height:'+(v*10)+'%"></i>';
+    }
+    el.mix.innerHTML = html;
+
+    var bits=[];
+    for(i=0;i<S.active.length;i++){
+      var kk=S.active[i], vv=S.bowl[kk]||0;
+      bits.push('<span class="m"><span class="sw" style="background:'+ING[kk].color+'"></span>'+Math.round(vv*10)+'%</span>');
+    }
+    el.readout.innerHTML = bits.join('');
+    el.serve.disabled = (total!==BOWL_SCOOPS);
+  }
+
+  function toast(msg, kind){
+    el.toast.className='toast show'+(kind?' '+kind:'');
+    el.toast.innerHTML=msg;
+    clearTimeout(toast._t);
+    toast._t=setTimeout(function(){ el.toast.className='toast'; }, 1250);
+  }
+
+  /* ---------------- gameplay ---------------- */
+  function newCustomer(){
+    S.bowl={}; S.scoops=0;
+    S.active = dayPlan(S.day).ing.slice();
+    S.target = randTarget(S.active);
+    var plan = dayPlan(S.day);
+    S.timeMax = plan.timePer; S.timeLeft = plan.timePer;
+    orderText(); renderBowl();
+    el.customer.classList.remove('leaving');
+    S.running = true; S.paused=false; S.busy=false; S.lastTick=0;
+    el.timer.className='timerbar';
+    el.timer.style.width='100%';
+  }
+
+  function scoop(k){
+    if(!S.running || S.paused || S.busy) return;
+    if(S.scoops>=BOWL_SCOOPS) { toast('The bowl is full — serve it','bad'); return; }
+    S.bowl[k]=(S.bowl[k]||0)+1;
+    S.scoops++;
+    Audio2.scoop();
+    el.bowl.classList.add('hit');
+    setTimeout(function(){ el.bowl.classList.remove('hit'); },120);
+    renderBowl();
+  }
+
+  function deviation(){
+    var dev=0;
+    for(var i=0;i<S.active.length;i++){
+      var k=S.active[i];
+      var actual=(S.bowl[k]||0)*10;
+      dev += Math.abs(actual - S.target[k]);
+    }
+    return dev/2; // 0..100 percentage points off
+  }
+
+  function serve(){
+    if(!S.running || S.paused || S.busy) return;
+    var total=0; for(var i=0;i<S.active.length;i++) total+=(S.bowl[S.active[i]]||0);
+    if(total!==BOWL_SCOOPS){ toast('Fill the bowl first','bad'); return; }
+    S.busy=true; S.running=false;
+    var plan=dayPlan(S.day);
+    var dev=deviation();
+    var price=plan.price;
+    var pay=0, msg='', kind='';
+    if(dev<=3){ pay=price+Math.round(price*0.5); msg='Perfect mix!<br>+'+pay+' EGP'; kind='good'; Audio2.good(); SDK.happy('perfect_order'); }
+    else if(dev<=plan.tol){ pay=price; msg='Good order<br>+'+pay+' EGP'; kind='good'; Audio2.good(); }
+    else { pay=0; msg='Wrong mix — the customer walked off<br>0 EGP'; kind='bad'; Audio2.bad(); S.hearts--; SDK.sad('order_failed'); }
+
+    if(pay>0){ S.cash+=pay; S.dayCash+=pay; Audio2.coin(); }
+    S.served++;
+    renderHud();
+    toast(msg,kind);
+    el.customer.classList.add('leaving');
+
+    setTimeout(function(){
+      if(S.hearts<=0){ return gameOver('Out of customers'); }
+      if(S.served>=S.customers){ return dayComplete(); }
+      newCustomer();
+    }, 1150);
+  }
+
+  function dumpBowl(){
+    if(!S.running || S.paused || S.busy) return;
+    S.bowl={}; S.scoops=0; renderBowl();
+  }
+
+  function tick(ts){
+    requestAnimationFrame(tick);
+    if(!S.running || S.paused) { S.lastTick=ts; return; }
+    if(!S.lastTick) S.lastTick=ts;
+    var dt=(ts-S.lastTick)/1000; S.lastTick=ts;
+    S.timeLeft -= dt;
+    if(S.timeLeft<=0){ S.timeLeft=0; timeUp(); }
+    var pct=Math.max(0,Math.min(1,S.timeLeft/S.timeMax));
+    el.timer.style.width=(pct*100)+'%';
+    el.timer.className='timerbar'+(pct<0.3?' low':'');
+  }
+
+  function timeUp(){
+    if(!S.running) return;
+    S.running=false; S.busy=true;
+    S.hearts--; S.served++;
+    Audio2.bad();
+    toast('Too slow — the customer left','bad');
+    SDK.sad('time_up');
+    renderHud();
+    el.customer.classList.add('leaving');
+    setTimeout(function(){
+      if(S.hearts<=0){ return gameOver('Out of customers'); }
+      if(S.served>=S.customers){ return dayComplete(); }
+      newCustomer();
+    }, 1100);
+  }
+
+  /* ---------------- flow ---------------- */
+  function showScreen(node){
+    [el.start,el.dayS,el.dayDone,el.over].forEach(function(n){ n.classList.add('hidden'); });
+    if(node) node.classList.remove('hidden');
+  }
+
+  function startGame(){
+    S.day=1; S.cash=0; S.hearts=3;
+    SDK.gameStart();
+    startDay();
+  }
+
+  function startDay(){
+    var plan=dayPlan(S.day);
+    S.customers=plan.customers; S.served=0; S.dayCash=0; S.dayGoal=plan.goal;
+    buildButtons(plan.ing);
+    renderHud();
+    el.dayBadge.textContent='Day '+S.day;
+    el.dayTitle.textContent='Day '+S.day;
+    el.dayGoal.innerHTML='<span class="big">'+plan.customers+' customers</span><br>Bring in '+plan.goal+' EGP before the shift ends.<br>'+plan.timePer+' seconds per order.';
+    el.dayBtn.textContent='Open the cart';
+    showScreen(el.dayS);
+  }
+
+  function openDay(){
+    showScreen(null);
+    newCustomer();
+  }
+
+  function dayComplete(){
+    var plan=dayPlan(S.day);
+    var madeIt = S.dayCash >= S.dayGoal;
+    if(!madeIt){
+      SDK.sad('day_target_missed');
+      return gameOver('Day '+S.day+' target missed', 'You needed '+S.dayGoal+' EGP and made '+Math.round(S.dayCash)+' EGP.');
+    }
+    SDK.happy('day_complete');
+    if(S.day>S.best){ S.best=S.day; try{ localStorage.setItem('tk_best', String(S.best)); }catch(e){} }
+    el.dayDoneTitle.textContent='Day '+S.day+' done';
+    el.dayDoneText.innerHTML='<span class="big">'+Math.round(S.dayCash)+' EGP</span> banked today.<br>'+Math.round(S.cash)+' EGP in the till.';
+    showScreen(el.dayDone);
+    // interstitial at a natural break, before the next day
+    if(SDK.ready){ SDK.interstitial(); }
+  }
+
+  function nextDay(){
+    S.day++;
+    startDay();
+  }
+
+  function gameOver(title, sub){
+    S.running=false;
+    el.overTitle.textContent = title || 'Day failed';
+    el.overText.innerHTML = (sub? sub+'<br>' : '') + '<span class="big">Best day: '+S.best+'</span>';
+    showScreen(el.over);
+    SDK.sad('game_over');
+    el.reward.classList.remove('hidden');
+  }
+
+  function retry(){
+    S.hearts=3;
+    startDay();
+  }
+
+  function onReward(){
+    // only ever from the player's own tap
+    el.reward.disabled=true;
+    SDK.reward().then(function(r){
+      el.reward.disabled=false;
+      if(r && r.success){
+        S.hearts=3;
+        S.served=0; S.dayCash=0;
+        var plan=dayPlan(S.day);
+        S.customers=plan.customers; S.dayGoal=plan.goal;
+        buildButtons(plan.ing); renderHud();
+        showScreen(null); newCustomer();
+      } else {
+        toast('No ad available right now','bad');
+      }
+    });
+  }
+
+  /* ---------------- pause / resume ---------------- */
+  var paused=false;
+  function doPause(){
+    if(paused) return;
+    paused=true; S.paused=true;
+    Audio2.setMuted(true);
+  }
+  function doResume(){
+    if(!paused) return;
+    paused=false; S.paused=false; S.lastTick=0;
+    Audio2.setMuted(false);
+  }
+  SDK.on('pause', doPause);
+  SDK.on('resume', doResume);
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) doPause(); else doResume();
+  });
+
+  /* ---------------- wire up ---------------- */
+  el.serve.addEventListener('click', serve);
+  el.dump.addEventListener('click', dumpBowl);
+  el.play.addEventListener('click', function(){ Audio2.unlock(); startGame(); });
+  el.dayBtn.addEventListener('click', openDay);
+  el.nextDay.addEventListener('click', nextDay);
+  el.retry.addEventListener('click', retry);
+  el.reward.addEventListener('click', onReward);
+
+  try{
+    var b=parseInt(localStorage.getItem('tk_best')||'1',10);
+    if(b>1) S.best=b;
+  }catch(e){}
+  el.best.textContent=S.best;
+
+  // boot
+  SDK.loading(0);
+  renderHud();
+  SDK.loading(100);
+  SDK.loaded().then(function(){
+    SDK.ready=true;
+    showScreen(el.start);
+  });
+  requestAnimationFrame(tick);
+})();
+</script>
+<script>/* launch counter (see counter.js) */
+(function(){try{var s=document.createElement("script");s.src="https://guard-gate.github.io/counter.js?g=taameya-en";s.async=true;s.onerror=function(){};document.head.appendChild(s);}catch(e){}})();
+</script>
+</body>
+</html>
