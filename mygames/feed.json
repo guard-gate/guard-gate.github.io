@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T01:36:16+02:00",
+ "updated_at": "2026-12-26T01:43:38+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -161,7 +161,7 @@
    "comments": [],
    "launches": 1,
    "launches_key": "tuktuk",
-   "in_channel": false
+   "in_channel": true
   },
   {
    "slug": "soaaq-microbus",
@@ -190,7 +190,7 @@
    "comments": [],
    "launches": null,
    "launches_key": null,
-   "in_channel": false
+   "in_channel": true
   },
   {
    "slug": "mawakit-alsalat",
@@ -206,14 +206,14 @@
    "comments": [],
    "launches": null,
    "launches_key": null,
-   "in_channel": false
+   "in_channel": true
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T01:36:16+02:00",
+  "updated_at": "2026-12-26T01:43:38+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
