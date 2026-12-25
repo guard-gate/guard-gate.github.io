@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T19:02:00+02:00",
+  "updated_at": "2026-12-25T19:06:31+02:00",
   "source": "itch.io",
   "games": [
     {
@@ -88,28 +88,6 @@
         {
           "name": "Bing",
           "count": 2
-        }
-      ],
-      "comments": []
-    },
-    {
-      "slug": "guard-gate-v3-test",
-      "name": "Guard Gate — test build",
-      "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate-v3-test",
-      "color": "#8A94A6",
-      "views": 4,
-      "plays": 1,
-      "downloads": 0,
-      "rating": null,
-      "rating_count": 0,
-      "referrers": [
-        {
-          "name": "Bing",
-          "count": 3
-        },
-        {
-          "name": "صفحتي على itch",
-          "count": 1
         }
       ],
       "comments": []
