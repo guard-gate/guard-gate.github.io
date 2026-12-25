@@ -1,0 +1,126 @@
+{
+  "updated_at": "2026-12-25T19:02:00+02:00",
+  "source": "itch.io",
+  "games": [
+    {
+      "slug": "guard-gate",
+      "name": "حارس البوابة",
+      "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
+      "color": "#F5C518",
+      "views": 1110,
+      "plays": 154,
+      "downloads": 559,
+      "rating": null,
+      "rating_count": 0,
+      "referrers": [
+        {
+          "name": "فيسبوك",
+          "count": 694
+        },
+        {
+          "name": "itch.io",
+          "count": 58
+        },
+        {
+          "name": "Bing",
+          "count": 48
+        },
+        {
+          "name": "devlog",
+          "count": 36
+        },
+        {
+          "name": "صفحتي على itch",
+          "count": 33
+        }
+      ],
+      "comments": []
+    },
+    {
+      "slug": "tuktuk-assta-el-sharaa",
+      "name": "توك توك — أسطى الشارع",
+      "url": "https://yossefamr13amr9gmailcom.itch.io/tuktuk-assta-el-sharaa",
+      "color": "#FF8A3D",
+      "views": 27,
+      "plays": 6,
+      "downloads": 12,
+      "rating": null,
+      "rating_count": 0,
+      "referrers": [
+        {
+          "name": "فيسبوك",
+          "count": 13
+        },
+        {
+          "name": "itch.io",
+          "count": 8
+        },
+        {
+          "name": "Google",
+          "count": 2
+        },
+        {
+          "name": "صفحتي على itch",
+          "count": 1
+        }
+      ],
+      "comments": []
+    },
+    {
+      "slug": "soaaq-microbus",
+      "name": "ميكروباص القاهرة",
+      "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
+      "color": "#3E9BFF",
+      "views": 102,
+      "plays": null,
+      "downloads": 20,
+      "rating": null,
+      "rating_count": 0,
+      "referrers": [
+        {
+          "name": "itch.io",
+          "count": 62
+        },
+        {
+          "name": "فيسبوك",
+          "count": 18
+        },
+        {
+          "name": "Bing",
+          "count": 2
+        }
+      ],
+      "comments": []
+    },
+    {
+      "slug": "guard-gate-v3-test",
+      "name": "Guard Gate — test build",
+      "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate-v3-test",
+      "color": "#8A94A6",
+      "views": 4,
+      "plays": 1,
+      "downloads": 0,
+      "rating": null,
+      "rating_count": 0,
+      "referrers": [
+        {
+          "name": "Bing",
+          "count": 3
+        },
+        {
+          "name": "صفحتي على itch",
+          "count": 1
+        }
+      ],
+      "comments": []
+    }
+  ],
+  "channels": [
+    {
+      "slug": "telegram",
+      "name": "قناة التلجرام",
+      "members": 30,
+      "url": "https://t.me/+DFeByCXtdDxmNGU0"
+    }
+  ]
+}
