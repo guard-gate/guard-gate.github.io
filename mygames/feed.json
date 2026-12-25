@@ -1,6 +1,9 @@
 {
- "updated_at": "2026-12-26T01:06:52+02:00",
+ "updated_at": "2026-12-26T01:18:31+02:00",
  "source": "itch.io",
+ "labels": {
+  "launches": "devices opened"
+ },
  "games": [
   {
    "slug": "guard-gate",
@@ -30,7 +33,99 @@
      "count": 2
     }
    ],
-   "comments": []
+   "comments": [],
+   "launches": 2,
+   "launches_key": "guard-gate"
+  },
+  {
+   "slug": "guard-gate-en",
+   "name": "حارس البوابة (English)",
+   "url": "https://guard-gate.github.io/en/",
+   "color": "#F5C518",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "guard-gate-en"
+  },
+  {
+   "slug": "taameya-ar",
+   "name": "ملك الطعمية",
+   "url": "https://guard-gate.github.io/taameya-ar/",
+   "color": "#C2410C",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "taameya-ar"
+  },
+  {
+   "slug": "taameya-en",
+   "name": "ملك الطعمية (English)",
+   "url": "https://guard-gate.github.io/taameya-en/",
+   "color": "#C2410C",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "taameya-en"
+  },
+  {
+   "slug": "kadab",
+   "name": "مين الكداب؟",
+   "url": "https://guard-gate.github.io/kadab/",
+   "color": "#7C3AED",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "kadab"
+  },
+  {
+   "slug": "moroor",
+   "name": "مُرور",
+   "url": "https://guard-gate.github.io/moroor/",
+   "color": "#2563EB",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "moroor"
+  },
+  {
+   "slug": "sais",
+   "name": "سايس الجراج",
+   "url": "https://guard-gate.github.io/sais/",
+   "color": "#0F7B6C",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "sais"
   },
   {
    "slug": "tuktuk-assta-el-sharaa",
@@ -56,7 +151,9 @@
      "count": 2
     }
    ],
-   "comments": []
+   "comments": [],
+   "launches": 1,
+   "launches_key": "tuktuk"
   },
   {
    "slug": "soaaq-microbus",
@@ -82,7 +179,9 @@
      "count": 2
     }
    ],
-   "comments": []
+   "comments": [],
+   "launches": null,
+   "launches_key": null
   },
   {
    "slug": "mawakit-alsalat",
@@ -95,14 +194,16 @@
    "rating": null,
    "rating_count": 0,
    "referrers": null,
-   "comments": []
+   "comments": [],
+   "launches": null,
+   "launches_key": null
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T01:06:52+02:00",
+  "updated_at": "2026-12-26T01:18:31+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
