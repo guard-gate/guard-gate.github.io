@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-25T19:54:21+02:00",
+ "updated_at": "2026-12-26T00:37:07+02:00",
  "source": "itch.io",
  "games": [
   {
@@ -7,31 +7,27 @@
    "name": "حارس البوابة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
    "color": "#F5C518",
-   "views": 1110,
+   "views": 1112,
    "plays": 154,
-   "downloads": 559,
+   "downloads": 567,
    "rating": null,
    "rating_count": 0,
    "referrers": [
     {
      "name": "فيسبوك",
-     "count": 694
+     "count": 695
     },
     {
      "name": "itch.io",
-     "count": 58
+     "count": 155
     },
     {
      "name": "Bing",
      "count": 48
     },
     {
-     "name": "devlog",
-     "count": 36
-    },
-    {
-     "name": "صفحتي على itch",
-     "count": 33
+     "name": "Google",
+     "count": 2
     }
    ],
    "comments": []
@@ -53,15 +49,11 @@
     },
     {
      "name": "itch.io",
-     "count": 8
+     "count": 9
     },
     {
      "name": "Google",
      "count": 2
-    },
-    {
-     "name": "صفحتي على itch",
-     "count": 1
     }
    ],
    "comments": []
@@ -71,19 +63,19 @@
    "name": "ميكروباص القاهرة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
    "color": "#3E9BFF",
-   "views": 102,
+   "views": 106,
    "plays": null,
-   "downloads": 20,
+   "downloads": 21,
    "rating": null,
    "rating_count": 0,
    "referrers": [
     {
      "name": "itch.io",
-     "count": 62
+     "count": 73
     },
     {
      "name": "فيسبوك",
-     "count": 18
+     "count": 19
     },
     {
      "name": "Bing",
@@ -99,7 +91,7 @@
    "color": "#0F7B6C",
    "views": null,
    "plays": null,
-   "downloads": 5,
+   "downloads": 6,
    "rating": null,
    "rating_count": 0,
    "referrers": null,
@@ -107,17 +99,17 @@
   }
  ],
  "ads": {
-  "impressions": 12,
+  "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-25T19:54:21+02:00",
+  "updated_at": "2026-12-26T00:37:07+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
   {
    "slug": "telegram",
    "name": "قناة التلجرام",
-   "members": 30,
+   "members": 38,
    "url": "https://t.me/+DFeByCXtdDxmNGU0"
   }
  ]
