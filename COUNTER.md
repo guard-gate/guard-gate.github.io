@@ -50,3 +50,19 @@ product gets its own key. Current keys: `guard-gate`, `guard-gate-en`, `taameya-
 
 `mygames/feed.json` (the ألعابي dashboard) carries the totals. The collector that owns that
 file reads `<read-url>` per game and writes it as `launches`.
+
+## Also on every new game (added Dec 26, 2026)
+
+Two things ship with every game, on the start screen and on every download link:
+
+1. **Telegram join button** — right under the game's main start button, linking to the
+   public channel `https://t.me/MazzikaGames` (never an invite `t.me/+…` link: those can be
+   revoked, the username cannot). Markup and CSS are in `taameya-ar/index.html`
+   (search `mz-tg-css`): blue `#229ED9`, 46px tall, 12px radius, white paper-plane mark,
+   label «انضم لقناة التلجرام». Keep it visible without scrolling on a 390x844 phone.
+
+2. **APK downloads go through the counting link**, never a raw Mediafire URL:
+   `https://guard-gate.github.io/dl/?f=<game>-<version>` — it counts the click in the
+   `dl` collection of the `mazzika-ce5d3` Firestore project, then redirects to the file.
+   One document per version: `dl/<game>-<version>` with `url` (the Mediafire file) and
+   `count`. Existing docs: `guard-gate-3.3.0`, `guard-gate-3.4.0`, `mawakit-alsalat-2.2`.
