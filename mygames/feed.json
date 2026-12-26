@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T12:05:48+02:00",
+  "updated_at": "2026-12-26T13:06:07+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -10,9 +10,9 @@
       "name": "حارس البوابة",
       "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
       "color": "#F5C518",
-      "views": 1117,
-      "plays": 155,
-      "downloads": 568,
+      "views": 1118,
+      "plays": 156,
+      "downloads": 569,
       "rating": null,
       "rating_count": 0,
       "referrers": [
@@ -26,7 +26,7 @@
         },
         {
           "name": "Bing",
-          "count": 48
+          "count": 49
         },
         {
           "name": "Google",
@@ -34,7 +34,7 @@
         }
       ],
       "comments": [],
-      "launches": 5,
+      "launches": 6,
       "launches_key": "guard-gate",
       "in_channel": true
     },
@@ -66,7 +66,7 @@
       "rating_count": 0,
       "referrers": null,
       "comments": [],
-      "launches": 1,
+      "launches": 6,
       "launches_key": "taameya-ar",
       "in_channel": true
     },
@@ -82,7 +82,7 @@
       "rating_count": 0,
       "referrers": null,
       "comments": [],
-      "launches": 1,
+      "launches": 2,
       "launches_key": "taameya-en",
       "in_channel": false
     },
@@ -98,7 +98,7 @@
       "rating_count": 0,
       "referrers": null,
       "comments": [],
-      "launches": 1,
+      "launches": 2,
       "launches_key": "kadab",
       "in_channel": false
     },
@@ -114,7 +114,7 @@
       "rating_count": 0,
       "referrers": null,
       "comments": [],
-      "launches": 1,
+      "launches": 2,
       "launches_key": "moroor",
       "in_channel": false
     },
@@ -130,7 +130,7 @@
       "rating_count": 0,
       "referrers": null,
       "comments": [],
-      "launches": 1,
+      "launches": 5,
       "launches_key": "sais",
       "in_channel": true
     },
@@ -168,7 +168,7 @@
       "name": "ميكروباص القاهرة",
       "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
       "color": "#3E9BFF",
-      "views": 110,
+      "views": 111,
       "plays": null,
       "downloads": 21,
       "rating": null,
@@ -176,7 +176,7 @@
       "referrers": [
         {
           "name": "itch.io",
-          "count": 77
+          "count": 78
         },
         {
           "name": "فيسبوك",
@@ -229,7 +229,7 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T12:05:48+02:00",
+    "updated_at": "2026-12-26T13:06:07+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
