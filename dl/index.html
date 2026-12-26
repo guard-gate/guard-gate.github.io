@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل — Mazzika</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#0b0f14;color:#e8eef6;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+       display:flex;align-items:center;justify-content:center;text-align:center}
+  .w{padding:26px;max-width:420px}
+  .sp{width:34px;height:34px;margin:0 auto 18px;border:3px solid #1f2a37;border-top-color:#22c55e;border-radius:50%;
+      animation:s .9s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .t{font-size:19px;font-weight:700;margin-bottom:10px}
+  .s{font-size:14px;color:#93a4b8;line-height:1.7}
+  .b{display:none;margin-top:16px;background:#22c55e;color:#04120a;text-decoration:none;font-weight:700;
+     padding:12px 22px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="sp" id="sp"></div>
+  <div class="t" id="t">جاري تحضير التحميل…</div>
+  <div class="s" id="s">ثانية واحدة</div>
+  <a class="b" id="b" href="#">اضغط هنا لو التحويل ما اشتغلش</a>
+</div>
+<script>
+(function () {
+  var PROJECT = 'mazzika-ce5d3';
+  var KEY = 'AIzaSyBNNx6pBi8sDDluGctktAO7OfdrOg_WHaA';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+
+  // Used when the counter document has no url of its own.
+  var TARGETS = {
+    'guard-gate-3.4.0': '',
+    'guard-gate-3.3.0': ''
+  };
+
+  var q = new URLSearchParams(location.search);
+  var slug = (q.get('f') || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80);
+
+  var $t = document.getElementById('t');
+  var $s = document.getElementById('s');
+  var $b = document.getElementById('b');
+  var $sp = document.getElementById('sp');
+
+  function fail(msg) {
+    $sp.style.display = 'none';
+    $t.textContent = msg;
+    $s.textContent = 'جرّب تاني بعد شوية.';
+  }
+
+  function go(url) {
+    $b.href = url;
+    $b.style.display = 'inline-block';
+    location.replace(url);
+  }
+
+  async function readUrl() {
+    try {
+      var r = await fetch(BASE + '/dl/' + encodeURIComponent(slug) + '?key=' + KEY, { cache: 'no-store' });
+      if (r.ok) {
+        var j = await r.json();
+        var u = j && j.fields && j.fields.url && j.fields.url.stringValue;
+        if (u) return u;
+      }
+    } catch (e) {}
+    return TARGETS[slug] || '';
+  }
+
+  function bump() {
+    var body = JSON.stringify({ writes: [{ transform: {
+      document: 'projects/' + PROJECT + '/databases/(default)/documents/dl/' + slug,
+      fieldTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }]
+    } }] });
+    try {
+      return fetch(BASE + ':commit?key=' + KEY, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: body, keepalive: true, cache: 'no-store'
+      });
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  if (!slug) { fail('اللينك ناقص'); return; }
+
+  (async function () {
+    var url = await readUrl();
+    if (!url) { fail('الملف لسه مش مرفوع'); return; }
+    try {
+      await Promise.race([bump(), new Promise(function (r) { setTimeout(r, 1200); })]);
+    } catch (e) {}
+    go(url);
+  })();
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://guard-gate.github.io/mygames/"></noscript>
+</body>
+</html>
