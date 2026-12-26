@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T11:49:51+02:00",
+  "updated_at": "2026-12-26T12:05:48+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -34,7 +34,7 @@
         }
       ],
       "comments": [],
-      "launches": 4,
+      "launches": 5,
       "launches_key": "guard-gate",
       "in_channel": true
     },
@@ -168,7 +168,7 @@
       "name": "ميكروباص القاهرة",
       "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
       "color": "#3E9BFF",
-      "views": 108,
+      "views": 110,
       "plays": null,
       "downloads": 21,
       "rating": null,
@@ -176,7 +176,7 @@
       "referrers": [
         {
           "name": "itch.io",
-          "count": 75
+          "count": 77
         },
         {
           "name": "فيسبوك",
@@ -229,14 +229,14 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T11:49:51+02:00",
+    "updated_at": "2026-12-26T12:05:48+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
     {
       "slug": "telegram",
       "name": "قناة التلجرام",
-      "members": 44,
+      "members": 45,
       "url": "https://t.me/+DFeByCXtdDxmNGU0",
       "public_url": "https://t.me/MazzikaGames"
     }
