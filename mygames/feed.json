@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T23:05:50+02:00",
+  "updated_at": "2026-12-27T00:06:00+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -34,7 +34,7 @@
         }
       ],
       "comments": [],
-      "launches": 6,
+      "launches": 7,
       "launches_key": "guard-gate",
       "in_channel": true
     },
@@ -229,7 +229,7 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T23:05:50+02:00",
+    "updated_at": "2026-12-27T00:06:00+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
