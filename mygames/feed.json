@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T01:54:54+02:00",
+ "updated_at": "2026-12-26T02:07:12+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -34,7 +34,7 @@
     }
    ],
    "comments": [],
-   "launches": 2,
+   "launches": 3,
    "launches_key": "guard-gate",
    "in_channel": true
   },
@@ -50,7 +50,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 2,
    "launches_key": "guard-gate-en",
    "in_channel": false
   },
@@ -66,7 +66,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 1,
    "launches_key": "taameya-ar",
    "in_channel": true
   },
@@ -82,7 +82,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 1,
    "launches_key": "taameya-en",
    "in_channel": false
   },
@@ -98,7 +98,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 1,
    "launches_key": "kadab",
    "in_channel": false
   },
@@ -114,7 +114,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 1,
    "launches_key": "moroor",
    "in_channel": false
   },
@@ -130,7 +130,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": null,
+   "launches": 1,
    "launches_key": "sais",
    "in_channel": false
   },
@@ -207,13 +207,29 @@
    "launches": null,
    "launches_key": null,
    "in_channel": true
+  },
+  {
+   "slug": "khodar",
+   "name": "بائع الخضار",
+   "url": "https://t.me/MazzikaGames/34",
+   "color": "#16A34A",
+   "views": null,
+   "plays": null,
+   "downloads": null,
+   "rating": null,
+   "rating_count": 0,
+   "referrers": null,
+   "comments": [],
+   "launches": null,
+   "launches_key": "khodar",
+   "in_channel": true
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T01:54:54+02:00",
+  "updated_at": "2026-12-26T02:07:12+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
