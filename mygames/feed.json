@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T13:06:07+02:00",
+  "updated_at": "2026-12-26T14:05:58+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -139,7 +139,7 @@
       "name": "توك توك — أسطى الشارع",
       "url": "https://yossefamr13amr9gmailcom.itch.io/tuktuk-assta-el-sharaa",
       "color": "#FF8A3D",
-      "views": 29,
+      "views": 30,
       "plays": 7,
       "downloads": 12,
       "rating": null,
@@ -151,7 +151,7 @@
         },
         {
           "name": "itch.io",
-          "count": 10
+          "count": 11
         },
         {
           "name": "Google",
@@ -199,7 +199,7 @@
       "color": "#0F7B6C",
       "views": null,
       "plays": null,
-      "downloads": 8,
+      "downloads": 10,
       "rating": null,
       "rating_count": 0,
       "referrers": null,
@@ -229,7 +229,7 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T13:06:07+02:00",
+    "updated_at": "2026-12-26T14:05:58+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
