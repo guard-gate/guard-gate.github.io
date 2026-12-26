@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-27T00:06:00+02:00",
+  "updated_at": "2026-12-27T00:28:09+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -223,13 +223,29 @@
       "launches": null,
       "launches_key": "khodar",
       "in_channel": true
+    },
+    {
+      "slug": "barber",
+      "name": "حلاق الحارة",
+      "url": "https://t.me/MazzikaGames/50",
+      "color": "#B91C1C",
+      "views": null,
+      "plays": null,
+      "downloads": 3,
+      "rating": null,
+      "rating_count": 0,
+      "referrers": null,
+      "comments": [],
+      "launches": null,
+      "launches_key": "barber",
+      "in_channel": true
     }
   ],
   "ads": {
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-27T00:06:00+02:00",
+    "updated_at": "2026-12-27T00:28:09+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
