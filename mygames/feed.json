@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T10:25:30+02:00",
+  "updated_at": "2026-12-26T11:07:44+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -12,7 +12,7 @@
       "color": "#F5C518",
       "views": 1117,
       "plays": 155,
-      "downloads": 567,
+      "downloads": 568,
       "rating": null,
       "rating_count": 0,
       "referrers": [
@@ -34,7 +34,7 @@
         }
       ],
       "comments": [],
-      "launches": 3,
+      "launches": 4,
       "launches_key": "guard-gate",
       "in_channel": true
     },
@@ -199,7 +199,7 @@
       "color": "#0F7B6C",
       "views": null,
       "plays": null,
-      "downloads": 7,
+      "downloads": 8,
       "rating": null,
       "rating_count": 0,
       "referrers": null,
@@ -229,7 +229,7 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T10:25:30+02:00",
+    "updated_at": "2026-12-26T11:07:44+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
