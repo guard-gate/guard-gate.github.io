@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T16:24:42+02:00",
+  "updated_at": "2026-12-26T17:05:57+02:00",
   "source": "itch.io",
   "labels": {
     "launches": "devices opened"
@@ -168,15 +168,15 @@
       "name": "ميكروباص القاهرة",
       "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
       "color": "#3E9BFF",
-      "views": 112,
+      "views": 113,
       "plays": null,
-      "downloads": 21,
+      "downloads": 24,
       "rating": null,
       "rating_count": 0,
       "referrers": [
         {
           "name": "itch.io",
-          "count": 79
+          "count": 80
         },
         {
           "name": "فيسبوك",
@@ -229,7 +229,7 @@
     "impressions": 74,
     "clicks": 0,
     "revenue_usd": 0.03,
-    "updated_at": "2026-12-26T16:24:42+02:00",
+    "updated_at": "2026-12-26T17:05:57+02:00",
     "note": "إعلان أدسـتيرا"
   },
   "channels": [
