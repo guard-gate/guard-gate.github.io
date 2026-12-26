@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-26T06:06:16+02:00",
+ "updated_at": "2026-12-26T07:06:13+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -10,19 +10,19 @@
    "name": "حارس البوابة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
    "color": "#F5C518",
-   "views": 1113,
-   "plays": 154,
+   "views": 1117,
+   "plays": 155,
    "downloads": 567,
    "rating": null,
    "rating_count": 0,
    "referrers": [
     {
      "name": "فيسبوك",
-     "count": 695
+     "count": 697
     },
     {
      "name": "itch.io",
-     "count": 156
+     "count": 158
     },
     {
      "name": "Bing",
@@ -139,8 +139,8 @@
    "name": "توك توك — أسطى الشارع",
    "url": "https://yossefamr13amr9gmailcom.itch.io/tuktuk-assta-el-sharaa",
    "color": "#FF8A3D",
-   "views": 27,
-   "plays": 6,
+   "views": 28,
+   "plays": 7,
    "downloads": 12,
    "rating": null,
    "rating_count": 0,
@@ -168,7 +168,7 @@
    "name": "ميكروباص القاهرة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
    "color": "#3E9BFF",
-   "views": 107,
+   "views": 108,
    "plays": null,
    "downloads": 21,
    "rating": null,
@@ -176,7 +176,7 @@
    "referrers": [
     {
      "name": "itch.io",
-     "count": 74
+     "count": 75
     },
     {
      "name": "فيسبوك",
@@ -229,7 +229,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-26T06:06:16+02:00",
+  "updated_at": "2026-12-26T07:06:13+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
