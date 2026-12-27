@@ -422,8 +422,8 @@ TEX.menuBoard = tex(512, 300, function (g, w, h) {
   g.strokeStyle = '#8a6d34'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(60, 116); g.lineTo(w - 60, 116); g.stroke();
   g.font = 'bold 54px Tahoma,Arial'; g.fillStyle = '#f0e4c8';
-  g.fillText('ساندوتش طعمية  ١٢', w / 2, 172);
-  g.fillText('طبق طعمية  ١٥', w / 2, 242);
+  g.fillText('ساندوتش طعمية  12', w / 2, 172);
+  g.fillText('طبق طعمية  15', w / 2, 242);
 }, 1, 1);
 
 var SIGNG = null;
@@ -481,7 +481,7 @@ function buildShopTier(day) {
     /* لوحة أسعار على الحيطة اليمين */
     var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.50),
       new THREE.MeshStandardMaterial({ map: TEX.menuBoard, emissiveMap: TEX.menuBoard, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.85 }));
-    mb.position.set(-0.46, 1.80, 0.70); mb.rotation.y = Math.PI; g.add(mb);
+    mb.position.set(0.70, 1.98, 0.62); mb.rotation.y = Math.PI; g.add(mb);
     /* صف جرار تاني */
     [-0.2, 0.12].forEach(function (z) {
       g.add(cyl(0.06, 0.05, 0.15, 12, MAT.enamel, -1.12, 1.2, z));
