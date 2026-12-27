@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ملك الطعمية 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#08090c;color:#f4efe6;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* ---------- شريط علوي ---------- */
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;
+  display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,rgba(6,8,12,.88),rgba(6,8,12,0));pointer-events:none;z-index:5}
+.pill{background:rgba(14,16,22,.78);border:1px solid #33302a;border-radius:14px;padding:5px 10px;
+  font-size:13px;font-weight:700;color:#ffd23f;display:flex;align-items:center;gap:5px;line-height:1.1}
+.pill small{color:#9aa0a8;font-weight:500;font-size:10px}
+#spacer{flex:1}
+#dayPill{color:#fff}
+
+/* ---------- فقاعة الطلب ---------- */
+#order{position:absolute;top:74px;left:50%;transform:translateX(-50%);z-index:6;
+  background:rgba(16,18,24,.92);border:1px solid #3a3730;border-radius:16px;padding:8px 12px;
+  min-width:170px;max-width:88%;text-align:center;display:none;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+#order .who{font-size:10px;color:#9aa0a8;margin-bottom:3px}
+#order .what{font-size:15px;font-weight:800;color:#ffe8a8;line-height:1.25}
+#order .tops{display:flex;gap:5px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.top{font-size:11px;padding:2px 7px;border-radius:9px;background:#2a2c24;color:#c9d0b0;border:1px solid #444a36}
+.top.done{background:#1f4d2a;color:#b6ffc4;border-color:#2f7a42}
+.top.bad{background:#4d1f1f;color:#ffb6b6;border-color:#7a2f2f}
+
+/* ---------- شريط الصبر ---------- */
+#patience{position:absolute;width:64px;height:7px;border-radius:5px;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.25);overflow:hidden;display:none;z-index:4}
+#patienceFill{height:100%;width:100%;background:#57d07a;transition:background .3s}
+
+/* ---------- تلميح سفلي ---------- */
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);
+  background:rgba(12,14,19,.86);border:1px solid #3a3730;border-radius:22px;padding:8px 16px;
+  font-size:13px;font-weight:700;color:#ffd97a;max-width:92%;text-align:center;z-index:6;
+  opacity:0;transition:opacity .25s;pointer-events:none;line-height:1.35}
+#hint.on{opacity:1}
+
+/* ---------- شاشات ---------- */
+.screen{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 35%,#1b1a16 0%,#0a0b0e 70%);padding:26px;text-align:center}
+.screen.on{display:flex}
+.screen h1{font-size:30px;margin:0 0 4px;color:#ffd23f;letter-spacing:.5px}
+.screen h2{font-size:17px;margin:0 0 18px;color:#cfc7b8;font-weight:600}
+.screen p{font-size:14px;color:#b8b2a6;line-height:1.7;margin:0 0 16px;max-width:340px}
+.btn{appearance:none;border:0;border-radius:16px;padding:15px 30px;font-size:17px;font-weight:800;
+  font-family:inherit;background:linear-gradient(180deg,#ffd94a,#f0b21c);color:#241a02;margin-top:8px;
+  box-shadow:0 6px 0 #8a6206;min-width:190px}
+.btn:active{transform:translateY(2px);box-shadow:0 3px 0 #8a6206}
+.btn.ghost{background:#1b1f27;color:#d8d2c6;box-shadow:0 6px 0 #0d0f13;border:1px solid #333a45;font-size:15px;padding:12px 22px;min-width:150px}
+#loadBarWrap{width:min(280px,80vw);height:9px;border-radius:6px;background:#1a1d24;overflow:hidden;margin:14px 0 6px;border:1px solid #2a2f38}
+#loadBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd23f,#ff9a3c);transition:width .2s}
+#loadTxt{font-size:12px;color:#8d949e}
+#stats{display:flex;gap:14px;margin:6px 0 10px}
+.stat{background:#14171d;border:1px solid #2a2f38;border-radius:14px;padding:10px 16px;min-width:86px}
+.stat b{display:block;font-size:22px;color:#ffd23f}
+.stat span{font-size:11px;color:#8d949e}
+#credit{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 4px);left:0;right:0;text-align:center;
+  font-size:9px;color:#5c6270;z-index:21;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+
+  <div id="top">
+    <div class="pill" id="dayPill">اليوم <b id="dayNum">1</b></div>
+    <div class="pill"><small>جنيه</small><b id="money">0</b></div>
+    <div class="pill" id="heartPill">❤️ <b id="hearts">3</b></div>
+    <div id="spacer"></div>
+    <div class="pill"><small>عملاء</small><b id="left">0</b></div>
+  </div>
+
+  <div id="order">
+    <div class="who" id="orderWho">العميل</div>
+    <div class="what" id="orderWhat">ساندوتش طعمية</div>
+    <div class="tops" id="orderTops"></div>
+  </div>
+
+  <div id="patience"><div id="patienceFill"></div></div>
+  <div id="hint"></div>
+
+  <div class="screen on" id="scrLoad">
+    <h1>ملك الطعمية</h1>
+    <h2>محل طعمية مصري — 3D</h2>
+    <div id="loadBarWrap"><div id="loadBar"></div></div>
+    <div id="loadTxt">جاري التحميل…</div>
+  </div>
+
+  <div class="screen" id="scrStart">
+    <h1>ملك الطعمية</h1>
+    <h2>ورّينا شطارتك في المحل</h2>
+    <p>اسحب من طاسة الخلطة، افرد القرص، اقليه في الزيت، حشيه في العيش، ضيف الطحينة والطماطم، وسلّمه للعميل قبل ما يزهق.</p>
+    <button class="btn" id="btnStart">ابدأ اليوم</button>
+  </div>
+
+  <div class="screen" id="scrDay">
+    <h1 id="dayTitle">خلص اليوم</h1>
+    <div id="stats">
+      <div class="stat"><b id="stServed">0</b><span>عملاء</span></div>
+      <div class="stat"><b id="stMoney">0</b><span>جنيه</span></div>
+      <div class="stat"><b id="stTip">0</b><span>بقشيش</span></div>
+    </div>
+    <p id="dayMsg">شغل حلو. اليوم اللي بعده صعب شوية.</p>
+    <button class="btn" id="btnNext">اليوم التالي</button>
+  </div>
+
+  <div id="credit">3D people: Grab3D (CC0) · بيئة وإضاءة: MAZZIX engine · أصول Poly Haven (CC0)</div>
+</div>
+
+<script src="three.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
