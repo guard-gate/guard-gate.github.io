@@ -18,12 +18,12 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.86;
+renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x060a10);
-scene.fog = new THREE.Fog(0x080d15, 12, 42);
+scene.fog = new THREE.Fog(0x0a1119, 10, 40);
 
 var camera = new THREE.PerspectiveCamera(74, 1, 0.05, 120);
 var CAM = { pos: new THREE.Vector3(0, 1.60, 0), look: new THREE.Vector3(0.0, 1.42, 2.60) };
@@ -151,8 +151,8 @@ var MAT = {};
 MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.62, metalness: 0.12, color: 0x8f959d });
 MAT.pave = new THREE.MeshStandardMaterial({ map: TEX.pave, roughness: 0.9, metalness: 0.02, color: 0xa8a59e });
 MAT.curb = new THREE.MeshStandardMaterial({ color: 0x8d8b84, roughness: 0.9 });
-MAT.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.94, metalness: 0.0, color: 0x93897c });
-MAT.stone = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.88, color: 0x8d8880 });
+MAT.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.94, metalness: 0.0, color: 0x595349 });
+MAT.stone = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.88, color: 0x5c564d });
 MAT.metal = new THREE.MeshStandardMaterial({ map: TEX.metal, roughness: 0.5, metalness: 0.65, color: 0x9aa3ab });
 MAT.darkMetal = new THREE.MeshStandardMaterial({ color: 0x22282e, roughness: 0.55, metalness: 0.5 });
 MAT.gateGreen = new THREE.MeshStandardMaterial({ color: 0x1d3a2c, roughness: 0.5, metalness: 0.45 });
@@ -180,19 +180,24 @@ function cyl(rt, rb, h, seg, m, x, y, z) {
 }
 
 /* ---------- إضاءة ليلية ---------- */
-var hemi = new THREE.HemisphereLight(0x8ea8c8, 0x10151a, 0.13); scene.add(hemi);
-var moon = new THREE.DirectionalLight(0x9fb4d8, 0.12); moon.position.set(-6, 12, -4); scene.add(moon);
+var hemi = new THREE.HemisphereLight(0x7d97ba, 0x0c1014, 0.09); scene.add(hemi);
+var moon = new THREE.DirectionalLight(0x9fb4d8, 0.07); moon.position.set(-6, 12, -4); scene.add(moon);
 
 /* لمبة الصوديوم فوق البوابة — المصدر الأساسي */
 var gateLamp = new THREE.PointLight(0xffb862, 22, 18, 2);
 gateLamp.position.set(0.95, 4.3, 4.7); scene.add(gateLamp);
-var gateSpot = new THREE.SpotLight(0xffc07a, 46, 16, 1.05, 0.8, 1.6);
+var gateSpot = new THREE.SpotLight(0xffbe76, 88, 18, 0.52, 0.62, 1.4);
 gateSpot.position.set(0.95, 4.25, 4.65);
 gateSpot.target.position.set(0.05, 1.0, 3.2);
 scene.add(gateSpot); scene.add(gateSpot.target);
+var spill = new THREE.PointLight(0xffb070, 12, 9, 2);
+spill.position.set(0.4, 0.35, 3.6); scene.add(spill);
 /* ملء خفيف على وش الزائر عشان تقرا وشه */
-var faceFill = new THREE.PointLight(0xffd9b0, 5.5, 7, 2);
-faceFill.position.set(0.6, 2.2, 4.1); scene.add(faceFill);
+var faceFill = new THREE.PointLight(0xffd9b0, 4.2, 6.5, 2);
+faceFill.position.set(0.6, 2.15, 4.2); scene.add(faceFill);
+/* نور بارد من الشارع ورا الزائر بيفصله عن الخلفية */
+var rimLight = new THREE.PointLight(0x7fa6d8, 7, 13, 2);
+rimLight.position.set(-1.6, 3.0, 7.4); scene.add(rimLight);
 /* نور بارد من كشك الأمن جوه الكومباوند */
 var boothLight = new THREE.PointLight(0xcfe4ff, 6, 9, 2);
 boothLight.position.set(-1.75, 2.45, 1.6); scene.add(boothLight);
@@ -441,7 +446,6 @@ var GATE_LEAF = null, BARRIER = null;
 buildGround();
 buildWallAndGate();
 buildBooth();
-buildDesk();
 buildLamps();
 buildPalm(-3.1, 7.6);
 buildPalm(6.9, 8.6);
@@ -502,7 +506,7 @@ function openSheet() {
 function closeSheet() { G.sheetOpen = false; $('#sheet').classList.remove('on'); }
 
 /* ---------- الشخصيات ---------- */
-var CHAR_FILES = ['man2.glb', 'man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
+var CHAR_FILES = ['man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
 var CHAR_BUF = [], USED = [];
 var gltfLoader = new THREE.GLTFLoader();
 
@@ -531,11 +535,10 @@ function instantiate(i, cb) {
     });
     var arms = [];
     root.traverse(function (o) {
-      if (o.isBone) {
-        if (/^(LeftArm|RightArm)$/.test(o.name)) {
-          var sign = o.name === 'LeftArm' ? 1 : -1;
-          arms.push({ bone: o, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), sign * 0.55) });
-        }
+      if (o.isBone && /^(LeftArm|RightArm)$/.test(o.name)) {
+        var child = null;
+        for (var ci = 0; ci < o.children.length; ci++) if (o.children[ci].isBone) { child = o.children[ci]; break; }
+        if (child) arms.push({ bone: o, child: child, side: o.name === 'LeftArm' ? 1 : -1 });
       }
     });
     var mixer = new THREE.AnimationMixer(root);
@@ -547,7 +550,9 @@ function instantiate(i, cb) {
     cb({ root: root, mixer: mixer, walk: walkAct, arms: arms });
   }, function () { cb(null); });
 }
+var FORCE_MODEL = -1;
 function pickFreeModel() {
+  if (FORCE_MODEL >= 0) return FORCE_MODEL;
   var avail = [];
   for (var i = 0; i < CHAR_BUF.length; i++) if (CHAR_BUF[i] && USED.indexOf(i) < 0) avail.push(i);
   if (!avail.length) { USED = []; for (var j = 0; j < CHAR_BUF.length; j++) if (CHAR_BUF[j]) avail.push(j); }
@@ -598,11 +603,8 @@ Visitor.prototype.goTo = function (x, z) { this.target.set(x, 0, z); };
 Visitor.prototype.update = function (dt) {
   this.t += dt;
   this.mixer.update(dt);
-  if (this.model.arms) {
-    for (var ai = 0; ai < this.model.arms.length; ai++) {
-      var ar = this.model.arms[ai];
-      ar.bone.quaternion.multiply(ar.q);
-    }
+  if (this.model.arms && this.state === 'wait') {
+    aimArmsDown(this.model.arms);
   }
   var walk = this.model.walk;
   var p = this.root.position;
@@ -611,7 +613,7 @@ Visitor.prototype.update = function (dt) {
     var dist = d.length();
     if (dist < 0.06) {
       p.copy(this.target);
-      if (this.state === 'in') { this.state = 'wait'; this.root.rotation.y = MODEL_YAW; if (walk) { walk.timeScale = 0.16; } }
+      if (this.state === 'in') { this.state = 'wait'; this.root.rotation.y = MODEL_YAW; if (walk) { walk.timeScale = 0; walk.time = 0.3; } }
       else { this.state = 'gone'; }
     } else {
       d.normalize();
@@ -646,6 +648,23 @@ Visitor.prototype.timeout = function () {
   this.missed = true;
   onDecision(null, 'timeout');
 };
+
+/* نخلّي الإيد تنزل جنب الجسم مهما كانت وضعية الكليب */
+var _wp = new THREE.Vector3(), _cp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _q = new THREE.Quaternion();
+function aimArmsDown(arms) {
+  for (var i = 0; i < arms.length; i++) {
+    var ar = arms[i], b = ar.bone;
+    b.updateWorldMatrix(true, false);
+    b.getWorldPosition(_wp); ar.child.getWorldPosition(_cp);
+    var dir = _cp.sub(_wp).normalize();
+    var target = new THREE.Vector3(ar.side * 0.16, -1, 0.08).normalize();
+    _q.setFromUnitVectors(dir, target);
+    b.parent.getWorldQuaternion(_pq);
+    var pqInv = _pq.clone().invert();
+    b.quaternion.premultiply(pqInv.multiply(_q).multiply(_pq));
+    b.updateWorldMatrix(false, true);
+  }
+}
 
 /* ---------- توليد الزوار ---------- */
 function shiftConfig(n) {
@@ -741,7 +760,7 @@ function instantiateModel() {
   if (CHAR_BUF[i]) {
     instantiate(i, function (m) {
       if (m) {
-        holder.root.add(m.root); holder.mixer = m.mixer; holder.walk = m.walk;
+        holder.root.add(m.root); holder.mixer = m.mixer; holder.walk = m.walk; holder.arms = m.arms;
         if (holder.onReady) holder.onReady();
       }
     });
@@ -1039,6 +1058,16 @@ window.__GG = {
   openSheet: openSheet, closeSheet: closeSheet,
   startShift: startShift,
   cam: function (x, y, z, lx, ly, lz) { CAM.pos.set(x, y, z); CAM.look.set(lx, ly, lz); applyCam(); },
+  setArms: function (ax, ay, az, ang) {
+    VISITORS.forEach(function (v) {
+      if (!v.model.arms) return;
+      v.model.arms.forEach(function (a) {
+        var sign = a.bone.name === 'LeftArm' ? 1 : -1;
+        a.q.setFromAxisAngle(new THREE.Vector3(ax, ay, az).normalize(), sign * ang);
+      });
+    });
+    renderer.render(scene, camera);
+  },
   ff: function (sec) {
     var n = Math.round(sec * 60);
     for (var i = 0; i < n; i++) step(1 / 60);
@@ -1059,6 +1088,7 @@ if (QS.get('demo') === '1') {
     if (!$('#scrLoad').classList.contains('on')) {
       clearInterval(wait);
       startShift();
+      if (QS.get('mdl') !== null && QS.get('mdl') !== undefined) FORCE_MODEL = parseInt(QS.get('mdl'), 10);
       var ffs = parseFloat(QS.get('ff') || '0');
       if (ffs > 0) window.__GG.ff(ffs);
       if (QS.get('pose')) {
@@ -1067,6 +1097,10 @@ if (QS.get('demo') === '1') {
           VISITORS.forEach(function (vv) { if (vv.model.walk) { vv.model.walk.timeScale = 0; vv.model.walk.time = pv; } });
           renderer.render(scene, camera);
         }, 60);
+      }
+      if (QS.get('arm')) {
+        var av = QS.get('arm').split(',').map(parseFloat);
+        setTimeout(function () { window.__GG.setArms(av[0], av[1], av[2], av[3]); }, 80);
       }
       var cp = QS.get('cam');
       if (cp) { var a = cp.split(',').map(parseFloat); window.__GG.cam(a[0], a[1], a[2], a[3], a[4], a[5]); renderer.render(scene, camera); }
