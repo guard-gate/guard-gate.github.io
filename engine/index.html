@@ -4501,6 +4501,8 @@ var camera = new THREE.PerspectiveCamera(58, 1, 0.08, 260);
 
 var TEX = {};
 var ASSETS_READY = false;
+var PEDS = ['assets/ped1.glb', 'assets/ped2.glb', 'assets/ped3.glb'];
+var pedSeq = 0;
 var CHAR_GLB = null;
 var mixers = [];
 
@@ -4551,10 +4553,11 @@ function loadAssets() {
       res();
     }, undefined, rej);
   });
-  var glbJob = new Promise(function (res) {
-    new THREE.GLTFLoader().load('assets/man.glb', function (g) { CHAR_GLB = g; res(); },
-      undefined, function () { res(); });
-  });
+  var glbJob = Promise.all(PEDS.map(function (u) {
+    return new Promise(function (res) {
+      new THREE.GLTFLoader().load(u, function () { res(); }, undefined, function () { res(); });
+    });
+  }));
   P = Promise.all(jobs.concat([envJob, glbJob])).then(function () {
     ASSETS_READY = true;
     buildMaterials();
@@ -4740,33 +4743,46 @@ function buildCharacter() {
   g.userData.kind = 'character';
   g.userData.solid = true;
   g.userData.label = 'شخصية';
-  g.userData.patrol = { t: Math.random() * 6.28, r: 2.6 + Math.random() * 1.6, speed: 0.55 + Math.random() * 0.25 };
+  g.userData.patrol = makeLane();
   loadCharacterModel(g);
   return g;
 }
+function measureByBones(obj) {
+  obj.updateMatrixWorld(true);
+  var bb = new THREE.Box3(); var v = new THREE.Vector3();
+  obj.traverse(function (o) { if (o.isBone) { o.getWorldPosition(v); bb.expandByPoint(v); } });
+  if (bb.isEmpty()) bb.setFromObject(obj);
+  return bb;
+}
 function loadCharacterModel(group) {
-  if (!CHAR_GLB) return;
-  new THREE.GLTFLoader().load('assets/man.glb', function (gltf) {
+  var url = PEDS[pedSeq++ % PEDS.length];
+  new THREE.GLTFLoader().load(url, function (gltf) {
     var model = gltf.scene;
     model.traverse(function (o) {
       if (o.isMesh || o.isSkinnedMesh) {
         o.castShadow = true; o.receiveShadow = true;
         o.frustumCulled = false;
-        if (o.material) { o.material = o.material.clone(); o.material.roughness = 0.8; o.material.metalness = 0.0; o.material.envMapIntensity = 0.4; if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding; }
+        if (o.material) {
+          o.material = o.material.clone();
+          o.material.roughness = 0.85; o.material.metalness = 0.0; o.material.envMapIntensity = 0.45;
+          if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding;
+          if (o.material.normalMap) o.material.normalScale = new THREE.Vector2(0.7, 0.7);
+        }
       }
     });
-    var bb = new THREE.Box3().setFromObject(model);
+    var bb = measureByBones(model);
     var hgt = bb.max.y - bb.min.y;
-    var targetH = 1.72;
-    var s = hgt > 0.01 ? targetH / hgt : 1;
-    model.scale.setScalar(s);
-    model.position.y = -bb.min.y * s;
+    var s = hgt > 0.01 ? 1.74 / hgt : 1;
+    model.scale.multiplyScalar(s);
+    bb = measureByBones(model);
+    model.position.y = -bb.min.y;
     group.userData.charInner.add(model);
     if (gltf.animations && gltf.animations.length) {
+      var clip = THREE.AnimationClip.findByName(gltf.animations, 'walk') || gltf.animations[0];
       var mixer = new THREE.AnimationMixer(model);
-      var act = mixer.clipAction(gltf.animations[0]);
+      var act = mixer.clipAction(clip);
       act.play();
-      act.time = Math.random() * 2;
+      act.time = Math.random() * clip.duration;
       group.userData.mixer = mixer;
       mixers.push(mixer);
     }
@@ -4810,16 +4826,30 @@ function addEntity(kind, data) {
   DIAG.objects = entities.length;
   return e;
 }
+var LANES = [
+  { from: new THREE.Vector3(-16, 0, -2.6), to: new THREE.Vector3(16, 0, -2.6), speed: 1.05 },
+  { from: new THREE.Vector3(16, 0, 0.6), to: new THREE.Vector3(-16, 0, 0.6), speed: 0.92 },
+  { from: new THREE.Vector3(-3.4, 0, 9), to: new THREE.Vector3(-3.4, 0, -12), speed: 1.12 },
+  { from: new THREE.Vector3(2.4, 0, -12), to: new THREE.Vector3(2.4, 0, 9), speed: 0.98 },
+  { from: new THREE.Vector3(-16, 0, 2.9), to: new THREE.Vector3(16, 0, 2.9), speed: 1.18 }
+];
+var laneSeq = 0;
+function makeLane() {
+  var L = LANES[laneSeq++ % LANES.length];
+  var len = L.from.distanceTo(L.to);
+  return { from: L.from.clone(), to: L.to.clone(), speed: L.speed, len: len, d: (0.3 + 0.35 * Math.random()) * len };
+}
 function updateCharacters(dt) {
   for (var i = 0; i < entities.length; i++) {
     var e = entities[i];
     if (e.kind !== 'character' || !e.obj.userData.patrol) continue;
     var p = e.obj.userData.patrol;
-    p.t += dt * p.speed;
-    var cx = 0, cz = 0;
-    var x = cx + Math.cos(p.t) * p.r, z = cz + Math.sin(p.t) * p.r;
-    e.obj.position.x = x; e.obj.position.z = z;
-    e.obj.rotation.y = -p.t - Math.PI / 2;
+    p.d += dt * p.speed;
+    if (p.d > p.len) { p.d -= p.len; }
+    var k = p.d / p.len;
+    e.obj.position.x = p.from.x + (p.to.x - p.from.x) * k;
+    e.obj.position.z = p.from.z + (p.to.z - p.from.z) * k;
+    e.obj.rotation.y = Math.atan2(p.to.x - p.from.x, p.to.z - p.from.z);
   }
 }
 function removeEntity(e) {
