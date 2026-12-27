@@ -672,7 +672,8 @@ var G = {
   running: false, cust: null, held: null, boardItem: null, pan: [], plate: null,
   spawnTimer: 0, leftInDay: 0, step: 0, shapeProg: 0, shaping: false, hintTimer: 0
 };
-var COOK_TIME = 4.0;
+var COOK_TIME = 8.0;
+var WARN_AT = 1.25, BURN_AT = 1.75;
 var TOP_NAME = { tahini: 'طحينة', tomato: 'طماطم', pickle: 'مخلل' };
 
 var hintEl = $('#hint');
@@ -1162,10 +1163,11 @@ function updateCooking(dt) {
     frying = true;
     var m = p.mesh.userData.mesh;
     if (m) {
-      var t = clamp(p.cook, 0, 1.35);
+      var t = clamp(p.cook, 0, 2.0);
       var c = new THREE.Color();
-      if (t < 0.75) c.setRGB(lerp(0.85, 0.79, t / 0.75), lerp(0.90, 0.54, t / 0.75), lerp(0.69, 0.20, t / 0.75));
-      else c.setRGB(lerp(0.79, 0.16, (t - 0.75) / 0.6), lerp(0.54, 0.09, (t - 0.75) / 0.6), lerp(0.20, 0.03, (t - 0.75) / 0.6));
+      if (t < 0.5) c.setRGB(lerp(0.85, 0.82, t / 0.5), lerp(0.90, 0.58, t / 0.5), lerp(0.69, 0.24, t / 0.5));
+      else if (t < WARN_AT) c.setRGB(lerp(0.82, 0.80, (t - 0.5) / 0.75), lerp(0.58, 0.50, (t - 0.5) / 0.75), lerp(0.24, 0.17, (t - 0.5) / 0.75));
+      else c.setRGB(lerp(0.80, 0.22, (t - WARN_AT) / 0.5), lerp(0.50, 0.12, (t - WARN_AT) / 0.5), lerp(0.17, 0.04, (t - WARN_AT) / 0.5));
       m.material = m.material.clone();
       m.material.color.copy(c);
       p.mesh.userData.cook = p.cook;
@@ -1196,11 +1198,25 @@ function updateCooking(dt) {
       p.ring.position.y = 0.075 + Math.sin(performance.now() / 200) * 0.012;
       p.ring.rotation.z += dt * 1.6;
     }
-    if (p.cook >= 1.45 && !p.burnt) {
+    if (p.cook >= WARN_AT && !p.warned && !p.burnt) {
+      p.warned = true;
+      setHint('قرب يحرق! طلّعه من الزيت دلوقتي', true);
+      beep(520, 0.12, 0.07); setTimeout(function () { beep(520, 0.12, 0.07); }, 220);
+      if (p.ring) p.ring.material = new THREE.MeshBasicMaterial({ color: 0xff5a2a });
+    }
+    if (p.cook >= BURN_AT && !p.burnt) {
       p.burnt = true; p.mesh.userData.burnt = true;
       p.mesh.userData.mesh.material = MAT.burnt;
-      setHint('القرص اتحرق! ارميه في الزبالة', true);
-      beep(160, 0.25, 0.05);
+      if (p.ring) { p.mesh.remove(p.ring); p.ring = null; }
+      beep(160, 0.3, 0.06);
+      if (!G.burns) {
+        /* أول قرص يتحرق في اليوم مبيخسرش حاجة: العميل بيستنى شوية وتبدأ واحد تاني */
+        G.burns = 1;
+        if (G.cust) G.cust.patience = Math.max(G.cust.patience, 18);
+        setHint('معلش، اتحرق — مفيش قلب ضايع، ارميه واعمل واحد تاني', true);
+      } else {
+        setHint('القرص اتحرق! ارميه في الزبالة', true);
+      }
     }
   }
   sizzle(frying);
@@ -1257,7 +1273,7 @@ function writeSave(inDay) {
 var PENDING = null; /* mid-day state restored from the save */
 
 function startDay() {
-  G.running = true; G.hearts = 3; G.dayServed = 0; G.dayMoney = 0; G.dayTips = 0;
+  G.running = true; G.hearts = 3; G.dayServed = 0; G.dayMoney = 0; G.dayTips = 0; G.burns = 0;
   G.leftInDay = dayConfig(G.day).customers;
   if (PENDING) {
     G.leftInDay = Math.max(1, PENDING.left || G.leftInDay);
