@@ -146,6 +146,7 @@ MAT.sign = new THREE.MeshStandardMaterial({ map: TEX.sign, roughness: 0.6, metal
 MAT.tahini = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.55 });
 MAT.tomato = new THREE.MeshStandardMaterial({ color: 0xc2331f, roughness: 0.5 });
 MAT.pickle = new THREE.MeshStandardMaterial({ color: 0x6f8f2a, roughness: 0.6 });
+MAT.cheese = new THREE.MeshStandardMaterial({ color: 0xf3e3a4, roughness: 0.45 });
 MAT.raw = new THREE.MeshStandardMaterial({ map: TEX.mix, color: 0xd8e6b0, roughness: 0.9 });
 MAT.burnt = new THREE.MeshStandardMaterial({ color: 0x3a2410, roughness: 0.9 });
 
@@ -453,8 +454,18 @@ function buildScene(def) {
 
 /* ---------- المحل بيكبر مع الأيام ---------- */
 var TIER_GROUP = null;
+function addCheeseTray(parent) {
+  var g = new THREE.Group();
+  g.add(box(0.26, 0.05, 0.22, MAT.steel, 0, 0.025, 0));
+  var food = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), MAT.cheese);
+  food.scale.set(1, 0.42, 1); food.position.y = 0.075; g.add(food);
+  g.position.set(0.52, 1.0, 0.66);
+  parent.add(g);
+  addSta('tray-cheese', g, 0.2, new THREE.Vector3(0.52, 1.08, 0.66), { topping: 'cheese' });
+}
 function buildShopTier(day) {
   if (TIER_GROUP) { world.remove(TIER_GROUP); TIER_GROUP = null; }
+  delete STA['tray-cheese'];
   var g = new THREE.Group();
   var tier = day >= 25 ? 7 : day >= 19 ? 6 : day >= 13 ? 5 : day >= 10 ? 4 : day >= 7 ? 3 : day >= 4 ? 2 : 1;
 
@@ -500,6 +511,8 @@ function buildShopTier(day) {
     brass.rotation.x = Math.PI / 2; brass.position.set(0.86, 2.06, 0.62); g.add(brass);
   }
   if (tier >= 4) {
+    /* صينية جبنة على الكاونتر */
+    addCheeseTray(g);
     /* شريط نحاسي على حرف الكاونتر */
     g.add(box(1.22, 0.02, 0.02, new THREE.MeshStandardMaterial({ color: 0xb98b3a, metalness: 0.8, roughness: 0.35 }), 0, 1.02, -0.86));
   }
@@ -606,7 +619,21 @@ function makeSandwich() {
   g.userData.hasPatty = true;
   return g;
 }
-var TOP_MAT = { tahini: MAT.tahini, tomato: MAT.tomato, pickle: MAT.pickle };
+var TOP_MAT = { tahini: MAT.tahini, tomato: MAT.tomato, pickle: MAT.pickle, cheese: MAT.cheese };
+function makeDish() {
+  var g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.022, 18), MAT.steel));
+  g.userData.item = true; g.userData.kind = 'plateorder'; g.userData.patties = 0; g.userData.tops = [];
+  return g;
+}
+function addPattyToDish(dish, pattyMesh) {
+  var n = dish.userData.patties;
+  var mat = (pattyMesh.userData.mesh && pattyMesh.userData.mesh.material) ? pattyMesh.userData.mesh.material : MAT.raw;
+  var clone = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.022, 18), mat);
+  clone.position.set((n % 2) * 0.06 - 0.03, 0.03 + (n % 2) * 0.004, (n % 2) * 0.05 - 0.025);
+  dish.add(clone);
+  dish.userData.patties = n + 1;
+}
 function addToppingBlob(sandwich, kind) {
   var b = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), TOP_MAT[kind]);
   b.scale.set(1.4, 0.5, 1.1);
@@ -703,7 +730,7 @@ var G = {
 };
 var COOK_TIME = 8.0;
 var READY_AT = 0.62;  /* القرص بيقف لوحده لما يبقى دهبي */
-var TOP_NAME = { tahini: 'طحينة', tomato: 'طماطم', pickle: 'مخلل' };
+var TOP_NAME = { tahini: 'طحينة', tomato: 'طماطم', pickle: 'مخلل', cheese: 'جبنة' };
 
 var hintEl = $('#hint');
 hintEl.style.bottom = 'calc(env(safe-area-inset-bottom) + 30px)';
@@ -755,20 +782,23 @@ function refreshLine() {
   }
 }
 function makeOrder(day) {
-  var pool = ['tahini', 'tomato', 'pickle'];
+  if (day >= 8 && Math.random() < 0.22) {
+    return { kind: 'plate', need: 3, toppings: [], price: dayConfig(day).price + 7 };
+  }
+  var pool = day >= 10 ? ['tahini', 'tomato', 'pickle', 'cheese'] : ['tahini', 'tomato', 'pickle'];
   var n = (Math.random() < dayConfig(day).twoToppingChance) ? 2 : 1;
   var picked = [];
   while (picked.length < n) {
     var t = pool[Math.floor(Math.random() * pool.length)];
     if (picked.indexOf(t) < 0) picked.push(t);
   }
-  return { toppings: picked, price: dayConfig(day).price };
+  return { kind: 'sandwich', toppings: picked, price: dayConfig(day).price };
 }
 
 function showOrder(c) {
   var el = $('#order');
   $('#orderWho').textContent = 'عميل ' + (G.dayServed + 1);
-  $('#orderWhat').textContent = 'ساندوتش طعمية';
+  $('#orderWhat').textContent = (c.order.kind === 'plate') ? ('طبق طعمية (' + c.order.need + ' حبات)') : 'ساندوتش طعمية';
   var tops = $('#orderTops'); tops.innerHTML = '';
   c.order.toppings.forEach(function (t) {
     var d = document.createElement('span');
@@ -826,6 +856,26 @@ function spawnQueue() {
 /* ---------- الاستلام والتسليم ---------- */
 function evaluate(sandwich) {
   var c = G.cust; if (!c) return;
+  if (c.order.kind === 'plate') {
+    var okp = sandwich.userData.kind === 'plateorder' && sandwich.userData.patties >= c.order.need;
+    var fracp = c.patience / c.maxPatience;
+    var moneyp = 0, tipp = 0;
+    if (okp) {
+      moneyp = c.order.price; tipp = Math.round(6 * clamp(fracp, 0, 1));
+      G.served++; G.dayServed++;
+      setHint('تمام! +' + (moneyp + tipp) + ' جنيه', true);
+    } else {
+      moneyp = Math.round(c.order.price * 0.5);
+      setHint('الطبق ناقص… نص الفلوس بس', true);
+      G.dayServed++;
+    }
+    G.money += moneyp + tipp; G.dayMoney += moneyp; G.tips += tipp; G.dayTips += tipp;
+    G.leftInDay--; writeSave(true);
+    if (G.plate) { ITEMS.remove(G.plate); G.plate = null; }
+    c.leave(!okp); G.line = G.line.filter(function (x) { return x !== c; }); G.leaving.push(c);
+    hud(); G.spawnTimer = 1.1; refreshLine();
+    return;
+  }
   var need = c.order.toppings.slice();
   var got = sandwich.userData.tops.slice();
   var good = 0;
@@ -965,7 +1015,18 @@ function dropHeld() {
       }
     } else if (id === 'bin') {
       ITEMS.remove(h.mesh); G.held = null; setHint('اترمى');
-    } else if (G.plate && !G.plate.userData.hasPatty && h.cook > 0.45 && !h.burnt) {
+    } else if (id === 'plate' && G.cust && G.cust.order && G.cust.order.kind === 'plate' && h.cook > 0.45 && !h.burnt) {
+      if (!G.plate || G.plate.userData.kind !== 'plateorder') {
+        G.plate = makeDish();
+        G.plate.position.copy(STA.plate.pos); G.plate.position.y = 1.07;
+        ITEMS.add(G.plate);
+      }
+      addPattyToDish(G.plate, h.mesh);
+      ITEMS.remove(h.mesh); G.held = null;
+      if (G.plate.userData.patties >= G.cust.order.need) setHint('الطبق كامل! وديه للعميل', true);
+      else setHint('حطيت قرص — فاضل ' + (G.cust.order.need - G.plate.userData.patties));
+      refreshOrderTops();
+    } else if (G.plate && G.plate.userData.kind !== 'plateorder' && !G.plate.userData.hasPatty && h.cook > 0.45 && !h.burnt) {
       G.plate.userData.hasPatty = true;
       ITEMS.remove(h.mesh); G.held = null;
       setHint('القرص جوه العيش! ضيف اللي العميل طلبه');
@@ -1058,6 +1119,7 @@ canvas.addEventListener('pointerdown', function (e) {
   var staPre = (onItem || nearPan >= 0 || nearSta) ? null : (pickTrayScreen(e.clientX, e.clientY) || pickSta());
   if (staPre && staPre.id.indexOf('tray') === 0) {
     if (G.plate) {
+      if (G.plate.userData.kind === 'plateorder') { setHint('الطلب ده طبق طعمية — من غير إضافات'); return; }
       if (!G.plate.userData.hasPatty) { setHint('حط القرص في العيش الأول'); return; }
       if (G.plate.userData.tops.indexOf(staPre.extra.topping) < 0) {
         addToppingBlob(G.plate, staPre.extra.topping);
