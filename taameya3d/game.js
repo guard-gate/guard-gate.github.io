@@ -433,7 +433,7 @@ function buildSignboard() {
   g.add(board);
   var frame = box(1.78, 0.06, 0.09, MAT.dark, 0, 0.24, 0); g.add(frame);
   var frame2 = box(1.78, 0.06, 0.09, MAT.dark, 0, -0.24, 0); g.add(frame2);
-  g.position.set(0, 2.38, 0.74);
+  g.position.set(0, 2.47, 0.74);
   g.rotation.y = Math.PI;
   SIGNG = g;
   return g;
@@ -478,15 +478,13 @@ function buildShopTier(day) {
   }
 
   if (tier >= 5) {
-    /* لمبات دافية فوق الكاونتر (لمعة بس، من غير إضاءة حقيقية) */
-    var bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffc056, emissiveIntensity: 1.1, roughness: 0.4 });
-    [-0.55, 0, 0.55].forEach(function (bx) {
-      g.add(cyl(0.012, 0.012, 0.42, 6, MAT.dark, bx, 2.28, 0.42));
-      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), bulbMat).translateX(bx).translateY(2.05).translateZ(0.42));
+    /* رفوف خشب على الحيطة الشمال بجرار عليها */
+    [1.66, 1.34].forEach(function (ry) {
+      g.add(box(0.78, 0.045, 0.2, MAT.wood, 0.92, ry, 0.55));
+      [-0.24, 0, 0.24].forEach(function (jx) {
+        g.add(cyl(0.055, 0.05, 0.13, 10, MAT.enamel, 0.92 + jx, ry + 0.09, 0.55));
+      });
     });
-    /* رف خشب على الحيطة اليمين */
-    g.add(box(0.9, 0.05, 0.22, MAT.wood, 1.02, 1.62, 0.35));
-    g.add(box(0.9, 0.05, 0.22, MAT.wood, 1.02, 1.28, 0.35));
   }
   if (tier >= 6) {
     /* تلاجة ستانلس على الشمال */
@@ -498,10 +496,8 @@ function buildShopTier(day) {
   }
   if (tier >= 7) {
     /* صينية نحاس كبيرة على الحيطة + لمبة زيادة */
-    var brass = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 22), new THREE.MeshStandardMaterial({ color: 0xb98b3a, metalness: 0.85, roughness: 0.3 }));
-    brass.rotation.x = Math.PI / 2; brass.position.set(0.95, 2.0, 0.55); g.add(brass);
-    g.add(cyl(0.012, 0.012, 0.3, 6, MAT.dark, 0, 2.34, 0.42));
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffc056, emissiveIntensity: 1.2, roughness: 0.4 })).translateY(2.08).translateZ(0.42));
+    var brass = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 22), new THREE.MeshStandardMaterial({ color: 0xb98b3a, metalness: 0.85, roughness: 0.3 }));
+    brass.rotation.x = Math.PI / 2; brass.position.set(0.86, 2.06, 0.62); g.add(brass);
   }
   if (tier >= 4) {
     /* شريط نحاسي على حرف الكاونتر */
