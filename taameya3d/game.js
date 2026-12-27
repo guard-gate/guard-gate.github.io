@@ -494,15 +494,17 @@ function buildShopTier(day) {
 
 /* ---------- الشخصيات ---------- */
 var CHAR_FILES = ['man2.glb', 'man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
+var CHAR_FIRST = [1, 3], CHAR_REST = [0, 2];
 var CHAR_BUF = [];
 var gltfLoader = new THREE.GLTFLoader();
 
-function loadCharacters(progress) {
+function loadCharacters(list, progress) {
+  if (!list) { list = []; for (var z = 0; z < CHAR_FILES.length; z++) list.push(z); }
   var done = 0;
-  return Promise.all(CHAR_FILES.map(function (f, i) {
-    return fetch(f).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+  return Promise.all(list.map(function (i) {
+    return fetch(CHAR_FILES[i]).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
       CHAR_BUF[i] = b; done++;
-      if (progress) progress(done / CHAR_FILES.length);
+      if (progress) progress(done / list.length);
     }).catch(function () { done++; CHAR_BUF[i] = null; });
   }));
 }
@@ -597,8 +599,8 @@ var BASKET_GLOW = null;
 var USED = [];
 function pickFreeModel() {
   var avail = [];
-  for (var i = 0; i < CHAR_BUF.length; i++) if (USED.indexOf(i) < 0) avail.push(i);
-  if (!avail.length) { USED = []; for (var j = 0; j < CHAR_BUF.length; j++) avail.push(j); }
+  for (var i = 0; i < CHAR_BUF.length; i++) if (CHAR_BUF[i] && USED.indexOf(i) < 0) avail.push(i);
+  if (!avail.length) { USED = []; for (var j = 0; j < CHAR_BUF.length; j++) if (CHAR_BUF[j]) avail.push(j); }
   var k = avail[Math.floor(Math.random() * avail.length)];
   USED.push(k);
   return k;
@@ -750,7 +752,7 @@ function spawnQueue() {
   QUEUE.forEach(function (q) { scene.remove(q.root); });
   QUEUE = [];
   USED = [];
-  var spots = [{ x: -0.86, z: 2.15, ry: Math.PI + 0.16 }, { x: 0.84, z: 2.95, ry: Math.PI - 0.18 }];
+  var spots = [{ x: -1.15, z: 2.75, ry: Math.PI + 0.2 }, { x: 1.08, z: 3.6, ry: Math.PI - 0.22 }];
   spots.forEach(function (sp) {
     instantiate(pickFreeModel(), function (m) {
       if (!m) return;
@@ -1346,7 +1348,7 @@ function boot() {
   fetch('scene.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (def) {
     buildScene(def);
     setLoad(0.3, 'بنحمّل الناس…');
-    return loadCharacters(function (p) { setLoad(0.3 + p * 0.65, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); });
+    return loadCharacters(CHAR_FIRST, function (p) { setLoad(0.3 + p * 0.65, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); });
   }).then(function () {
     var sv = loadSave();
     if (sv) {
@@ -1359,6 +1361,7 @@ function boot() {
     setLoad(1, 'جاهز');
     $('#scrLoad').classList.remove('on');
     $('#scrStart').classList.add('on');
+    setTimeout(function () { loadCharacters(CHAR_REST, null); }, 1200);
     addHowButton();
     var seen = false;
     try { seen = !!localStorage.getItem(HOW_KEY); } catch (e) {}
