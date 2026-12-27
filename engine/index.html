@@ -89,6 +89,7 @@ body.playing #crosshair{display:block}
     <div id="brand">محرك MAZZIX<small>محرر 3D - مرحلة 2</small></div>
     <div id="spacer"></div>
     <button class="btn" id="btnAdd"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></button>
+    <button class="btn" id="btnDay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg><span id="dayLbl">نهار</span></button><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></button>
     <button class="btn" id="btnScene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span>مشهد</span></button>
     <button class="btn play" id="btnPlay"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>تشغيل</span></button>
   </header>
@@ -4501,7 +4502,71 @@ var camera = new THREE.PerspectiveCamera(58, 1, 0.08, 260);
 
 var TEX = {};
 var ASSETS_READY = false;
+function skyTexFor(mode) {
+  var sc = document.createElement('canvas'); sc.width = 4; sc.height = 256;
+  var cx = sc.getContext('2d');
+  var g2 = cx.createLinearGradient(0, 0, 0, 256);
+  if (mode === 'day') {
+    g2.addColorStop(0, '#2a6cb0');
+    g2.addColorStop(0.42, '#79aede');
+    g2.addColorStop(0.72, '#c6dbe9');
+    g2.addColorStop(1, '#e6dcc4');
+  } else {
+    g2.addColorStop(0, '#060a12');
+    g2.addColorStop(0.55, '#101a27');
+    g2.addColorStop(0.85, '#2a2a2e');
+    g2.addColorStop(1, '#4a3a28');
+  }
+  cx.fillStyle = g2; cx.fillRect(0, 0, 4, 256);
+  var t = new THREE.CanvasTexture(sc);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+var SKY = {};
+function applyTimeOfDay(mode) {
+  TIME_MODE = (mode === 'day') ? 'day' : 'night';
+  if (!SKY.night) { SKY.night = skyTexFor('night'); SKY.day = skyTexFor('day'); }
+  scene.background = SKY[TIME_MODE];
+  if (TIME_MODE === 'day') {
+    scene.fog = new THREE.Fog(0xc4d6e2, 45, 150);
+    renderer.toneMappingExposure = 1.0;
+    if (LIGHTS.amb) { LIGHTS.amb.color.setHex(0xd6e8ff); LIGHTS.amb.groundColor.setHex(0x9c8b68); LIGHTS.amb.intensity = 1.2; }
+    if (LIGHTS.sun) {
+      LIGHTS.sun.color.setHex(0xfff3dc);
+      LIGHTS.sun.intensity = 2.4;
+      LIGHTS.sun.position.set(-16, 22, 14);
+      LIGHTS.sun.castShadow = true;
+      LIGHTS.sun.shadow.mapSize.set(1024, 1024);
+      LIGHTS.sun.shadow.camera.left = -14;
+      LIGHTS.sun.shadow.camera.right = 14;
+      LIGHTS.sun.shadow.camera.top = 14;
+      LIGHTS.sun.shadow.camera.bottom = -14;
+      LIGHTS.sun.shadow.camera.near = 1;
+      LIGHTS.sun.shadow.camera.far = 70;
+      LIGHTS.sun.shadow.bias = -0.0009;
+    }
+    if (LIGHTS.spot) LIGHTS.spot.intensity = 0;
+    if (LIGHTS.warm1) LIGHTS.warm1.intensity = 0;
+    if (LIGHTS.warm2) LIGHTS.warm2.intensity = 0;
+    for (var i = 0; i < GLOWS.length; i++) GLOWS[i].intensity = 0;
+  } else {
+    scene.fog = new THREE.Fog(0x131a24, 26, 95);
+    renderer.toneMappingExposure = 1.25;
+    if (LIGHTS.amb) { LIGHTS.amb.color.setHex(0x8ea6c8); LIGHTS.amb.groundColor.setHex(0x2b231a); LIGHTS.amb.intensity = 0.32; }
+    if (LIGHTS.sun) { LIGHTS.sun.color.setHex(0x9db6e0); LIGHTS.sun.intensity = 0.5; LIGHTS.sun.position.set(-12, 18, 10); LIGHTS.sun.castShadow = false; }
+    if (LIGHTS.spot) LIGHTS.spot.intensity = 130;
+    if (LIGHTS.warm1) LIGHTS.warm1.intensity = 20;
+    if (LIGHTS.warm2) LIGHTS.warm2.intensity = 14;
+    for (var j = 0; j < GLOWS.length; j++) GLOWS[j].intensity = (j === 0) ? 6 : 8;
+  }
+  var lbl = document.getElementById('dayLbl');
+  if (lbl) lbl.textContent = (TIME_MODE === 'day') ? 'نهار' : 'ليل';
+  DIAG.timeMode = TIME_MODE;
+}
 var PEDS = ['assets/ped1.glb', 'assets/ped2.glb', 'assets/ped3.glb'];
+var GLOWS = [];
+var LIGHTS = {};
+var TIME_MODE = 'night';
 var pedSeq = 0;
 var CHAR_GLB = null;
 var mixers = [];
@@ -4537,18 +4602,7 @@ function loadAssets() {
       pmrem.compileEquirectangularShader();
       var rt = pmrem.fromEquirectangular(hdr);
       scene.environment = rt.texture;
-      var sc = document.createElement('canvas'); sc.width = 4; sc.height = 256;
-      var cx = sc.getContext('2d');
-      var g2 = cx.createLinearGradient(0, 0, 0, 256);
-      g2.addColorStop(0, '#060a12');
-      g2.addColorStop(0.55, '#101a27');
-      g2.addColorStop(0.85, '#2a2a2e');
-      g2.addColorStop(1, '#4a3a28');
-      cx.fillStyle = g2; cx.fillRect(0, 0, 4, 256);
-      var skyTex = new THREE.CanvasTexture(sc);
-      skyTex.encoding = THREE.sRGBEncoding;
-      scene.background = skyTex;
-      scene.fog = new THREE.Fog(0x131a24, 26, 95);
+      applyTimeOfDay(TIME_MODE);
       pmrem.dispose(); hdr.dispose();
       res();
     }, undefined, rej);
@@ -4638,9 +4692,11 @@ function buildScene() {
   // ضوء القمر/المدينة الخافت + إضاءة دافئة من عمود النور
   var amb = new THREE.HemisphereLight(0x8ea6c8, 0x2b231a, 0.32);
   scene.add(amb);
+  LIGHTS.amb = amb;
   var moon = new THREE.DirectionalLight(0x9db6e0, 0.5);
   moon.position.set(-12, 18, 10);
   scene.add(moon);
+  LIGHTS.sun = moon;
 
   var spot = new THREE.SpotLight(0xffcf8a, 130, 36, 1.05, 0.6, 2);
   spot.position.set(5.6, 6.4, 3.2);
@@ -4652,13 +4708,16 @@ function buildScene() {
   spot.shadow.bias = -0.0015;
   spot.shadow.radius = 2;
   scene.add(spot); scene.add(spot.target);
+  LIGHTS.spot = spot;
 
   var warm1 = new THREE.PointLight(0xffb46a, 20, 15, 2);
   warm1.position.set(-4.6, 2.4, 2.6);
   scene.add(warm1);
+  LIGHTS.warm1 = warm1;
   var warm2 = new THREE.PointLight(0xffd9a0, 14, 13, 2);
   warm2.position.set(3.4, 2.2, -3.4);
   scene.add(warm2);
+  LIGHTS.warm2 = warm2;
 
   // واجهة محل بسوستة معدنية
   var shop = new THREE.Group();
@@ -4696,6 +4755,7 @@ function buildKiosk() {
   g.add(box(0.45, 0.45, 0.4, MAT.metal, 0.7, 1.55, 0.9));
   g.add(box(1.2, 0.9, 0.06, MAT.glass, 0, 0.95, 0.87));
   var glow = new THREE.PointLight(0xffd9a0, 6, 5, 2);
+  GLOWS.push(glow);
   glow.position.set(0, 1.7, 0.6);
   g.add(glow);
   g.userData.kind = 'kiosk'; g.userData.solid = true; g.userData.label = 'كشك';
@@ -4713,6 +4773,7 @@ function buildCart() {
   var um = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.55, 16, 1, true), MAT.sign);
   um.position.set(0.4, 2.55, -0.1); um.castShadow = true; g.add(um);
   var bulb = new THREE.PointLight(0xffb45a, 8, 7, 2);
+  GLOWS.push(bulb);
   bulb.position.set(0.4, 2.15, 0); g.add(bulb);
   g.userData.kind = 'cart'; g.userData.solid = true; g.userData.label = 'عربية';
   return g;
@@ -4786,6 +4847,13 @@ function loadCharacterModel(group) {
       group.userData.mixer = mixer;
       mixers.push(mixer);
     }
+  }, undefined, function (err) {
+    DIAG.charErrors = (DIAG.charErrors || 0) + 1;
+    console.warn('character model failed:', url, err && err.message);
+    var m = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.95, 6, 12), new THREE.MeshStandardMaterial({ color: 0xb03a3a, roughness: 0.9 }));
+    m.position.y = 0.9; m.castShadow = true; m.receiveShadow = true;
+    group.userData.charInner.add(m);
+    if (window.__toast) window.__toast('تعذر تحميل شخصية: ' + url);
   });
 }
 
@@ -5314,6 +5382,7 @@ function importJSON(text) {
   catch (err) { toast('الاستيراد فشل: ' + err.message); }
 }
 var toastTimer = null;
+window.__toast = function (m) { toast(m); };
 function toast(msg) {
   var t = $('#toast');
   t.textContent = msg; t.classList.add('show');
@@ -5350,6 +5419,12 @@ document.querySelectorAll('#axisbar .chip').forEach(function (c) {
   });
 });
 $('#btnPlay').addEventListener('click', function () { closeSheets(); startPlay(); });
+$('#btnDay').addEventListener('click', function () {
+  closeSheets();
+  applyTimeOfDay(TIME_MODE === 'day' ? 'night' : 'day');
+  toast(TIME_MODE === 'day' ? 'وضع النهار' : 'وضع الليل');
+  diagFlush();
+});
 $('#btnExit').addEventListener('click', stopPlay);
 $('#btnJump').addEventListener('click', doJump);
 $('#btnSave').addEventListener('click', saveLocal);
