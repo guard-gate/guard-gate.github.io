@@ -4853,7 +4853,24 @@ function loadCharacterModel(group) {
       var mixer = new THREE.AnimationMixer(model);
       var act = mixer.clipAction(clip);
       act.play();
-      if (group.userData.stand) { mixer.setTime(0.42); act.paused = true; }
+      if (group.userData.stand) {
+        var lf = null, rf = null;
+        model.traverse(function (o) { if (o.isBone) { if (o.name === 'LeftFoot') lf = o; if (o.name === 'RightFoot') rf = o; } });
+        var best = 0.42;
+        if (lf && rf) {
+          var bd = 1e9, v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+          for (var tt = 0; tt < clip.duration; tt += 0.02) {
+            mixer.setTime(tt);
+            model.updateMatrixWorld(true);
+            lf.getWorldPosition(v1); rf.getWorldPosition(v2);
+            var dx = v1.x - v2.x, dz = v1.z - v2.z, dy = Math.abs(v1.y - v2.y);
+            var dd = Math.sqrt(dx * dx + dz * dz) + dy * 4.0;
+            if (dd < bd) { bd = dd; best = tt; }
+          }
+        }
+        mixer.setTime(best);
+        act.paused = true;
+      }
       else { act.time = Math.random() * clip.duration; }
       group.userData.mixer = mixer;
       mixers.push(mixer);
@@ -4942,10 +4959,18 @@ function buildTaameya() {
   g.add(box(6.6, 0.12, 1.1, new THREE.MeshStandardMaterial({ color: 0x7d1a12, roughness: 0.8 }), 0, 3.35, 1.0));
 
   // interior lighting
-  var lamp1 = new THREE.PointLight(0xffdcaa, 45, 12, 1.8);
+  var lamp1 = new THREE.PointLight(0xffdcaa, 70, 10, 1.7);
   lamp1.position.set(0, 2.5, -0.9); g.add(lamp1); GLOWS.push(lamp1);
-  var lamp2 = new THREE.PointLight(0xffc27a, 10, 6, 2);
+  var lamp2 = new THREE.PointLight(0xffc27a, 18, 7, 2);
   lamp2.position.set(0, 2.1, 0.5); g.add(lamp2); GLOWS.push(lamp2);
+  // bulb over the counter so the man at work reads clearly
+  var counterLamp = new THREE.PointLight(0xffe2b4, 34, 5.5, 1.6);
+  counterLamp.position.set(0, 2.42, 0.1); g.add(counterLamp); GLOWS.push(counterLamp);
+  var counterBulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3d6 }));
+  counterBulb.position.set(0, 2.45, 0.1); g.add(counterBulb);
+  // small warm light on the keeper
+  var keeperLight = new THREE.PointLight(0xffd9a8, 12, 3.4, 1.8);
+  keeperLight.position.set(0.15, 1.85, -0.85); g.add(keeperLight); GLOWS.push(keeperLight);
   for (var li = 0; li < 2; li++) {
     var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9bd }));
     bulb.position.set(-1.4 + li * 2.8, 2.62, -0.6); g.add(bulb);
@@ -5092,7 +5117,7 @@ scene.add(gizmo);
 })();
 
 /* ---------- كاميرا المحرر ---------- */
-var cam = { target: new THREE.Vector3(0, 1.35, -4.2), az: 0.28, polar: 1.02, radius: 12 };
+var cam = { target: new THREE.Vector3(0, 1.5, -6.0), az: 0.1, polar: 1.42, radius: 6.5 };
 function updateCamera() {
   var cp = Math.cos(cam.polar), sp = Math.sin(cam.polar);
   camera.position.set(
