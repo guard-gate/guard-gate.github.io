@@ -66,6 +66,13 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0d1117;colo
 #btnExit{position:absolute;top:10px;right:10px;pointer-events:auto}
 #axisbar{position:absolute;top:8px;right:8px;display:none;gap:6px;z-index:3}
 #axisbar.on{display:flex}
+@media (max-width:440px){
+  #topbar{gap:5px;padding:0 6px}
+  #topbar .btn{padding:8px 9px}
+  #topbar .btn span{display:none}
+  #brand small{display:none}
+  #brand{font-size:13px}
+}
 .chip{appearance:none;border:1px solid #3a4453;background:rgba(16,21,28,.86);color:#cfd6df;border-radius:9px;
   min-width:38px;padding:7px 9px;font-size:12px;font-family:inherit;font-weight:700}
 .chip.on{background:#ffd23f;color:#12161d;border-color:#ffd23f}
