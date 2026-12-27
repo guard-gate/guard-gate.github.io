@@ -585,7 +585,7 @@ canvas.addEventListener('pointerdown', function (e) {
     } else if (mode === 'move') {
       var r2 = rayFromEvent(e);
       ptr.mode = 'plane';
-      ptr.planeY = hit.point ? hit.point.y : hit.entity.obj.position.y;
+      ptr.planeY = hit.entity.obj.position.y;
       var p = rayHitPlaneY(r2, ptr.planeY);
       ptr.grabOffset = p ? hit.entity.obj.position.clone().sub(p) : new THREE.Vector3();
       ptr.grabOffset.y = 0;
@@ -1003,8 +1003,7 @@ function loop() {
 function defaultScene() {
   clearScene();
   addEntity('gate').obj.position.set(0, 0, -7);
-  addEntity('kiosk').obj.position.set(-4.6, 0, 0.6);
-  addEntity('kiosk').obj.rotation.y = -0.35;
+  var k1 = addEntity('kiosk'); k1.obj.position.set(-4.6, 0, 0.6); k1.obj.rotation.y = -0.35;
   var k2 = addEntity('kiosk'); k2.obj.position.set(4.4, 0, -1.2); k2.obj.rotation.y = 2.4;
   addEntity('chair').obj.position.set(-1.4, 0, 1.2);
   addEntity('lamp').obj.position.set(6.2, 0, -3.6);
