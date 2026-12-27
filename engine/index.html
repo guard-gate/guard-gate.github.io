@@ -4490,7 +4490,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.25;
 renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4633,13 +4633,13 @@ function buildScene() {
   worldGroup.add(kerb1); worldGroup.add(kerb2);
 
   // ضوء القمر/المدينة الخافت + إضاءة دافئة من عمود النور
-  var amb = new THREE.HemisphereLight(0x8ea6c8, 0x241d15, 0.22);
+  var amb = new THREE.HemisphereLight(0x8ea6c8, 0x2b231a, 0.32);
   scene.add(amb);
   var moon = new THREE.DirectionalLight(0x9db6e0, 0.5);
   moon.position.set(-12, 18, 10);
   scene.add(moon);
 
-  var spot = new THREE.SpotLight(0xffcf8a, 90, 34, 1.0, 0.6, 2);
+  var spot = new THREE.SpotLight(0xffcf8a, 130, 36, 1.05, 0.6, 2);
   spot.position.set(5.6, 6.4, 3.2);
   spot.target.position.set(2.5, 0, 1.5);
   spot.castShadow = true;
@@ -4653,7 +4653,7 @@ function buildScene() {
   var warm1 = new THREE.PointLight(0xffb46a, 20, 15, 2);
   warm1.position.set(-4.6, 2.4, 2.6);
   scene.add(warm1);
-  var warm2 = new THREE.PointLight(0xffd9a0, 8, 11, 2);
+  var warm2 = new THREE.PointLight(0xffd9a0, 14, 13, 2);
   warm2.position.set(3.4, 2.2, -3.4);
   scene.add(warm2);
 
