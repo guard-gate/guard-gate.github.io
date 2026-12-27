@@ -1,0 +1,968 @@
+/* ملك الطعمية 3D — MAZZIX engine build */
+(function () {
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+var lerp = function (a, b, t) { return a + (b - a) * t; };
+var rnd = function (a, b) { return a + Math.random() * (b - a); };
+
+var canvas = $('#view');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.74;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0f16);
+scene.fog = new THREE.Fog(0x0b1119, 9, 34);
+
+var camera = new THREE.PerspectiveCamera(70, 1, 0.04, 80);
+var CAM = { pos: new THREE.Vector3(0, 1.95, -2.1), look: new THREE.Vector3(0, 0.8, 0.55) };
+function applyCam() {
+  camera.position.copy(CAM.pos);
+  camera.lookAt(CAM.look);
+}
+
+/* ---------- نسيج من كانفس ---------- */
+function tex(w, h, draw, rx, ry, srgb) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (rx) t.repeat.set(rx, ry || rx);
+  if (srgb !== false) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return t;
+}
+function noise(g, w, h, n, a) {
+  for (var i = 0; i < n; i++) {
+    g.fillStyle = 'rgba(0,0,0,' + (Math.random() * a) + ')';
+    g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+}
+var TEX = {};
+TEX.tile = tex(256, 256, function (g, w, h) {
+  g.fillStyle = '#cfc7b6'; g.fillRect(0, 0, w, h);
+  for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) {
+    g.fillStyle = 'rgba(255,255,255,' + (0.55 + Math.random() * 0.25) + ')';
+    g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+    g.fillStyle = 'rgba(120,110,95,' + (0.04 + Math.random() * 0.06) + ')';
+    g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+  }
+  g.strokeStyle = 'rgba(90,84,74,.55)'; g.lineWidth = 2;
+  for (var i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
+  noise(g, w, h, 400, 0.10);
+}, 3, 3);
+TEX.plaster = tex(128, 128, function (g, w, h) {
+  g.fillStyle = '#b8ad9a'; g.fillRect(0, 0, w, h);
+  noise(g, w, h, 900, 0.16);
+}, 2, 2);
+TEX.asphalt = tex(256, 256, function (g, w, h) {
+  g.fillStyle = '#232529'; g.fillRect(0, 0, w, h);
+  for (var i = 0; i < 2600; i++) {
+    g.fillStyle = 'rgba(' + (60 + Math.random() * 60 | 0) + ',' + (60 + Math.random() * 60 | 0) + ',' + (65 + Math.random() * 60 | 0) + ',' + (0.10 + Math.random() * 0.25) + ')';
+    g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+  }
+}, 6, 6);
+TEX.bread = tex(128, 128, function (g, w, h) {
+  g.fillStyle = '#e3c48c'; g.fillRect(0, 0, w, h);
+  for (var i = 0; i < 260; i++) {
+    g.fillStyle = 'rgba(' + (150 + Math.random() * 60 | 0) + ',' + (110 + Math.random() * 50 | 0) + ',' + (60 + Math.random() * 40 | 0) + ',.5)';
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, Math.random() * 3, 0, 6.3); g.fill();
+  }
+}, 1, 1);
+TEX.mix = tex(64, 64, function (g, w, h) {
+  g.fillStyle = '#6f8a3d'; g.fillRect(0, 0, w, h);
+  for (var i = 0; i < 300; i++) {
+    g.fillStyle = 'rgba(' + (90 + Math.random() * 70 | 0) + ',' + (120 + Math.random() * 60 | 0) + ',' + (40 + Math.random() * 40 | 0) + ',.85)';
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.2, 0, 6.3); g.fill();
+  }
+}, 1, 1);
+TEX.sign = tex(256, 128, function (g, w, h) {
+  g.fillStyle = '#14181d'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#ffd23f'; g.font = 'bold 34px Tahoma,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('فول وطعمية', w / 2, 38);
+  g.fillStyle = '#e8e2d2'; g.font = 'bold 22px Tahoma,Arial';
+  g.fillText('ساندوتش ١٢ جنيه', w / 2, 78);
+  g.fillStyle = '#9aa0a8'; g.font = '18px Tahoma,Arial';
+  g.fillText('طعمية ٣ جنيه', w / 2, 104);
+}, 1, 1);
+TEX.shadow = tex(64, 64, function (g, w, h) {
+  var gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}, 1, 1, false);
+TEX.oil = tex(128, 128, function (g, w, h) {
+  g.fillStyle = '#6b4a10'; g.fillRect(0, 0, w, h);
+  for (var i = 0; i < 120; i++) {
+    g.fillStyle = 'rgba(255,205,90,' + (0.05 + Math.random() * 0.15) + ')';
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 0, 6.3); g.fill();
+  }
+}, 2, 2);
+
+var MAT = {};
+MAT.wall = new THREE.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.94, metalness: 0.02, color: 0xcfc7b8 });
+MAT.tile = new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.55, metalness: 0.04, color: 0x8e887c });
+MAT.steel = new THREE.MeshStandardMaterial({ color: 0x707880, roughness: 0.55, metalness: 0.65 });
+MAT.steelDark = new THREE.MeshStandardMaterial({ color: 0x41474d, roughness: 0.5, metalness: 0.7 });
+MAT.wood = new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.78, metalness: 0.04 });
+MAT.dark = new THREE.MeshStandardMaterial({ color: 0x191d22, roughness: 0.7, metalness: 0.3 });
+MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.95, metalness: 0.05, color: 0x8a8a90 });
+MAT.kerb = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9, metalness: 0.03 });
+MAT.bread = new THREE.MeshStandardMaterial({ map: TEX.bread, roughness: 0.85, metalness: 0.0 });
+MAT.mix = new THREE.MeshStandardMaterial({ map: TEX.mix, roughness: 0.9, metalness: 0.0 });
+MAT.oil = new THREE.MeshStandardMaterial({ map: TEX.oil, roughness: 0.16, metalness: 0.35, transparent: true, opacity: 0.96 });
+MAT.glass = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.3 });
+MAT.bulb = new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffd489, emissiveIntensity: 3.4, roughness: 0.5 });
+MAT.sign = new THREE.MeshStandardMaterial({ map: TEX.sign, roughness: 0.6, metalness: 0.1, emissive: 0x1a1a10, emissiveIntensity: 0.5 });
+MAT.tahini = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.55 });
+MAT.tomato = new THREE.MeshStandardMaterial({ color: 0xc2331f, roughness: 0.5 });
+MAT.pickle = new THREE.MeshStandardMaterial({ color: 0x6f8f2a, roughness: 0.6 });
+MAT.raw = new THREE.MeshStandardMaterial({ map: TEX.mix, color: 0xd8e6b0, roughness: 0.9 });
+MAT.burnt = new THREE.MeshStandardMaterial({ color: 0x3a2410, roughness: 0.9 });
+
+function box(w, h, d, m, x, y, z) {
+  var o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  o.position.set(x || 0, y || 0, z || 0);
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+}
+function cyl(rt, rb, h, seg, m, x, y, z) {
+  var o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), m);
+  o.position.set(x || 0, y || 0, z || 0);
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+}
+
+/* ---------- إضاءة ---------- */
+var hemi = new THREE.HemisphereLight(0x6b83a6, 0x1e1811, 0.42); scene.add(hemi);
+var moon = new THREE.DirectionalLight(0x9db6e0, 0.35); moon.position.set(-6, 9, 7); scene.add(moon);
+var shopLight = new THREE.SpotLight(0xffc98a, 26, 11, 1.05, 0.75, 2);
+shopLight.position.set(0, 2.3, 0.05); shopLight.target.position.set(0, 0.9, 0.25);
+shopLight.castShadow = true; shopLight.shadow.mapSize.set(1024, 1024);
+shopLight.shadow.camera.near = 0.4; shopLight.shadow.camera.far = 7; shopLight.shadow.bias = -0.0018;
+scene.add(shopLight); scene.add(shopLight.target);
+var warm1 = new THREE.PointLight(0xffb46a, 5.5, 4.2, 2); warm1.position.set(-0.9, 1.9, -1.1); scene.add(warm1);
+var warm2 = new THREE.PointLight(0xffd9a0, 3.2, 4, 2); warm2.position.set(1.1, 1.7, -0.9); scene.add(warm2);
+var streetLight = new THREE.PointLight(0xffcf9a, 9, 9, 2); streetLight.position.set(1.9, 3.5, 2.4); scene.add(streetLight);
+
+/* ---------- المشهد: مبني من ملف محرك MAZZIX ---------- */
+var world = new THREE.Group(); scene.add(world);
+var STA = {};       /* المحطات التفاعلية */
+var props = [];
+
+function addSta(id, mesh, radius, pos, extra) {
+  var s = { id: id, mesh: mesh, r: radius, pos: pos.clone(), extra: extra || {} };
+  STA[id] = s; mesh.userData.sta = s; props.push(mesh); return s;
+}
+
+var BUILD = {
+  floor: function (d) {
+    var g = new THREE.Group();
+    var f = box(d.s[0], 0.06, d.s[2], MAT.tile, 0, -0.03, 0);
+    g.add(f); g.position.fromArray(d.p); return g;
+  },
+  wall: function (d) {
+    var g = new THREE.Group();
+    var m = box(d.s[0], d.s[1], d.s[2], MAT.wall, 0, d.s[1] / 2, 0);
+    var lower = box(d.s[0], 1.1, d.s[2] + 0.01, MAT.tile, 0, 0.55, 0);
+    g.add(m); g.add(lower);
+    g.position.fromArray(d.p); g.rotation.fromArray(d.r); return g;
+  },
+  counter: function (d) {
+    var g = new THREE.Group();
+    g.add(box(d.s[0], 0.9, d.s[2], MAT.steelDark, 0, 0.45, 0));
+    g.add(box(d.s[0] + 0.08, 0.06, d.s[2] + 0.08, MAT.steel, 0, 0.93, 0));
+    g.add(box(d.s[0] - 0.1, 0.04, 0.1, MAT.steel, 0, 0.72, d.s[2] / 2 + 0.02));
+    g.position.fromArray(d.p); return g;
+  },
+  shelf: function (d) {
+    var g = new THREE.Group();
+    g.add(box(d.s[0], 0.05, 0.3, MAT.wood, 0, 0, 0));
+    g.add(box(d.s[0], 0.05, 0.3, MAT.wood, 0, -0.42, 0));
+    g.add(box(d.s[0], 0.05, 0.3, MAT.wood, 0, 0.42, 0));
+    for (var i = -2; i <= 2; i++) {
+      var jar = cyl(0.055, 0.06, 0.17, 12, i % 2 ? MAT.tahini : MAT.pickle, i * 0.26, 0.11, 0.02);
+      g.add(jar);
+    }
+    g.position.fromArray(d.p); return g;
+  },
+  sign: function (d) {
+    var g = new THREE.Group();
+    var s = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.5), MAT.sign);
+    s.position.set(0, 0, 0.02); g.add(s);
+    g.position.fromArray(d.p); return g;
+  },
+  bulb: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.006, 0.006, 0.5, 6, MAT.dark, 0, 0.25, 0));
+    var b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), MAT.bulb);
+    b.position.y = 0.0; g.add(b);
+    var shade = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.16, 16, 1, true), MAT.dark);
+    shade.position.y = 0.12; shade.rotation.x = Math.PI; g.add(shade);
+    g.position.fromArray(d.p); return g;
+  },
+  stove: function (d) {
+    var g = new THREE.Group();
+    g.add(box(0.5, 0.06, 0.5, MAT.dark, 0, 0.03, 0));
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2 + 0.78;
+      g.add(cyl(0.012, 0.012, 0.16, 6, MAT.steelDark, Math.cos(a) * 0.14, 0.1, Math.sin(a) * 0.14));
+    }
+    var flame = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.16, 18), new THREE.MeshBasicMaterial({ color: 0x5aa8ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+    flame.rotation.x = -Math.PI / 2; flame.position.y = 0.075; g.add(flame);
+    g.userData.flame = flame;
+    g.position.fromArray(d.p); return g;
+  },
+  pan: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.26, 0.22, 0.15, 24, MAT.steelDark, 0, 0.075, 0));
+    var inner = cyl(0.245, 0.21, 0.14, 24, MAT.dark, 0, 0.08, 0);
+    g.add(inner);
+    var oil = new THREE.Mesh(new THREE.CircleGeometry(0.235, 28), MAT.oil);
+    oil.rotation.x = -Math.PI / 2; oil.position.y = 0.132; g.add(oil);
+    var handle = box(0.04, 0.03, 0.22, MAT.dark, 0, 0.15, 0.3); g.add(handle);
+    g.userData.oil = oil;
+    g.position.fromArray(d.p);
+    addSta('pan', g, 0.3, new THREE.Vector3(d.p[0], d.p[1] + 0.13, d.p[2]));
+    return g;
+  },
+  bowl: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.21, 0.15, 0.16, 22, MAT.steel, 0, 0.08, 0));
+    var mix = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.05, 22), MAT.mix);
+    mix.position.y = 0.13; g.add(mix);
+    g.position.fromArray(d.p);
+    addSta('bowl', g, 0.24, new THREE.Vector3(d.p[0], d.p[1] + 0.12, d.p[2]));
+    return g;
+  },
+  board: function (d) {
+    var g = new THREE.Group();
+    var b = box(0.36, 0.03, 0.3, MAT.wood, 0, 0.015, 0);
+    g.add(b);
+    g.position.fromArray(d.p);
+    addSta('board', g, 0.26, new THREE.Vector3(d.p[0], d.p[1] + 0.03, d.p[2]));
+    return g;
+  },
+  basket: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.19, 0.15, 0.13, 18, MAT.wood, 0, 0.065, 0));
+    for (var i = 0; i < 4; i++) {
+      var pita = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), MAT.bread);
+      pita.scale.set(1, 0.42, 0.9);
+      pita.position.set(rnd(-0.05, 0.05), 0.11 + i * 0.035, rnd(-0.05, 0.05));
+      pita.rotation.y = rnd(0, 3); pita.castShadow = true; g.add(pita);
+    }
+    g.position.fromArray(d.p);
+    addSta('basket', g, 0.22, new THREE.Vector3(d.p[0], d.p[1] + 0.1, d.p[2]));
+    return g;
+  },
+  plate: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.2, 0.18, 0.025, 24, MAT.steel, 0, 0.012, 0));
+    g.position.fromArray(d.p);
+    addSta('plate', g, 0.22, new THREE.Vector3(d.p[0], d.p[1] + 0.05, d.p[2]));
+    return g;
+  },
+  tray: function (d) {
+    var g = new THREE.Group();
+    g.add(box(0.26, 0.05, 0.22, MAT.steel, 0, 0.025, 0));
+    var m = d.topping === 'tahini' ? MAT.tahini : d.topping === 'tomato' ? MAT.tomato : MAT.pickle;
+    var food = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), m);
+    food.scale.set(1, 0.42, 1); food.position.y = 0.075; food.castShadow = true; g.add(food);
+    g.position.fromArray(d.p);
+    addSta('tray', g, 0.2, new THREE.Vector3(d.p[0], d.p[1] + 0.08, d.p[2]), { topping: d.topping });
+    return g;
+  },
+  bin: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.13, 0.11, 0.3, 16, MAT.steelDark, 0, 0.15, 0));
+    g.position.fromArray(d.p);
+    addSta('bin', g, 0.2, new THREE.Vector3(d.p[0], d.p[1] + 0.15, d.p[2]));
+    return g;
+  },
+  street: function (d) {
+    var g = new THREE.Group();
+    var s = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), MAT.asphalt);
+    s.rotation.x = -Math.PI / 2; s.receiveShadow = true; g.add(s);
+    g.position.fromArray(d.p); return g;
+  },
+  kerb: function (d) {
+    var g = new THREE.Group();
+    g.add(box(9, 0.14, 0.5, MAT.kerb, 0, 0.07, 0));
+    g.position.fromArray(d.p); return g;
+  },
+  lamp: function (d) {
+    var g = new THREE.Group();
+    g.add(cyl(0.06, 0.09, 4.6, 10, MAT.steelDark, 0, 2.3, 0));
+    g.add(box(0.1, 0.1, 0.9, MAT.steelDark, 0, 4.5, 0.4));
+    g.add(box(0.36, 0.12, 0.5, MAT.dark, 0, 4.42, 0.8));
+    g.add(box(0.3, 0.04, 0.42, MAT.bulb, 0, 4.36, 0.8));
+    g.position.fromArray(d.p); return g;
+  },
+  shutter: function (d) {
+    var g = new THREE.Group();
+    g.add(box(3.2, 3.2, 0.3, MAT.wall, 0, 1.6, 0));
+    var sh = box(2.6, 2.4, 0.12, MAT.steelDark, 0, 1.2, 0.18);
+    g.add(sh);
+    g.add(box(2.8, 0.35, 0.2, MAT.sign, 0, 2.7, 0.2));
+    g.position.fromArray(d.p); g.rotation.fromArray(d.r); return g;
+  },
+  kiosk: function (d) {
+    var g = new THREE.Group();
+    g.add(box(1.8, 1.9, 1.3, MAT.wood, 0, 0.95, 0));
+    g.add(box(2.0, 0.12, 1.5, MAT.dark, 0, 1.96, 0));
+    var glass = box(1.4, 0.7, 0.06, MAT.glass, 0, 1.35, 0.66); g.add(glass);
+    var glow = new THREE.PointLight(0xffd9a0, 4, 4, 2); glow.position.set(0, 1.5, 0.5); g.add(glow);
+    g.position.fromArray(d.p); g.rotation.fromArray(d.r); return g;
+  }
+};
+
+function buildScene(def) {
+  def.objects.forEach(function (d) {
+    var b = BUILD[d.kind];
+    if (!b) return;
+    var o = b(d);
+    if (d.name) o.name = d.name;
+    world.add(o);
+  });
+}
+
+/* ---------- الشخصيات ---------- */
+var CHAR_FILES = ['man.glb', 'man-tee.glb', 'woman.glb', 'woman-sweater.glb'];
+var CHAR_BUF = [];
+var gltfLoader = new THREE.GLTFLoader();
+
+function loadCharacters(progress) {
+  var done = 0;
+  return Promise.all(CHAR_FILES.map(function (f, i) {
+    return fetch(f).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+      CHAR_BUF[i] = b; done++;
+      if (progress) progress(done / CHAR_FILES.length);
+    }).catch(function () { done++; CHAR_BUF[i] = null; });
+  }));
+}
+
+function instantiate(i, cb) {
+  var buf = CHAR_BUF[i];
+  if (!buf) { cb(null); return; }
+  gltfLoader.parse(buf, '', function (gltf) {
+    var root = gltf.scene;
+    root.traverse(function (o) {
+      if (o.isMesh || o.isSkinnedMesh) {
+        o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        if (o.material) {
+          o.material = o.material.clone();
+          o.material.envMapIntensity = 0.45;
+          if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding;
+        }
+      }
+    });
+    var mixer = new THREE.AnimationMixer(root);
+    var clips = {};
+    (gltf.animations || []).forEach(function (c) { clips[c.name] = c; });
+    var walkClip = clips.walk || clips.run || (gltf.animations || [])[0];
+    var walkAct = walkClip ? mixer.clipAction(walkClip) : null;
+    if (walkAct) { walkAct.play(); walkAct.time = Math.random(); }
+    cb({ root: root, mixer: mixer, walk: walkAct, clips: clips });
+  }, function () { cb(null); });
+}
+
+var shadowMat = new THREE.SpriteMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.85 });
+function blobShadow(size) {
+  var s = new THREE.Sprite(shadowMat.clone());
+  s.scale.set(size, size * 0.55, 1);
+  s.position.y = 0.012;
+  return s;
+}
+
+/* ---------- الأدوات ---------- */
+var ITEMS = new THREE.Group(); scene.add(ITEMS);
+
+function makeBall() {
+  var g = new THREE.Group();
+  var s = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), MAT.raw);
+  s.castShadow = true; g.add(s);
+  return g;
+}
+function makePatty(state) {
+  var g = new THREE.Group();
+  var m = state === 'burnt' ? MAT.burnt : MAT.raw;
+  var s = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.022, 18), m);
+  s.castShadow = true; g.add(s);
+  g.userData.mat = s.material;
+  g.userData.mesh = s;
+  return g;
+}
+function makeSandwich() {
+  var g = new THREE.Group();
+  var pita = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), MAT.bread);
+  pita.scale.set(1.05, 0.5, 0.78); pita.castShadow = true; g.add(pita);
+  var patty = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), MAT.raw);
+  patty.position.set(0, 0.03, 0.01); patty.rotation.x = 0.25; g.add(patty);
+  g.userData.pita = pita;
+  g.userData.tops = [];
+  return g;
+}
+var TOP_MAT = { tahini: MAT.tahini, tomato: MAT.tomato, pickle: MAT.pickle };
+function addToppingBlob(sandwich, kind) {
+  var b = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), TOP_MAT[kind]);
+  b.scale.set(1.4, 0.5, 1.1);
+  var n = sandwich.userData.tops.length;
+  b.position.set(rnd(-0.03, 0.03), 0.055, -0.02 + n * 0.028);
+  sandwich.add(b);
+  sandwich.userData.tops.push(kind);
+}
+
+/* ---------- العميل ---------- */
+var CUST = { active: null, leaving: [] };
+function Customer(spec) {
+  this.root = new THREE.Group();
+  this.model = spec.model;
+  this.root.add(this.model.root);
+  this.root.add(blobShadow(0.9));
+  this.mixer = this.model.mixer;
+  this.walk = this.model.walk;
+  this.order = spec.order;
+  this.patience = spec.patience;
+  this.maxPatience = spec.patience;
+  this.state = 'in';
+  this.t = 0;
+  this.start = new THREE.Vector3(spec.fromX, 0, 4.2);
+  this.target = new THREE.Vector3(spec.atX, 0, 1.18);
+  this.root.position.copy(this.start);
+  this.root.rotation.y = Math.PI;
+  scene.add(this.root);
+  if (this.walk) { this.walk.timeScale = 1.15; }
+}
+Customer.prototype.update = function (dt) {
+  this.t += dt;
+  this.mixer.update(dt);
+  var p = this.root.position;
+  if (this.state === 'in') {
+    var d = this.target.clone().sub(p); d.y = 0;
+    var dist = d.length();
+    if (dist < 0.04) {
+      this.state = 'wait'; this.root.position.copy(this.target);
+      this.root.rotation.y = Math.PI;
+      if (this.walk) { this.walk.timeScale = 0.14; }
+    } else {
+      d.normalize();
+      p.addScaledVector(d, Math.min(0.9 * dt, dist));
+      this.root.rotation.y = Math.atan2(d.x, d.z);
+      if (this.walk) this.walk.timeScale = 1.15;
+    }
+  } else if (this.state === 'wait') {
+    this.patience -= dt;
+    this.root.position.y = Math.sin(this.t * 1.6) * 0.004;
+    if (this.patience <= 0) { this.state = 'timedout'; }
+  } else if (this.state === 'out') {
+    var d2 = new THREE.Vector3(0, 0, 4.6).sub(p);
+    if (d2.length() < 0.1) { this.state = 'gone'; }
+    else {
+      d2.normalize(); p.addScaledVector(d2, Math.min(1.5 * dt, 9));
+      this.root.rotation.y = Math.atan2(d2.x, d2.z);
+      if (this.walk) this.walk.timeScale = 1.6;
+    }
+  }
+  this.root.position.y = this.root.position.y;
+};
+Customer.prototype.leave = function (angry) {
+  if (this.state === 'out' || this.state === 'gone') return;
+  this.state = 'out';
+  if (this.walk) this.walk.timeScale = 1.5;
+  this.angry = !!angry;
+};
+
+/* ---------- حالة اللعب ---------- */
+var G = {
+  day: 1, money: 0, hearts: 3, served: 0, tips: 0, dayServed: 0, dayMoney: 0, dayTips: 0,
+  running: false, cust: null, held: null, boardItem: null, pan: [], plate: null,
+  spawnTimer: 0, leftInDay: 0, step: 0, shapeProg: 0, shaping: false, hintTimer: 0
+};
+var COOK_TIME = 5.0;
+var TOP_NAME = { tahini: 'طحينة', tomato: 'طماطم', pickle: 'مخلل' };
+
+var hintEl = $('#hint');
+function setHint(t, sticky) {
+  if (!t) { hintEl.classList.remove('on'); return; }
+  hintEl.textContent = t; hintEl.classList.add('on');
+  if (!sticky) { G.hintTimer = 2.6; }
+}
+
+function hud() {
+  $('#dayNum').textContent = G.day;
+  $('#money').textContent = G.money;
+  $('#hearts').textContent = G.hearts;
+  $('#left').textContent = G.leftInDay;
+}
+
+/* ---------- الطلبات ---------- */
+function makeOrder(day) {
+  var pool = ['tahini', 'tomato', 'pickle'];
+  var n = day <= 2 ? 1 : (Math.random() < 0.55 ? 2 : 1);
+  var picked = [];
+  while (picked.length < n) {
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    if (picked.indexOf(t) < 0) picked.push(t);
+  }
+  return { toppings: picked, price: 12 };
+}
+
+function showOrder(c) {
+  var el = $('#order');
+  $('#orderWho').textContent = 'عميل ' + (G.dayServed + 1);
+  $('#orderWhat').textContent = 'ساندوتش طعمية';
+  var tops = $('#orderTops'); tops.innerHTML = '';
+  c.order.toppings.forEach(function (t) {
+    var d = document.createElement('span');
+    d.className = 'top'; d.textContent = TOP_NAME[t]; d.setAttribute('data-t', t);
+    tops.appendChild(d);
+  });
+  el.style.display = 'block';
+  $('#patience').style.display = 'block';
+}
+function refreshOrderTops() {
+  var done = G.plate ? G.plate.userData.tops : [];
+  document.querySelectorAll('#orderTops .top').forEach(function (el) {
+    var t = el.getAttribute('data-t');
+    el.className = 'top' + (done.indexOf(t) >= 0 ? ' done' : '');
+  });
+}
+function hideOrder() { $('#order').style.display = 'none'; $('#patience').style.display = 'none'; }
+
+/* ---------- توليد العملاء ---------- */
+function spawnCustomer() {
+  if (G.leftInDay <= 0) return;
+  var order = makeOrder(G.day);
+  var idx = Math.floor(Math.random() * CHAR_BUF.length);
+  var patience = Math.max(26, 48 - G.day * 1.2) + Math.random() * 6;
+  var fromX = Math.random() < 0.5 ? -1.9 : 1.9;
+  instantiate(idx, function (m) {
+    if (!m) { setTimeout(spawnCustomer, 400); return; }
+    var c = new Customer({ model: m, order: order, patience: patience, fromX: fromX, atX: rnd(-0.35, 0.35) });
+    G.cust = c;
+    showOrder(c);
+    G.step = 1;
+    setHint('اسحب من طاسة الخلطة عشان تاخد كورة طعمية');
+    hud();
+  });
+}
+
+/* ---------- الاستلام والتسليم ---------- */
+function evaluate(sandwich) {
+  var c = G.cust; if (!c) return;
+  var need = c.order.toppings.slice();
+  var got = sandwich.userData.tops.slice();
+  var good = 0;
+  need.forEach(function (t) { var i = got.indexOf(t); if (i >= 0) { good++; got.splice(i, 1); } });
+  var extra = got.length;
+  var perfect = (good === need.length && extra === 0);
+  var frac = c.patience / c.maxPatience;
+  var money = 0, tip = 0;
+  if (perfect) {
+    money = c.order.price;
+    tip = Math.round(6 * clamp(frac, 0, 1));
+    G.served++; G.dayServed++;
+    setHint('تمام! +' + (money + tip) + ' جنيه', true);
+  } else {
+    money = Math.round(c.order.price * 0.5);
+    setHint('الطلب ناقص أو فيه حاجة زيادة… نص الفلوس بس', true);
+    G.dayServed++;
+  }
+  G.money += money + tip; G.dayMoney += money; G.tips += tip; G.dayTips += tip;
+  G.leftInDay--;
+  if (G.plate) { ITEMS.remove(G.plate); G.plate = null; }
+  c.leave(!perfect);
+  hideOrder();
+  hud();
+  G.cust = null;
+  setTimeout(function () { if (G.running) spawnCustomer(); }, 1400);
+}
+
+function loseHeart() {
+  G.hearts--;
+  if (G.hearts <= 0) { endDay(true); return; }
+  hud();
+}
+
+/* ---------- المدخلات ---------- */
+var ray = new THREE.Raycaster();
+var ndc = new THREE.Vector2();
+var dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.06);
+var pointer = { down: false, x: 0, y: 0, moved: 0, id: null, lastX: 0, lastY: 0 };
+
+function setRay(x, y) {
+  var r = canvas.getBoundingClientRect();
+  ndc.x = ((x - r.left) / r.width) * 2 - 1;
+  ndc.y = -((y - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+}
+function pickSta() {
+  var list = Object.keys(STA).map(function (k) { return STA[k].mesh; });
+  var hits = ray.intersectObjects(list, true);
+  for (var i = 0; i < hits.length; i++) {
+    var o = hits[i].object;
+    while (o && !o.userData.sta) o = o.parent;
+    if (o && o.userData.sta) return o.userData.sta;
+  }
+  return null;
+}
+function pickItem() {
+  var list = [];
+  if (G.boardItem) list.push(G.boardItem);
+  G.pan.forEach(function (p) { list.push(p.mesh); });
+  if (G.plate) list.push(G.plate);
+  if (G.cust && G.cust.root) list.push(G.cust.root);
+  var hits = ray.intersectObjects(list, true);
+  if (!hits.length) return null;
+  var o = hits[0].object;
+  while (o && !o.userData.item && !o.userData.isCustomer) o = o.parent;
+  return o;
+}
+function planePoint() {
+  var p = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(dragPlane, p)) return null;
+  p.y = 1.06;
+  return p;
+}
+
+function hold(item) {
+  G.held = item;
+  ITEMS.add(item.mesh);
+  item.mesh.position.set(0, 1.2, -0.2);
+}
+function dropHeld() {
+  if (!G.held) return;
+  var h = G.held;
+  var sta = pickSta();
+  var id = sta ? sta.id : null;
+
+  if (h.type === 'ball') {
+    if (id === 'board') {
+      G.boardItem = h.mesh; h.mesh.position.copy(STA.board.pos); h.mesh.position.y = 1.045;
+      h.mesh.userData.state = 'ball'; h.mesh.userData.item = true;
+      G.held = null; G.shapeProg = 0;
+      setHint('اسحب على الكورة بإيدك عشان تفردها');
+    } else {
+      ITEMS.remove(h.mesh); G.held = null;
+      setHint('الكورة رجعت للطاسة — اسحبها على اللوح');
+    }
+  } else if (h.type === 'patty') {
+    if (id === 'pan') {
+      h.mesh.position.copy(STA.pan.pos); h.mesh.position.y = 1.135;
+      h.mesh.userData.item = true;
+      G.pan.push({ mesh: h.mesh, cook: h.cook, burnt: h.burnt });
+      G.held = null;
+      setHint('استنى القرص يستوي… طلّعه لما يبقى دهبي');
+      sizzle(true);
+    } else if (id === 'basket') {
+      if (h.cook > 0.45 && !h.burnt) {
+        var s = makeSandwich();
+        s.userData.item = true;
+        s.position.copy(STA.plate.pos); s.position.y = 1.07;
+        ITEMS.add(s); G.plate = s;
+        ITEMS.remove(h.mesh); G.held = null;
+        setHint('حشيناه في العيش! ضيف اللي العميل طلبه');
+        refreshOrderTops();
+      } else {
+        G.boardItem = h.mesh; h.mesh.position.copy(STA.board.pos); h.mesh.position.y = 1.045;
+        G.held = null;
+        setHint('القرص لسه مش مستوي — رجّعه الزيت');
+      }
+    } else if (id === 'bin') {
+      ITEMS.remove(h.mesh); G.held = null; setHint('اترمى');
+    } else {
+      G.boardItem = h.mesh; h.mesh.position.copy(STA.board.pos); h.mesh.position.y = 1.045;
+      h.mesh.userData.item = true; G.held = null;
+    }
+  } else if (h.type === 'sandwich') {
+    if (G.cust && G.cust.state === 'wait' && distanceToCustomer(h.mesh) < 0.9) {
+      evaluate(h.mesh);
+      G.held = null;
+    } else if (id === 'bin') {
+      ITEMS.remove(h.mesh); G.held = null; G.plate = null; setHint('اترمى');
+    } else {
+      h.mesh.position.copy(STA.plate.pos); h.mesh.position.y = 1.07;
+      G.plate = h.mesh; G.held = null;
+    }
+  }
+  hud();
+}
+
+function distanceToCustomer(mesh) {
+  if (!G.cust) return 99;
+  var a = mesh.position, b = G.cust.root.position;
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+canvas.addEventListener('pointerdown', function (e) {
+  if (!G.running) return;
+  pointer.down = true; pointer.id = e.pointerId; pointer.moved = 0;
+  pointer.x = pointer.lastX = e.clientX; pointer.y = pointer.lastY = e.clientY;
+  setRay(e.clientX, e.clientY);
+
+  if (G.held) return;
+
+  var it = pickItem();
+  if (it) {
+    if (it === G.boardItem) {
+      if (it.userData.state === 'ball') { G.shaping = true; G.shapeProg = 0; return; }
+      G.boardItem = null;
+      hold({ type: 'patty', mesh: it, cook: it.userData.cook || 0, burnt: it.userData.burnt });
+      setHint('ودّي القرص الزيت');
+      return;
+    }
+    for (var i = 0; i < G.pan.length; i++) {
+      if (G.pan[i].mesh === it) {
+        var p = G.pan.splice(i, 1)[0];
+        hold({ type: 'patty', mesh: p.mesh, cook: p.cook, burnt: p.burnt });
+        sizzle(false);
+        setHint(p.burnt ? 'القرص اتحرق — ارميه في الزبالة' : (p.cook > 0.45 ? 'دهبي! حشيه في العيش' : 'لسه نيّ — رجّعه الزيت'));
+        return;
+      }
+    }
+    if (it === G.plate) { G.plate = null; hold({ type: 'sandwich', mesh: it }); setHint('ودّي الساندوتش للعميل'); return; }
+    return;
+  }
+
+  var sta = pickSta();
+  if (!sta) return;
+  if (sta.id === 'bowl') {
+    var b = makeBall(); b.userData.item = true;
+    hold({ type: 'ball', mesh: b });
+    setHint('حط الكورة على اللوح');
+    if (G.step === 1) { G.step = 2; }
+  } else if (sta.id === 'tray') {
+    if (G.plate) {
+      if (G.plate.userData.tops.indexOf(sta.extra.topping) < 0) {
+        addToppingBlob(G.plate, sta.extra.topping);
+        refreshOrderTops();
+        setHint('ضفت ' + TOP_NAME[sta.extra.topping]);
+      }
+    } else {
+      setHint('مفيش ساندوتش على الطبق لسه');
+    }
+  }
+});
+
+canvas.addEventListener('pointermove', function (e) {
+  if (!pointer.down) return;
+  var dx = e.clientX - pointer.lastX, dy = e.clientY - pointer.lastY;
+  pointer.lastX = e.clientX; pointer.lastY = e.clientY;
+  pointer.moved += Math.abs(dx) + Math.abs(dy);
+  setRay(e.clientX, e.clientY);
+
+  if (G.shaping && G.boardItem) {
+    G.shapeProg += (Math.abs(dx) + Math.abs(dy)) / 260;
+    var sc = 1 + Math.sin(G.shapeProg * 6) * 0.05;
+    G.boardItem.scale.set(1 + G.shapeProg * 0.6, 1 - G.shapeProg * 0.35, 1 + G.shapeProg * 0.6);
+    if (G.shapeProg >= 1) {
+      G.shaping = false;
+      var patty = makePatty('raw');
+      patty.userData.item = true; patty.userData.state = 'patty';
+      patty.position.copy(STA.board.pos); patty.position.y = 1.045;
+      ITEMS.add(patty); ITEMS.remove(G.boardItem);
+      G.boardItem = patty;
+      setHint('القرص اتفرد — انزله الزيت');
+    }
+    return;
+  }
+  if (G.held) {
+    var p = planePoint();
+    if (p) {
+      G.held.mesh.position.lerp(p, 0.5);
+      if (G.held.type === 'sandwich') G.held.mesh.rotation.z = Math.sin(performance.now() / 300) * 0.08;
+    }
+  }
+});
+
+function endPointer(e) {
+  if (!pointer.down) return;
+  pointer.down = false;
+  if (G.shaping) { G.shaping = false; return; }
+  if (G.held && pointer.moved > 4) dropHeld();
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+/* ---------- صوت ---------- */
+var AC = null, sizzleNode = null, sizzleGain = null;
+function audioInit() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    var len = 2 * AC.sampleRate;
+    var buf = AC.createBuffer(1, len, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+    sizzleNode = AC.createBufferSource(); sizzleNode.buffer = buf; sizzleNode.loop = true;
+    var lp = AC.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 2600; lp.Q.value = 0.7;
+    sizzleGain = AC.createGain(); sizzleGain.gain.value = 0;
+    sizzleNode.connect(lp); lp.connect(sizzleGain); sizzleGain.connect(AC.destination);
+    sizzleNode.start();
+  } catch (err) { AC = null; }
+}
+function sizzle(on) {
+  if (!AC || !sizzleGain) return;
+  sizzleGain.gain.cancelScheduledValues(AC.currentTime);
+  sizzleGain.gain.linearRampToValueAtTime(on ? 0.09 : 0, AC.currentTime + 0.25);
+}
+function beep(freq, dur, vol) {
+  if (!AC) return;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'triangle'; o.frequency.value = freq;
+  g.gain.value = vol || 0.06;
+  o.connect(g); g.connect(AC.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (dur || 0.18));
+  o.stop(AC.currentTime + (dur || 0.2));
+}
+
+/* ---------- الطبخ ---------- */
+function updateCooking(dt) {
+  var frying = false;
+  for (var i = G.pan.length - 1; i >= 0; i--) {
+    var p = G.pan[i];
+    if (p.burnt) continue;
+    p.cook += dt / COOK_TIME;
+    frying = true;
+    var m = p.mesh.userData.mesh;
+    if (m) {
+      var t = clamp(p.cook, 0, 1.35);
+      var c = new THREE.Color();
+      if (t < 0.75) c.setRGB(lerp(0.85, 0.79, t / 0.75), lerp(0.90, 0.54, t / 0.75), lerp(0.69, 0.20, t / 0.75));
+      else c.setRGB(lerp(0.79, 0.16, (t - 0.75) / 0.6), lerp(0.54, 0.09, (t - 0.75) / 0.6), lerp(0.20, 0.03, (t - 0.75) / 0.6));
+      m.material = m.material.clone();
+      m.material.color.copy(c);
+      p.mesh.userData.cook = p.cook;
+    }
+    if (p.cook >= 1.28 && !p.burnt) {
+      p.burnt = true; p.mesh.userData.burnt = true;
+      p.mesh.userData.mesh.material = MAT.burnt;
+      setHint('القرص اتحرق! ارميه في الزبالة', true);
+      beep(160, 0.25, 0.05);
+    }
+  }
+  sizzle(frying);
+  if (STA.pan && STA.pan.mesh.userData.oil) {
+    STA.pan.mesh.userData.oil.material = MAT.oil;
+    TEX.oil.offset.x += dt * 0.05; TEX.oil.offset.y += dt * 0.03;
+  }
+  if (STA.stove && STA.stove.mesh.userData.flame) {
+    var f = STA.stove.mesh.userData.flame;
+    f.material.opacity = 0.6 + Math.sin(performance.now() / 90) * 0.25;
+  }
+}
+
+/* ---------- شريط الصبر ---------- */
+var patEl = $('#patience'), patFill = $('#patienceFill');
+var projV = new THREE.Vector3();
+function updatePatienceUI() {
+  if (!G.cust || G.cust.state !== 'wait') { patEl.style.display = 'none'; return; }
+  var c = G.cust;
+  projV.copy(c.root.position); projV.y += 1.92;
+  projV.project(camera);
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  var x = (projV.x * 0.5 + 0.5) * w, y = (-projV.y * 0.5 + 0.5) * h;
+  patEl.style.display = 'block';
+  patEl.style.left = (x - 32) + 'px';
+  patEl.style.top = y + 'px';
+  var f = clamp(c.patience / c.maxPatience, 0, 1);
+  patFill.style.width = (f * 100) + '%';
+  patFill.style.background = f > 0.5 ? '#57d07a' : f > 0.25 ? '#ffc93c' : '#ff5b5b';
+}
+
+/* ---------- اليوم ---------- */
+function startDay() {
+  G.running = true; G.hearts = 3; G.dayServed = 0; G.dayMoney = 0; G.dayTips = 0;
+  G.leftInDay = 5 + Math.min(5, G.day);
+  G.cust = null; G.held = null; G.boardItem = null; G.plate = null;
+  G.pan.forEach(function (p) { ITEMS.remove(p.mesh); }); G.pan = [];
+  $('#scrStart').classList.remove('on'); $('#scrDay').classList.remove('on');
+  hud(); audioInit();
+  spawnCustomer();
+}
+function endDay(failed) {
+  G.running = false;
+  sizzle(false);
+  hideOrder();
+  $('#dayTitle').textContent = failed ? 'خلصت القلوب' : 'خلص اليوم';
+  $('#stServed').textContent = G.dayServed;
+  $('#stMoney').textContent = G.dayMoney;
+  $('#stTip').textContent = G.dayTips;
+  $('#dayMsg').textContent = failed ? 'العميل زهق واستنى كتير. جرّب اليوم تاني — فلوسك محفوظة.' :
+    (G.dayServed >= G.leftInDay ? 'شغل حلو. اليوم اللي بعده صعب شوية.' : 'خلص اليوم.');
+  $('#btnNext').textContent = failed ? 'أعد اليوم' : 'اليوم التالي';
+  $('#scrDay').classList.add('on');
+}
+
+/* ---------- الرسم ---------- */
+var clock = new THREE.Clock();
+function resize() {
+  var w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  applyCam();
+}
+window.addEventListener('resize', resize);
+
+function loop() {
+  requestAnimationFrame(loop);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  if (G.cust) {
+    G.cust.update(dt);
+    if (G.cust.state === 'gone') { scene.remove(G.cust.root); G.cust = null; }
+  }
+  if (G.running) {
+    updateCooking(dt);
+    if (G.cust && G.cust.state === 'timedout') {
+      var c = G.cust;
+      scene.remove(c.root); G.cust = null; hideOrder();
+      loseHeart(); G.leftInDay--;
+      setHint('العميل مشي! راح قلب', true);
+      hud();
+      if (G.running) setTimeout(function () { if (G.running) spawnCustomer(); }, 1200);
+    }
+    if (G.hintTimer > 0) { G.hintTimer -= dt; if (G.hintTimer <= 0) hintEl.classList.remove('on'); }
+    if (G.leftInDay <= 0 && !G.cust) { endDay(false); }
+    updatePatienceUI();
+  }
+  renderer.render(scene, camera);
+}
+
+/* ---------- الإقلاع ---------- */
+var loadBar = $('#loadBar'), loadTxt = $('#loadTxt');
+function setLoad(p, t) { loadBar.style.width = (p * 100) + '%'; if (t) loadTxt.textContent = t; }
+
+function boot() {
+  resize();
+  setLoad(0.06, 'بنجهز المحل…');
+  fetch('scene.json').then(function (r) { return r.json(); }).then(function (def) {
+    buildScene(def);
+    setLoad(0.3, 'بنحمّل الناس…');
+    return loadCharacters(function (p) { setLoad(0.3 + p * 0.65, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); });
+  }).then(function () {
+    setLoad(1, 'جاهز');
+    $('#scrLoad').classList.remove('on');
+    $('#scrStart').classList.add('on');
+    hud();
+  }).catch(function (e) {
+    loadTxt.textContent = 'حصلت مشكلة: ' + e.message;
+  });
+}
+
+$('#btnStart').addEventListener('click', function () { audioInit(); startDay(); });
+$('#btnNext').addEventListener('click', function () {
+  if ($('#btnNext').textContent.indexOf('أعد') === 0) { startDay(); }
+  else { G.day++; startDay(); }
+});
+
+window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, endDay: endDay, startDay: startDay };
+boot();
+loop();
+})();
