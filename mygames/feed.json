@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T22:04:15+02:00",
+ "updated_at": "2026-12-27T22:06:41+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -254,14 +254,14 @@
    "comments": [],
    "launches": 16,
    "launches_key": "taameya3d",
-   "in_channel": false
+   "in_channel": true
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-27T22:04:15+02:00",
+  "updated_at": "2026-12-27T22:06:41+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
