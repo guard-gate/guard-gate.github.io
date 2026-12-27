@@ -673,7 +673,7 @@ var G = {
   spawnTimer: 0, leftInDay: 0, step: 0, shapeProg: 0, shaping: false, hintTimer: 0
 };
 var COOK_TIME = 8.0;
-var WARN_AT = 1.25, BURN_AT = 1.75;
+var READY_AT = 0.62;  /* القرص بيقف لوحده لما يبقى دهبي */
 var TOP_NAME = { tahini: 'طحينة', tomato: 'طماطم', pickle: 'مخلل' };
 
 var hintEl = $('#hint');
@@ -891,7 +891,7 @@ function dropHeld() {
       h.mesh.userData.item = true;
       G.pan.push({ mesh: h.mesh, cook: h.cook, burnt: h.burnt });
       G.held = null;
-      setHint('استنى القرص يستوي… طلّعه لما يبقى دهبي');
+      setHint('القرص بيستوي لوحده… خده لما يبقى دهبي');
       sizzle(true);
     } else if (id === 'basket') {
       if (h.cook > 0.45 && !h.burnt) {
@@ -917,7 +917,7 @@ function dropHeld() {
     } else {
       G.boardItem = h.mesh; h.mesh.position.copy(STA.board.pos); h.mesh.position.y = 1.045;
       h.mesh.userData.item = true; G.held = null;
-      setHint(h.burnt ? 'القرص اتحرق — ارميه في الزبالة' : 'حط القرص على اللوح أو في الزيت');
+      setHint('حط القرص على اللوح أو في الزيت');
     }
   } else if (h.type === 'pita') {
     if (!G.plate) {
@@ -1029,7 +1029,7 @@ canvas.addEventListener('pointerdown', function (e) {
         var p = G.pan.splice(i, 1)[0];
         hold({ type: 'patty', mesh: p.mesh, cook: p.cook, burnt: p.burnt });
         sizzle(false);
-        setHint(p.burnt ? 'القرص اتحرق — ارميه في الزبالة' : (p.cook > 0.45 ? 'دهبي! حطه في السلة عشان يبقى ساندوتش' : 'لسه نيّ — رجّعه الزيت'));
+        setHint(p.cook >= READY_AT * 0.72 ? 'دهبي! حطه على العيش أو في السلة' : 'لسه نيّ — رجّعه الزيت');
         return;
       }
     }
@@ -1159,15 +1159,14 @@ function updateCooking(dt) {
   for (var i = G.pan.length - 1; i >= 0; i--) {
     var p = G.pan[i];
     if (p.burnt) continue;
-    p.cook += dt / COOK_TIME;
+    if (p.cook < READY_AT) p.cook = Math.min(READY_AT, p.cook + dt / COOK_TIME);
+    else p.cook = READY_AT;
     frying = true;
     var m = p.mesh.userData.mesh;
     if (m) {
-      var t = clamp(p.cook, 0, 2.0);
+      var t = clamp(p.cook / READY_AT, 0, 1);
       var c = new THREE.Color();
-      if (t < 0.5) c.setRGB(lerp(0.85, 0.82, t / 0.5), lerp(0.90, 0.58, t / 0.5), lerp(0.69, 0.24, t / 0.5));
-      else if (t < WARN_AT) c.setRGB(lerp(0.82, 0.80, (t - 0.5) / 0.75), lerp(0.58, 0.50, (t - 0.5) / 0.75), lerp(0.24, 0.17, (t - 0.5) / 0.75));
-      else c.setRGB(lerp(0.80, 0.22, (t - WARN_AT) / 0.5), lerp(0.50, 0.12, (t - WARN_AT) / 0.5), lerp(0.17, 0.04, (t - WARN_AT) / 0.5));
+      c.setRGB(lerp(0.85, 0.80, t), lerp(0.90, 0.50, t), lerp(0.69, 0.17, t));
       m.material = m.material.clone();
       m.material.color.copy(c);
       p.mesh.userData.cook = p.cook;
@@ -1188,36 +1187,18 @@ function updateCooking(dt) {
       sb2.position.set(Math.cos(ang) * 0.09, 0.004 + Math.abs(Math.sin(ang * 2.3)) * 0.035, Math.sin(ang) * 0.09);
       sb2.scale.setScalar(0.65 + Math.abs(Math.sin(ang * 3.2)) * 1.0);
     }
-    if (p.cook > 0.45 && !p.burnt) {
+    if (p.cook >= READY_AT * 0.72 && !p.burnt) {
       if (!p.ring) {
         p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.013, 8, 22), RING_MAT);
         p.ring.rotation.x = Math.PI / 2; p.mesh.add(p.ring);
         setHint('القرص دهبي! طلّعه من الزيت وحطه على العيش', true);
         beep(900, 0.12, 0.05);
+        if (p.bub) p.bub.forEach(function (bb) { bb.visible = false; });
       }
       p.ring.position.y = 0.075 + Math.sin(performance.now() / 200) * 0.012;
       p.ring.rotation.z += dt * 1.6;
     }
-    if (p.cook >= WARN_AT && !p.warned && !p.burnt) {
-      p.warned = true;
-      setHint('قرب يحرق! طلّعه من الزيت دلوقتي', true);
-      beep(520, 0.12, 0.07); setTimeout(function () { beep(520, 0.12, 0.07); }, 220);
-      if (p.ring) p.ring.material = new THREE.MeshBasicMaterial({ color: 0xff5a2a });
-    }
-    if (p.cook >= BURN_AT && !p.burnt) {
-      p.burnt = true; p.mesh.userData.burnt = true;
-      p.mesh.userData.mesh.material = MAT.burnt;
-      if (p.ring) { p.mesh.remove(p.ring); p.ring = null; }
-      beep(160, 0.3, 0.06);
-      if (!G.burns) {
-        /* أول قرص يتحرق في اليوم مبيخسرش حاجة: العميل بيستنى شوية وتبدأ واحد تاني */
-        G.burns = 1;
-        if (G.cust) G.cust.patience = Math.max(G.cust.patience, 18);
-        setHint('معلش، اتحرق — مفيش قلب ضايع، ارميه واعمل واحد تاني', true);
-      } else {
-        setHint('القرص اتحرق! ارميه في الزبالة', true);
-      }
-    }
+    /* القرص مبيحرقش خالص: بيقف دهبي ويستنى براحته */
   }
   sizzle(frying);
   if (STA.pan && STA.pan.mesh.userData.oil) {
@@ -1381,7 +1362,7 @@ var HOW_STEPS = [
   'هات رغيف من السلة (على الشمال) وحطه على الطبق.',
   'اسحب كورة من طاسة الخلطة على اللوح.',
   'اسحب على الكورة بإيدك لحد ما تبقى قرص، وودّيه الزيت.',
-  'استنى القرص يبقى دهبي، طلّعه وحطه جوه العيش.',
+  'سيبه في الزيت، هو بيستوي لوحده ويقف لما يبقى دهبي — خده وحطه جوه العيش.',
   'ضيف الطحينة والطماطم والمخلل اللي العميل طلبه.',
   'اسحب الساندوتش للعميل قبل ما يزهق.'
 ];
