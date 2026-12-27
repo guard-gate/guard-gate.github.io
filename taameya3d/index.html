@@ -119,16 +119,82 @@ html,body{margin:0;height:100%;overflow:hidden;background:#08090c;color:#f4efe6;
   <div id="credit">3D people: Grab3D (CC0) · بيئة وإضاءة: MAZZIX engine · أصول Poly Haven (CC0)</div>
 </div>
 
-<script src="three.js"></script>
 <script>
-/* تحميل اللعبة مع كسر الكاش عشان أي تحديث يوصل فورًا */
+/* ---------- باب التطبيق: اللعبة بتتلعب من التطبيق بس ----------
+   التطبيق بيضيف كائن MZ جوه الـWebView، فبنعرف بيه إننا جوه التطبيق.
+   في أي متصفح عادي منزلّش اللعبة خالص، وبنعرض شاشة تحميل مرتبة. */
 (function () {
-  var s = document.createElement('script');
-  s.src = 'game.js?v=' + Date.now();
-  s.onerror = function () { var t = document.getElementById('loadTxt'); if (t) t.textContent = 'مشكلة في تحميل اللعبة'; };
-  document.body.appendChild(s);
+  var inApp = false;
+  try { inApp = !!(window.MZ && typeof window.MZ.version === 'function'); } catch (e) {}
+
+  if (inApp) {
+    var c = document.createElement('script');
+    c.src = 'https://guard-gate.github.io/counter.js?g=taameya3d';
+    c.async = true;
+    c.onerror = function () {};
+    document.head.appendChild(c);
+
+    var t = document.createElement('script');
+    t.src = 'three.js';
+    t.onload = function () {
+      var g = document.createElement('script');
+      g.src = 'game.js?v=' + Date.now();
+      g.onerror = function () {
+        var x = document.getElementById('loadTxt');
+        if (x) x.textContent = 'مشكلة في تحميل اللعبة';
+      };
+      document.body.appendChild(g);
+    };
+    t.onerror = function () {
+      var x = document.getElementById('loadTxt');
+      if (x) x.textContent = 'مشكلة في تحميل اللعبة';
+    };
+    document.body.appendChild(t);
+    return;
+  }
+
+  /* ---- شاشة المتصفح: مفيش لعب هنا ---- */
+  var gate = document.createElement('div');
+  gate.id = 'mz-gate';
+  gate.innerHTML =
+    '<div class="g-in">' +
+      '<div class="g-badge">لعبة أندرويد</div>' +
+      '<h1>ملك الطعمية 3D</h1>' +
+      '<p class="g-lead">اللعبة دي بتتلعب من التطبيق بس.</p>' +
+      '<p class="g-sub">نزّل التطبيق من قناتنا على تلجرام وابدأ الشغل في المحل.</p>' +
+      '<a class="g-btn" href="https://t.me/MazzikaGames" target="_blank" rel="noopener">' +
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.8 19c-.2 1-.8 1.3-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.4 12.9 2.9 11.5c-1-.3-1-1 .2-1.4l17.4-6.7c.8-.3 1.5.2 1.4.9z"/></svg>' +
+        '<span>نزّل التطبيق من القناة</span>' +
+      '</a>' +
+      '<div class="g-foot">مفيش نسخة تتلعب على المتصفح.</div>' +
+    '</div>';
+  document.body.appendChild(gate);
+
+  var st = document.createElement('style');
+  st.textContent = ''
+    + '#mz-gate{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 80% at 50% 0%,#1a1408 0%,#08090c 60%);'
+    + 'display:flex;align-items:center;justify-content:center;padding:26px;text-align:center;'
+    + 'font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#f4efe6}'
+    + '#mz-gate .g-in{max-width:340px;width:100%}'
+    + '#mz-gate .g-badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;'
+    + 'color:#ffd23f;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.35);'
+    + 'border-radius:999px;padding:6px 12px;margin-bottom:16px}'
+    + '#mz-gate h1{margin:0 0 10px;font-size:30px;line-height:1.2;color:#ffd23f;font-weight:800;'
+    + 'text-shadow:0 6px 22px rgba(0,0,0,.6)}'
+    + '#mz-gate .g-lead{margin:0 0 8px;font-size:17px;font-weight:700;color:#f4efe6}'
+    + '#mz-gate .g-sub{margin:0 0 22px;font-size:14px;line-height:1.7;color:#a8b0ba}'
+    + '#mz-gate .g-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;'
+    + 'background:linear-gradient(180deg,#ffd94f,#e9a414);color:#241a06;text-decoration:none;'
+    + 'font-weight:800;font-size:16px;padding:15px 24px;border-radius:16px;'
+    + 'box-shadow:0 10px 26px rgba(0,0,0,.45);width:100%}'
+    + '#mz-gate .g-btn:active{transform:translateY(1px)}'
+    + '#mz-gate .g-foot{margin-top:18px;font-size:12px;color:#6b7480}'
+    + '#mz-gate svg{flex:0 0 20px}';
+  document.head.appendChild(st);
+
+  var app = document.getElementById('app');
+  if (app) app.style.display = 'none';
 })();
 </script>
-<script>(function(){try{var s=document.createElement("script");s.src="https://guard-gate.github.io/counter.js?g=taameya3d";s.async=true;s.onerror=function(){};document.head.appendChild(s);}catch(e){}})();</script>
 </body>
 </html>
