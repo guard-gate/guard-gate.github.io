@@ -954,6 +954,15 @@ canvas.addEventListener('pointerdown', function (e) {
   pointer.x = pointer.lastX = e.clientX; pointer.y = pointer.lastY = e.clientY;
   setRay(e.clientX, e.clientY);
 
+  if (G.boardItem && G.boardItem.userData.state === 'patty' && STA.board) {
+    var bs = screenOf(STA.board.pos, 0.06);
+    if (Math.hypot(bs.x - e.clientX, bs.y - e.clientY) < 42) {
+      var pm = G.boardItem; G.boardItem = null;
+      hold({ type: 'patty', mesh: pm, cook: pm.userData.cook || 0, burnt: pm.userData.burnt });
+      setHint('ودّي القرص الزيت');
+      return;
+    }
+  }
   if (G.held) {
     /* لمسة تانية وهي شايل حاجة: نزّلها في المكان اللي اتلمس */
     if (G.cust && G.cust.root && pickItem() === G.cust.root) {
@@ -1059,7 +1068,7 @@ canvas.addEventListener('pointermove', function (e) {
   if (G.shaping && G.boardItem) {
     G.shapeProg += (Math.abs(dx) + Math.abs(dy)) / 260;
     var sc = 1 + Math.sin(G.shapeProg * 6) * 0.05;
-    G.boardItem.scale.set(1 + G.shapeProg * 0.6, 1 - G.shapeProg * 0.35, 1 + G.shapeProg * 0.6);
+    G.boardItem.scale.set(1 + G.shapeProg * 1.1, 1 - G.shapeProg * 0.6, 1 + G.shapeProg * 1.1);
     G.boardItem.userData.prog = G.shapeProg;
     if (G.shapeProg >= 1) finishShape();
     return;
@@ -1078,9 +1087,10 @@ function finishShape() {
   var patty = makePatty('raw');
   patty.userData.item = true; patty.userData.state = 'patty';
   patty.position.copy(STA.board.pos); patty.position.y = 1.045;
+  patty.scale.set(1.45, 0.8, 1.45);
   ITEMS.add(patty); ITEMS.remove(G.boardItem);
   G.boardItem = patty;
-  setHint('القرص اتفرد — دوس عليه تاني عشان تنزله الزيت');
+  setHint('القرص اتفرد وبقى عريض — دوس عليه عشان تنزله الزيت', true);
 }
 
 function endPointer(e) {
@@ -1091,8 +1101,8 @@ function endPointer(e) {
     if (pointer.moved < 8 && G.boardItem) {
       G.shapeProg = (G.boardItem.userData.prog || 0) + 0.36;
       G.boardItem.userData.prog = G.shapeProg;
-      var sc = 1 + G.shapeProg * 0.6;
-      G.boardItem.scale.set(sc, 1 - G.shapeProg * 0.35, sc);
+      var sc = 1 + G.shapeProg * 1.1;
+      G.boardItem.scale.set(sc, 1 - G.shapeProg * 0.6, sc);
       if (G.shapeProg >= 1) { finishShape(); return; }
     }
     G.shaping = false; return;
@@ -1135,6 +1145,9 @@ function beep(freq, dur, vol) {
 }
 
 /* ---------- الطبخ ---------- */
+var BUBBLE_MAT = new THREE.MeshStandardMaterial({ color: 0xfff6e0, roughness: 0.25, emissive: 0x6b3b00, emissiveIntensity: 0.5 });
+var RING_MAT = new THREE.MeshBasicMaterial({ color: 0xffc93c });
+
 function updateCooking(dt) {
   var frying = false;
   for (var i = G.pan.length - 1; i >= 0; i--) {
@@ -1151,6 +1164,32 @@ function updateCooking(dt) {
       m.material = m.material.clone();
       m.material.color.copy(c);
       p.mesh.userData.cook = p.cook;
+      var puff = 1 + Math.min(p.cook, 0.6) * 0.22;
+      p.mesh.scale.set(puff, 1, puff);
+    }
+    if (!p.bub) {
+      p.bub = [];
+      for (var bi = 0; bi < 9; bi++) {
+        var sb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 5), BUBBLE_MAT);
+        sb.userData.ph = bi * 0.7;
+        p.mesh.add(sb); p.bub.push(sb);
+      }
+    }
+    for (var bj = 0; bj < p.bub.length; bj++) {
+      var sb2 = p.bub[bj];
+      var ang = performance.now() / 240 + sb2.userData.ph;
+      sb2.position.set(Math.cos(ang) * 0.09, 0.004 + Math.abs(Math.sin(ang * 2.3)) * 0.035, Math.sin(ang) * 0.09);
+      sb2.scale.setScalar(0.65 + Math.abs(Math.sin(ang * 3.2)) * 1.0);
+    }
+    if (p.cook > 0.45 && !p.burnt) {
+      if (!p.ring) {
+        p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.013, 8, 22), RING_MAT);
+        p.ring.rotation.x = Math.PI / 2; p.mesh.add(p.ring);
+        setHint('القرص دهبي! طلّعه من الزيت وحطه على العيش', true);
+        beep(900, 0.12, 0.05);
+      }
+      p.ring.position.y = 0.075 + Math.sin(performance.now() / 200) * 0.012;
+      p.ring.rotation.z += dt * 1.6;
     }
     if (p.cook >= 1.45 && !p.burnt) {
       p.burnt = true; p.mesh.userData.burnt = true;
