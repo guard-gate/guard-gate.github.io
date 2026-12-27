@@ -4536,8 +4536,8 @@ function applyTimeOfDay(mode) {
   scene.background = SKY[TIME_MODE];
   if (TIME_MODE === 'day') {
     scene.fog = new THREE.Fog(0xc4d6e2, 45, 150);
-    renderer.toneMappingExposure = 1.0;
-    if (LIGHTS.amb) { LIGHTS.amb.color.setHex(0xd6e8ff); LIGHTS.amb.groundColor.setHex(0x9c8b68); LIGHTS.amb.intensity = 1.2; }
+    renderer.toneMappingExposure = 1.15;
+    if (LIGHTS.amb) { LIGHTS.amb.color.setHex(0xd6e8ff); LIGHTS.amb.groundColor.setHex(0x9c8b68); LIGHTS.amb.intensity = 1.5; }
     if (LIGHTS.sun) {
       LIGHTS.sun.color.setHex(0xfff3dc);
       LIGHTS.sun.intensity = 2.4;
@@ -4638,7 +4638,7 @@ var MAT = {};
 function buildMaterials() {
   MAT.asphalt = new THREE.MeshStandardMaterial({
     map: rep(TEX.aspD, 26, 26), normalMap: rep(TEX.aspN, 26, 26), roughnessMap: rep(TEX.aspR, 26, 26),
-    roughness: 1, metalness: 0.05, color: 0x6d6d6d
+    roughness: 1, metalness: 0.05, color: 0x8a8a8a
   });
   MAT.kerb = new THREE.MeshStandardMaterial({
     map: rep(TEX.conD, 6, 1), roughnessMap: rep(TEX.conR, 6, 1), roughness: 1, metalness: 0.02, color: 0xcfcfcf
