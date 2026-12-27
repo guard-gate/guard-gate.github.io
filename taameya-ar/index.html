@@ -431,7 +431,7 @@
   el.dayBtn.addEventListener('click',openDay);
   el.nextDay.addEventListener('click',nextDay);
   el.retry.addEventListener('click',retry);
-  el.reward.addEventListener('click',onReward);
+  if(el.reward) el.reward.addEventListener('click',onReward);
 
   try{ var b=parseInt(localStorage.getItem('tk_best')||'1',10); if(b>1) S.best=b; }catch(e){}
   el.best.textContent=S.best;
