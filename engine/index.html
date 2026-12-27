@@ -96,7 +96,7 @@ body.playing #crosshair{display:block}
     <div id="brand">محرك MAZZIX<small>محرر 3D - مرحلة 2</small></div>
     <div id="spacer"></div>
     <button class="btn" id="btnAdd"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></button>
-    <button class="btn" id="btnDay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg><span id="dayLbl">نهار</span></button><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></button>
+    <button class="btn" id="btnDay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg><span id="dayLbl">نهار</span></button>
     <button class="btn" id="btnScene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span>مشهد</span></button>
     <button class="btn play" id="btnPlay"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span>تشغيل</span></button>
   </header>
@@ -4803,6 +4803,8 @@ function buildShutter() {
   g.userData.kind = 'shutter'; g.userData.solid = true; g.userData.label = 'محل مقفول';
   return g;
 }
+var NEXT_STAND = false;
+function buildStanding() { NEXT_STAND = true; return buildCharacter(); }
 function buildCharacter() {
   var g = new THREE.Group();
   var inner = new THREE.Group();
@@ -4811,7 +4813,8 @@ function buildCharacter() {
   g.userData.kind = 'character';
   g.userData.solid = true;
   g.userData.label = 'شخصية';
-  g.userData.patrol = makeLane();
+  if (NEXT_STAND) { NEXT_STAND = false; g.userData.stand = true; g.userData.patrol = null; }
+  else { g.userData.patrol = makeLane(); }
   loadCharacterModel(g);
   return g;
 }
@@ -4850,7 +4853,8 @@ function loadCharacterModel(group) {
       var mixer = new THREE.AnimationMixer(model);
       var act = mixer.clipAction(clip);
       act.play();
-      act.time = Math.random() * clip.duration;
+      if (group.userData.stand) { mixer.setTime(0.42); act.paused = true; }
+      else { act.time = Math.random() * clip.duration; }
       group.userData.mixer = mixer;
       mixers.push(mixer);
     }
@@ -4864,12 +4868,97 @@ function loadCharacterModel(group) {
   });
 }
 
-var BUILDERS = { kiosk: buildKiosk, cart: buildCart, lamp: buildLamp, shutter: buildShutter, character: buildCharacter,
+
+function signTexture(text) {
+  var c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  var g = c.getContext('2d');
+  g.fillStyle = '#3a0d0a'; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = '#f0c14b'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
+  g.fillStyle = '#ffd75e';
+  g.font = 'bold 72px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 70);
+  var t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function buildTaameya() {
+  var g = new THREE.Group();
+  var wall = new THREE.MeshStandardMaterial({ map: rep(TEX.conD, 2, 2), roughnessMap: rep(TEX.conR, 2, 2), roughness: 1, color: 0xd8cbb2 });
+  var inner = new THREE.MeshStandardMaterial({ color: 0xd9c9a8, roughness: 0.95 });
+  var steel = new THREE.MeshStandardMaterial({ color: 0x6e7378, roughness: 0.45, metalness: 0.8 });
+  var dark = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.6, metalness: 0.4 });
+
+  // facade with an opening
+  g.add(box(1.5, 3.3, 0.32, wall, -2.45, 1.65, 0.55));
+  g.add(box(1.5, 3.3, 0.32, wall, 2.45, 1.65, 0.55));
+  g.add(box(3.4, 1.1, 0.32, wall, 0, 2.75, 0.55));
+  // side and back walls, floor and ceiling
+  g.add(box(0.2, 3.2, 2.5, inner, -3.15, 1.6, -0.65));
+  g.add(box(0.2, 3.2, 2.5, inner, 3.15, 1.6, -0.65));
+  g.add(box(6.5, 3.2, 0.2, inner, 0, 1.6, -1.9));
+  g.add(box(6.5, 0.12, 2.5, new THREE.MeshStandardMaterial({ color: 0xb9b0a0, roughness: 0.9 }), 0, 0.06, -0.65));
+  g.add(box(6.5, 0.16, 2.5, inner, 0, 3.15, -0.65));
+
+  // counter
+  g.add(box(3.3, 1.0, 0.55, new THREE.MeshStandardMaterial({ color: 0x8a5a35, roughness: 0.85 }), 0, 0.5, 0.3));
+  g.add(box(3.4, 0.08, 0.66, steel, 0, 1.04, 0.3));
+
+  // fryer with oil and taameya balls
+  var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.4, 18), dark);
+  pot.position.set(-1.05, 1.28, 0.25); pot.castShadow = true; pot.receiveShadow = true; g.add(pot);
+  var oil = new THREE.Mesh(new THREE.CircleGeometry(0.29, 18), new THREE.MeshStandardMaterial({ color: 0xb8721a, roughness: 0.25, metalness: 0.1, emissive: 0x341a00, emissiveIntensity: 1 }));
+  oil.rotation.x = -Math.PI / 2; oil.position.set(-1.05, 1.44, 0.25); g.add(oil);
+  for (var i = 0; i < 7; i++) {
+    var ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a6b2f, roughness: 0.8 }));
+    var a = i * 0.9;
+    ball.position.set(-1.05 + Math.cos(a) * 0.16, 1.46, 0.25 + Math.sin(a) * 0.16);
+    g.add(ball);
+  }
+  // bread tray with flat breads
+  g.add(box(0.95, 0.05, 0.62, steel, 0.95, 1.1, 0.25));
+  for (var b2 = 0; b2 < 8; b2++) {
+    var br = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 14), new THREE.MeshStandardMaterial({ color: 0xe6d3a8, roughness: 0.9 }));
+    br.position.set(0.72 + (b2 % 4) * 0.16, 1.13 + Math.floor(b2 / 4) * 0.02, 0.12 + Math.floor(b2 / 4) * 0.26);
+    br.castShadow = true; g.add(br);
+  }
+  // taameya tray and bowls
+  g.add(box(0.75, 0.05, 0.5, steel, 0.05, 1.1, 0.25));
+  for (var b3 = 0; b3 < 9; b3++) {
+    var t2 = new THREE.Mesh(new THREE.SphereGeometry(0.048, 9, 7), new THREE.MeshStandardMaterial({ color: 0x6f7a3a, roughness: 0.9 }));
+    t2.position.set(-0.22 + (b3 % 3) * 0.14, 1.15, 0.12 + Math.floor(b3 / 3) * 0.13);
+    g.add(t2);
+  }
+  var bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.11, 14), steel);
+  bowl1.position.set(-0.55, 1.14, 0.3); g.add(bowl1);
+  var bowl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.09, 14), steel);
+  bowl2.position.set(-0.55, 1.13, 0.05); g.add(bowl2);
+
+  // sign above the opening
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshStandardMaterial({ map: signTexture('ملك الطعمية'), emissive: 0xffffff, emissiveMap: signTexture('ملك الطعمية'), emissiveIntensity: 0.55, roughness: 0.8 }));
+  sign.position.set(0, 2.75, 0.73); g.add(sign);
+
+  // awning
+  g.add(box(6.6, 0.12, 1.1, new THREE.MeshStandardMaterial({ color: 0x7d1a12, roughness: 0.8 }), 0, 3.35, 1.0));
+
+  // interior lighting
+  var lamp1 = new THREE.PointLight(0xffdcaa, 45, 12, 1.8);
+  lamp1.position.set(0, 2.5, -0.9); g.add(lamp1); GLOWS.push(lamp1);
+  var lamp2 = new THREE.PointLight(0xffc27a, 10, 6, 2);
+  lamp2.position.set(0, 2.1, 0.5); g.add(lamp2); GLOWS.push(lamp2);
+  for (var li = 0; li < 2; li++) {
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9bd }));
+    bulb.position.set(-1.4 + li * 2.8, 2.62, -0.6); g.add(bulb);
+  }
+  return g;
+}
+
+var BUILDERS = { taameya: buildTaameya, standing: buildStanding, kiosk: buildKiosk, cart: buildCart, lamp: buildLamp, shutter: buildShutter, character: buildCharacter,
                  box: function () { return makePrimitive('box'); },
                  cylinder: function () { return makePrimitive('cylinder'); },
                  plane: function () { return makePrimitive('plane'); } };
 var LABELS = { box: 'مكعب', cylinder: 'أسطوانة', plane: 'مستوى', kiosk: 'كشك', cart: 'عربية',
-               lamp: 'عمود نور', shutter: 'محل مقفول', character: 'شخصية' };
+               lamp: 'عمود نور', shutter: 'محل مقفول', character: 'شخصية', taameya: 'محل طعمية', standing: 'واقف' };
 
 /* ---------- الكائنات في المشهد ---------- */
 var entities = [];
@@ -5003,7 +5092,7 @@ scene.add(gizmo);
 })();
 
 /* ---------- كاميرا المحرر ---------- */
-var cam = { target: new THREE.Vector3(0, 1.2, -1.0), az: 0.6, polar: 1.0, radius: 21 };
+var cam = { target: new THREE.Vector3(0, 1.35, -4.2), az: 0.28, polar: 1.02, radius: 12 };
 function updateCamera() {
   var cp = Math.cos(cam.polar), sp = Math.sin(cam.polar);
   camera.position.set(
@@ -5460,7 +5549,7 @@ var ICON = {
   tree: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c-5 0-6-4-3-6M12 12c5 0 6-4 3-6M12 8c-2-4 1-6 3-6"/></svg>'
 };
 var PRIMS = [['box', 'مكعب'], ['cylinder', 'أسطوانة'], ['plane', 'مستوى']];
-var PROPS = [['kiosk', 'كشك'], ['cart', 'عربية'], ['shutter', 'محل مقفول'], ['lamp', 'عمود نور'], ['character', 'شخصية']];
+var PROPS = [['taameya', 'محل طعمية'], ['standing', 'واقف'], ['kiosk', 'كشك'], ['cart', 'عربية'], ['shutter', 'محل مقفول'], ['lamp', 'عمود نور'], ['character', 'شخصية']];
 function fillGrid(sel, list) {
   var el = $(sel);
   list.forEach(function (it) {
@@ -5557,15 +5646,15 @@ function loop() {
 /* ---------- مشهد البداية ---------- */
 function defaultScene() {
   clearScene();
-  var k = addEntity('kiosk'); k.obj.position.set(-4.4, 0, 2.2); k.obj.rotation.y = 0.35;
-  var c = addEntity('cart'); c.obj.position.set(2.6, 0, 1.6); c.obj.rotation.y = -0.5;
-  var l = addEntity('lamp'); l.obj.position.set(5.6, 0, 3.2);
-  var sh = addEntity('shutter'); sh.obj.position.set(4.6, 0, -5.2); sh.obj.rotation.y = -0.6;
-  addEntity('character').obj.position.set(-1.2, 0, 4.4);
-  addEntity('character').obj.position.set(1.8, 0, -2.2);
-  addEntity('box').obj.position.set(-6.2, 0, -1.2);
-  nextId = entities.length + 1;
-  diagFlush();
+  var t = addEntity('taameya'); t.obj.position.set(0, 0, -6.2);
+  var k = addEntity('kiosk'); k.obj.position.set(-6.2, 0, 2.4); k.obj.rotation.y = 0.35;
+  var l = addEntity('lamp'); l.obj.position.set(5.4, 0, 1.4);
+  var sh = addEntity('shutter'); sh.obj.position.set(6.2, 0, -5.4); sh.obj.rotation.y = -0.6;
+  var keeper = addEntity('standing'); keeper.obj.position.set(0.15, 0, -7.0); keeper.obj.rotation.y = 0.1;
+  var q1 = addEntity('standing'); q1.obj.position.set(-1.15, 0, -4.9); q1.obj.rotation.y = Math.PI;
+  var q2 = addEntity('standing'); q2.obj.position.set(0.55, 0, -4.7); q2.obj.rotation.y = Math.PI - 0.25;
+  addEntity('character').obj.position.set(-3.6, 0, 1.0);
+  addEntity('character').obj.position.set(3.2, 0, -1.6);
 }
 
 fillGrid('#primGrid', PRIMS);
