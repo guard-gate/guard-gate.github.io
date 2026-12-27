@@ -412,17 +412,17 @@ TEX.shopSign = tex(512, 128, function (g, w, h) {
   g.fillText('فول وطعمية', w / 2, h - 30);
 }, 1, 1);
 
-TEX.menuBoard = tex(512, 336, function (g, w, h) {
+TEX.menuBoard = tex(512, 300, function (g, w, h) {
   g.fillStyle = '#15100a'; g.fillRect(0, 0, w, h);
   g.strokeStyle = '#c9a45c'; g.lineWidth = 7; g.strokeRect(10, 10, w - 20, h - 20);
   g.fillStyle = '#f2d489'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = 'bold 74px Tahoma,Arial';
-  g.fillText('الأسعار', w / 2, 76);
+  g.fillText('الأسعار', w / 2, 68);
   g.strokeStyle = '#8a6d34'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(60, 128); g.lineTo(w - 60, 128); g.stroke();
+  g.beginPath(); g.moveTo(60, 116); g.lineTo(w - 60, 116); g.stroke();
   g.font = 'bold 54px Tahoma,Arial'; g.fillStyle = '#f0e4c8';
-  g.fillText('ساندوتش طعمية  ١٢', w / 2, 190);
-  g.fillText('طبق طعمية  ١٥', w / 2, 266);
+  g.fillText('ساندوتش طعمية  ١٢', w / 2, 172);
+  g.fillText('طبق طعمية  ١٥', w / 2, 242);
 }, 1, 1);
 
 var SIGNG = null;
@@ -468,9 +468,9 @@ function buildShopTier(day) {
 
   if (tier >= 3) {
     /* لوحة أسعار على الحيطة اليمين */
-    var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56),
+    var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.50),
       new THREE.MeshStandardMaterial({ map: TEX.menuBoard, emissiveMap: TEX.menuBoard, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.85 }));
-    mb.position.set(-0.50, 2.03, 0.70); mb.rotation.y = Math.PI; g.add(mb);
+    mb.position.set(-0.50, 1.90, 0.70); mb.rotation.y = Math.PI; g.add(mb);
     /* صف جرار تاني */
     [-0.2, 0.12].forEach(function (z) {
       g.add(cyl(0.06, 0.05, 0.15, 12, MAT.enamel, -1.12, 1.2, z));
@@ -965,6 +965,11 @@ canvas.addEventListener('pointerdown', function (e) {
   }
   if (G.held) {
     /* لمسة تانية وهي شايل حاجة: نزّلها في المكان اللي اتلمس */
+    var csp = (G.cust && G.cust.root) ? screenOf(G.cust.root.position, 1.0) : null;
+    if (csp && Math.hypot(csp.x - e.clientX, csp.y - e.clientY) < 120) {
+      G.held.mesh.position.copy(G.cust.root.position); G.held.mesh.position.y = 1.0;
+      dropHeld(); return;
+    }
     if (G.cust && G.cust.root && pickItem() === G.cust.root) {
       G.held.mesh.position.copy(G.cust.root.position); G.held.mesh.position.y = 1.0;
       dropHeld(); return;
