@@ -4804,7 +4804,9 @@ function buildShutter() {
   return g;
 }
 var NEXT_STAND = false;
+var NEXT_PED = null;
 function buildStanding() { NEXT_STAND = true; return buildCharacter(); }
+function buildStandingWith(u) { NEXT_STAND = true; NEXT_PED = u; return buildCharacter(); }
 function buildCharacter() {
   var g = new THREE.Group();
   var inner = new THREE.Group();
@@ -4813,6 +4815,7 @@ function buildCharacter() {
   g.userData.kind = 'character';
   g.userData.solid = true;
   g.userData.label = 'شخصية';
+  if (NEXT_PED) { g.userData.ped = NEXT_PED; NEXT_PED = null; }
   if (NEXT_STAND) { NEXT_STAND = false; g.userData.stand = true; g.userData.patrol = null; }
   else { g.userData.patrol = makeLane(); }
   loadCharacterModel(g);
@@ -4826,7 +4829,7 @@ function measureByBones(obj) {
   return bb;
 }
 function loadCharacterModel(group) {
-  var url = PEDS[pedSeq++ % PEDS.length];
+  var url = group.userData.ped || PEDS[pedSeq++ % PEDS.length];
   new THREE.GLTFLoader().load(url, function (gltf) {
     var model = gltf.scene;
     model.traverse(function (o) {
@@ -4959,18 +4962,18 @@ function buildTaameya() {
   g.add(box(6.6, 0.12, 1.1, new THREE.MeshStandardMaterial({ color: 0x7d1a12, roughness: 0.8 }), 0, 3.35, 1.0));
 
   // interior lighting
-  var lamp1 = new THREE.PointLight(0xffdcaa, 70, 10, 1.7);
+  var lamp1 = new THREE.PointLight(0xffdcaa, 52, 10, 1.7);
   lamp1.position.set(0, 2.5, -0.9); g.add(lamp1); GLOWS.push(lamp1);
   var lamp2 = new THREE.PointLight(0xffc27a, 18, 7, 2);
   lamp2.position.set(0, 2.1, 0.5); g.add(lamp2); GLOWS.push(lamp2);
   // bulb over the counter so the man at work reads clearly
-  var counterLamp = new THREE.PointLight(0xffe2b4, 34, 5.5, 1.6);
+  var counterLamp = new THREE.PointLight(0xffe2b4, 16, 5.5, 1.6);
   counterLamp.position.set(0, 2.42, 0.1); g.add(counterLamp); GLOWS.push(counterLamp);
   var counterBulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3d6 }));
   counterBulb.position.set(0, 2.45, 0.1); g.add(counterBulb);
   // small warm light on the keeper
-  var keeperLight = new THREE.PointLight(0xffd9a8, 12, 3.4, 1.8);
-  keeperLight.position.set(0.15, 1.85, -0.85); g.add(keeperLight); GLOWS.push(keeperLight);
+  var keeperLight = new THREE.PointLight(0xffd9a8, 4.2, 3.2, 1.9);
+  keeperLight.position.set(0.1, 2.0, -0.6); g.add(keeperLight); GLOWS.push(keeperLight);
   for (var li = 0; li < 2; li++) {
     var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9bd }));
     bulb.position.set(-1.4 + li * 2.8, 2.62, -0.6); g.add(bulb);
@@ -5010,6 +5013,17 @@ function addEntity(kind, data) {
   obj.traverse(function (o) {
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
   });
+  scene.add(obj);
+  entities.push(e);
+  DIAG.objects = entities.length;
+  return e;
+}
+function addEntityPed(url) {
+  var obj = buildStandingWith(url);
+  var e = { id: nextId++, kind: 'standing', obj: obj, label: LABELS['standing'] };
+  obj.userData.entityId = e.id;
+  obj.traverse(function (o) { o.userData.entityId = e.id; });
+  obj.position.set(0, 0, 0);
   scene.add(obj);
   entities.push(e);
   DIAG.objects = entities.length;
@@ -5380,9 +5394,9 @@ function startPlay() {
   buildColliders();
   play.active = true;
   DIAG.play = true;
-  play.pos.set(1.5, groundHeightAt(1.5, 10, 0), 10);
+  play.pos.set(0.9, groundHeightAt(0.9, 3.4, 0), 3.4);
   play.vel.set(0, 0, 0);
-  play.yaw = 0; play.pitch = -0.05;
+  play.yaw = 0.085; play.pitch = -0.02;
   selBox.visible = false; gizmo.visible = false;
   $('#selinfo').style.display = 'none';
   $('#playhud').classList.add('on');
@@ -5675,9 +5689,9 @@ function defaultScene() {
   var k = addEntity('kiosk'); k.obj.position.set(-6.2, 0, 2.4); k.obj.rotation.y = 0.35;
   var l = addEntity('lamp'); l.obj.position.set(5.4, 0, 1.4);
   var sh = addEntity('shutter'); sh.obj.position.set(6.2, 0, -5.4); sh.obj.rotation.y = -0.6;
-  var keeper = addEntity('standing'); keeper.obj.position.set(0.15, 0, -7.0); keeper.obj.rotation.y = 0.1;
-  var q1 = addEntity('standing'); q1.obj.position.set(-1.15, 0, -4.9); q1.obj.rotation.y = Math.PI;
-  var q2 = addEntity('standing'); q2.obj.position.set(0.55, 0, -4.7); q2.obj.rotation.y = Math.PI - 0.25;
+  var keeper = addEntityPed('assets/ped3.glb'); keeper.obj.position.set(0.15, 0, -6.8); keeper.obj.rotation.y = 0.12;
+  var q1 = addEntityPed('assets/ped1.glb'); q1.obj.position.set(-1.6, 0, -4.4); q1.obj.rotation.y = 0.36;
+  var q2 = addEntityPed('assets/ped2.glb'); q2.obj.position.set(1.12, 0, -4.2); q2.obj.rotation.y = -0.34;
   addEntity('character').obj.position.set(-3.6, 0, 1.0);
   addEntity('character').obj.position.set(3.2, 0, -1.6);
 }
