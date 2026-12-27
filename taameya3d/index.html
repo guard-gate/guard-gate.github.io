@@ -120,6 +120,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#08090c;color:#f4efe6;
 </div>
 
 <script src="three.js"></script>
-<script src="game.js"></script>
+<script>
+/* تحميل اللعبة مع كسر الكاش عشان أي تحديث يوصل فورًا */
+(function () {
+  var s = document.createElement('script');
+  s.src = 'game.js?v=' + Date.now();
+  s.onerror = function () { var t = document.getElementById('loadTxt'); if (t) t.textContent = 'مشكلة في تحميل اللعبة'; };
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>
