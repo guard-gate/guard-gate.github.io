@@ -621,11 +621,17 @@ function Customer(spec) {
   this.t = 0;
   this.start = new THREE.Vector3(spec.fromX, 0, 4.2);
   this.target = new THREE.Vector3(spec.atX, 0, 1.5);
+  this.atX = spec.atX; this.slot = 0; this.isFront = false;
   this.root.position.copy(this.start);
   this.root.rotation.y = Math.PI;
   scene.add(this.root);
   if (this.walk) { this.walk.timeScale = 1.15; }
 }
+Customer.prototype.goTo = function (x, z) {
+  this.target.set(x, 0, z);
+  if (this.state === 'wait' || this.state === 'in') this.state = 'in';
+  if (this.walk) this.walk.timeScale = 1.15;
+};
 Customer.prototype.update = function (dt) {
   this.t += dt;
   this.mixer.update(dt);
@@ -637,6 +643,7 @@ Customer.prototype.update = function (dt) {
       this.state = 'wait'; this.root.position.copy(this.target);
       this.root.rotation.y = Math.PI;
       if (this.walk) { this.walk.timeScale = 0.14; }
+      if (this.isFront) this.patience = this.maxPatience;
     } else {
       d.normalize();
       p.addScaledVector(d, Math.min(0.9 * dt, dist));
@@ -644,7 +651,7 @@ Customer.prototype.update = function (dt) {
       if (this.walk) this.walk.timeScale = 1.15;
     }
   } else if (this.state === 'wait') {
-    this.patience -= dt;
+    if (this.isFront) this.patience -= dt;
     this.root.position.y = Math.sin(this.t * 1.6) * 0.006;
     this.root.rotation.y = Math.PI + Math.sin(this.t * 0.85) * 0.075;
     if (this.patience <= 0) { this.state = 'timedout'; }
@@ -669,7 +676,7 @@ Customer.prototype.leave = function (angry) {
 /* ---------- حالة اللعب ---------- */
 var G = {
   day: 1, money: 0, hearts: 3, served: 0, tips: 0, dayServed: 0, dayMoney: 0, dayTips: 0,
-  running: false, cust: null, held: null, boardItem: null, pan: [], plate: null,
+  running: false, cust: null, line: [], leaving: [], held: null, boardItem: null, pan: [], plate: null,
   spawnTimer: 0, leftInDay: 0, step: 0, shapeProg: 0, shaping: false, hintTimer: 0
 };
 var COOK_TIME = 8.0;
@@ -694,10 +701,36 @@ function hud() {
 /* ---------- الطلبات ---------- */
 function dayConfig(day) {
   return {
-    customers: 5 + Math.min(4, Math.ceil(day / 2)),
-    patience: Math.max(45, 68 - (day - 1) * 2.55),
-    twoToppingChance: day < 4 ? 0 : Math.min(0.33, 0.12 + (day - 4) * 0.04)
+    customers: 5 + Math.min(6, Math.ceil(day / 2)),
+    patience: Math.max(42, 70 - (day - 1) * 1.3),
+    twoToppingChance: day < 4 ? 0 : Math.min(0.45, 0.12 + (day - 4) * 0.035),
+    line: day < 6 ? 1 : day < 12 ? 2 : 3,
+    price: 12 + Math.min(6, Math.floor((day - 1) / 4))
   };
+}
+/* أماكن الوقوف في الطابور: الأول على الكاونتر، والتاني والتالت ورا */
+var SPOTS = [{ x: -1.02, z: 2.75 }, { x: 0.98, z: 3.5 }];
+function refreshLine() {
+  G.line = G.line.filter(function (c) { return c.state !== 'gone'; });
+  G.line.forEach(function (c, i) {
+    c.slot = i;
+    var wasFront = c.isFront;
+    c.isFront = (i === 0);
+    if (c.state === 'out') return;
+    if (i === 0) {
+      if (c.target.z !== 1.5) { c.goTo(c.atX, 1.5); }
+      if (!wasFront) c.patience = c.maxPatience;
+    } else {
+      var sp = SPOTS[Math.min(i - 1, SPOTS.length - 1)];
+      if (Math.abs(c.target.x - sp.x) > 0.01 || Math.abs(c.target.z - sp.z) > 0.01) c.goTo(sp.x, sp.z);
+    }
+  });
+  var front = G.line[0] || null;
+  if (front !== G.cust) {
+    G.cust = front;
+    if (front) { showOrder(front); G.step = 1; }
+    else hideOrder();
+  }
 }
 function makeOrder(day) {
   var pool = ['tahini', 'tomato', 'pickle'];
@@ -707,7 +740,7 @@ function makeOrder(day) {
     var t = pool[Math.floor(Math.random() * pool.length)];
     if (picked.indexOf(t) < 0) picked.push(t);
   }
-  return { toppings: picked, price: 12 };
+  return { toppings: picked, price: dayConfig(day).price };
 }
 
 function showOrder(c) {
@@ -736,6 +769,7 @@ function hideOrder() { $('#order').style.display = 'none'; $('#patience').style.
 /* ---------- توليد العملاء ---------- */
 function spawnCustomer() {
   if (G.leftInDay <= 0) return;
+  if (G.line.length >= dayConfig(G.day).line) return;
   var order = makeOrder(G.day);
   var idx = pickFreeModel();
   var patience = dayConfig(G.day).patience + Math.random() * 3;
@@ -743,10 +777,9 @@ function spawnCustomer() {
   instantiate(idx, function (m) {
     if (!m) { setTimeout(spawnCustomer, 400); return; }
     var c = new Customer({ model: m, order: order, patience: patience, fromX: fromX, atX: rnd(-0.35, 0.35) });
-    G.cust = c;
-    showOrder(c);
-    G.step = 1;
-    setHint('هات رغيف من السلة وحطه على الطبق');
+    G.line.push(c);
+    refreshLine();
+    if (G.line.length === 1) setHint('هات رغيف من السلة وحطه على الطبق');
     hud();
   });
 }
@@ -794,10 +827,11 @@ function evaluate(sandwich) {
   writeSave(true);
   if (G.plate) { ITEMS.remove(G.plate); G.plate = null; }
   c.leave(!perfect);
-  hideOrder();
+  G.line = G.line.filter(function (x) { return x !== c; });
+  G.leaving.push(c);
   hud();
-  G.cust = null;
-  setTimeout(function () { if (G.running) spawnCustomer(); }, 1400);
+  G.spawnTimer = 1.1;
+  refreshLine();
 }
 
 function loseHeart() {
@@ -1263,13 +1297,12 @@ function startDay() {
     G.dayTips = PENDING.dayTips || 0;
     PENDING = null;
   }
-  G.cust = null; G.held = null; G.boardItem = null; G.plate = null;
+  G.cust = null; G.line = []; G.leaving.forEach(function (c) { scene.remove(c.root); }); G.leaving = []; G.spawnTimer = 0.2; G.held = null; G.boardItem = null; G.plate = null;
   G.pan.forEach(function (p) { ITEMS.remove(p.mesh); }); G.pan = [];
   $('#scrStart').classList.remove('on'); $('#scrDay').classList.remove('on');
   var _hw = $('#scrHow'); if (_hw) _hw.classList.remove('on');
   hud(); audioInit();
   buildShopTier(G.day);
-  spawnQueue();
   spawnCustomer();
 }
 function endDay(failed) {
@@ -1334,22 +1367,32 @@ function loop() {
     q.root.position.y = Math.abs(Math.sin(_t * 1.15 + q.ph)) * 0.008;
     q.root.position.z = q.bz + Math.cos(_t * 0.47 + q.ph) * 0.02;
   });
-  if (G.cust) {
-    G.cust.update(dt);
-    if (G.cust.state === 'gone') { scene.remove(G.cust.root); G.cust = null; }
+  G.line.concat(G.leaving).forEach(function (c) { c.update(dt); });
+  G.leaving = G.leaving.filter(function (c) {
+    if (c.state === 'gone') { scene.remove(c.root); return false; }
+    return true;
+  });
+  if (G.running) {
+    G.spawnTimer -= dt;
+    var _cfg = dayConfig(G.day);
+    if (G.spawnTimer <= 0 && G.line.length < _cfg.line && G.leftInDay > G.line.length) {
+      G.spawnTimer = 1.3;
+      spawnCustomer();
+    }
   }
   if (G.running) {
     updateCooking(dt);
     if (G.cust && G.cust.state === 'timedout') {
       var c = G.cust;
-      scene.remove(c.root); G.cust = null; hideOrder();
+      c.state = 'gone'; scene.remove(c.root);
+      G.line = G.line.filter(function (x) { return x !== c; });
       loseHeart(); G.leftInDay--;
       setHint('العميل مشي! راح قلب', true);
       hud();
-      if (G.running) setTimeout(function () { if (G.running) spawnCustomer(); }, 1200);
+      refreshLine();
     }
     if (G.hintTimer > 0) { G.hintTimer -= dt; if (G.hintTimer <= 0) hintEl.classList.remove('on'); }
-    if (G.leftInDay <= 0 && !G.cust) { endDay(false); }
+    if (G.leftInDay <= 0 && G.line.length === 0) { endDay(false); }
     updatePatienceUI();
   }
   renderer.render(scene, camera);
