@@ -456,7 +456,7 @@ var TIER_GROUP = null;
 function buildShopTier(day) {
   if (TIER_GROUP) { world.remove(TIER_GROUP); TIER_GROUP = null; }
   var g = new THREE.Group();
-  var tier = day >= 10 ? 4 : day >= 7 ? 3 : day >= 4 ? 2 : 1;
+  var tier = day >= 25 ? 7 : day >= 19 ? 6 : day >= 13 ? 5 : day >= 10 ? 4 : day >= 7 ? 3 : day >= 4 ? 2 : 1;
 
   if (tier >= 2) {
     /* جرار الطحينة على الرف الشمال */
@@ -477,6 +477,32 @@ function buildShopTier(day) {
     });
   }
 
+  if (tier >= 5) {
+    /* لمبات دافية فوق الكاونتر (لمعة بس، من غير إضاءة حقيقية) */
+    var bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffc056, emissiveIntensity: 1.1, roughness: 0.4 });
+    [-0.55, 0, 0.55].forEach(function (bx) {
+      g.add(cyl(0.012, 0.012, 0.42, 6, MAT.dark, bx, 2.28, 0.42));
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), bulbMat).translateX(bx).translateY(2.05).translateZ(0.42));
+    });
+    /* رف خشب على الحيطة اليمين */
+    g.add(box(0.9, 0.05, 0.22, MAT.wood, 1.02, 1.62, 0.35));
+    g.add(box(0.9, 0.05, 0.22, MAT.wood, 1.02, 1.28, 0.35));
+  }
+  if (tier >= 6) {
+    /* تلاجة ستانلس على الشمال */
+    g.add(box(0.56, 1.5, 0.5, new THREE.MeshStandardMaterial({ color: 0xb9c0c4, metalness: 0.7, roughness: 0.35 }), -1.05, 0.75, 1.55));
+    g.add(box(0.02, 1.4, 0.02, MAT.dark, -0.77, 0.78, 1.32));
+    /* كراتين عيش مركونة */
+    g.add(box(0.34, 0.22, 0.3, MAT.wood, 0.95, 0.11, 2.1));
+    g.add(box(0.3, 0.2, 0.26, MAT.wood, 0.98, 0.32, 2.12));
+  }
+  if (tier >= 7) {
+    /* صينية نحاس كبيرة على الحيطة + لمبة زيادة */
+    var brass = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 22), new THREE.MeshStandardMaterial({ color: 0xb98b3a, metalness: 0.85, roughness: 0.3 }));
+    brass.rotation.x = Math.PI / 2; brass.position.set(0.95, 2.0, 0.55); g.add(brass);
+    g.add(cyl(0.012, 0.012, 0.3, 6, MAT.dark, 0, 2.34, 0.42));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe6a8, emissive: 0xffc056, emissiveIntensity: 1.2, roughness: 0.4 })).translateY(2.08).translateZ(0.42));
+  }
   if (tier >= 4) {
     /* شريط نحاسي على حرف الكاونتر */
     g.add(box(1.22, 0.02, 0.02, new THREE.MeshStandardMaterial({ color: 0xb98b3a, metalness: 0.8, roughness: 0.35 }), 0, 1.02, -0.86));
@@ -709,7 +735,7 @@ function dayConfig(day) {
   };
 }
 /* أماكن الوقوف في الطابور: الأول على الكاونتر، والتاني والتالت ورا */
-var SPOTS = [{ x: -1.02, z: 2.75 }, { x: 0.98, z: 3.5 }];
+var SPOTS = [{ x: -0.62, z: 2.62 }, { x: 0.68, z: 3.42 }];
 function refreshLine() {
   G.line = G.line.filter(function (c) { return c.state !== 'gone'; });
   G.line.forEach(function (c, i) {
