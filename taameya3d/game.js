@@ -470,7 +470,7 @@ function buildShopTier(day) {
     /* لوحة أسعار على الحيطة اليمين */
     var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.50),
       new THREE.MeshStandardMaterial({ map: TEX.menuBoard, emissiveMap: TEX.menuBoard, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.85 }));
-    mb.position.set(-0.50, 1.90, 0.70); mb.rotation.y = Math.PI; g.add(mb);
+    mb.position.set(-0.46, 1.80, 0.70); mb.rotation.y = Math.PI; g.add(mb);
     /* صف جرار تاني */
     [-0.2, 0.12].forEach(function (z) {
       g.add(cyl(0.06, 0.05, 0.15, 12, MAT.enamel, -1.12, 1.2, z));
