@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T21:48:12+02:00",
+ "updated_at": "2026-12-27T22:04:15+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -231,7 +231,7 @@
    "color": "#B91C1C",
    "views": null,
    "plays": null,
-   "downloads": 26,
+   "downloads": 27,
    "rating": null,
    "rating_count": 0,
    "referrers": null,
@@ -247,12 +247,12 @@
    "color": "#C2410C",
    "views": null,
    "plays": null,
-   "downloads": 1,
+   "downloads": 5,
    "rating": null,
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": 1,
+   "launches": 16,
    "launches_key": "taameya3d",
    "in_channel": false
   }
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-27T21:48:12+02:00",
+  "updated_at": "2026-12-27T22:04:15+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
