@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#070a0e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>حارس البوابة 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* تدرّج ليلي: فينييت + دفء اللمبة */
+#grade{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(120% 62% at 50% 34%,rgba(255,196,120,.10) 0%,rgba(255,196,120,0) 58%),
+    radial-gradient(100% 100% at 50% 45%,rgba(0,0,0,0) 42%,rgba(0,0,0,.55) 100%),
+    linear-gradient(180deg,rgba(4,8,14,.55) 0%,rgba(4,8,14,0) 26%,rgba(2,4,8,.42) 100%)}
+
+/* ---------- شريط علوي ---------- */
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;
+  display:flex;align-items:center;gap:7px;z-index:6;pointer-events:none}
+.pill{background:rgba(9,13,19,.82);border:1px solid #263040;border-radius:13px;padding:5px 9px;
+  font-size:13px;font-weight:800;color:#ffc861;display:flex;align-items:center;gap:5px;line-height:1.1;
+  backdrop-filter:blur(6px)}
+.pill small{color:#8892a0;font-weight:600;font-size:10px}
+.pill b{color:#fff}
+#spacer{flex:1}
+#heartPill b{color:#ff7a72}
+
+/* ---------- فقاعة الزائر ---------- */
+#bubble{position:absolute;left:50%;transform:translateX(-50%) translateY(-100%);z-index:6;
+  background:rgba(10,14,20,.9);border:1px solid #2f3a4b;border-radius:15px;padding:8px 12px 9px;
+  min-width:180px;max-width:90%;text-align:center;display:none;
+  box-shadow:0 8px 26px rgba(0,0,0,.55);backdrop-filter:blur(5px)}
+#bubble:after{content:"";position:absolute;bottom:-7px;left:50%;transform:translateX(-50%) rotate(45deg);
+  width:12px;height:12px;background:rgba(10,14,20,.9);border-right:1px solid #2f3a4b;border-bottom:1px solid #2f3a4b}
+#bubble .who{font-size:10px;color:#8e99a8;margin-bottom:2px;letter-spacing:.2px}
+#bubble .name{font-size:17px;font-weight:800;color:#fff;line-height:1.25}
+#bubble .claim{font-size:12.5px;color:#ffc861;font-weight:700;margin-top:2px}
+#bubble .why{display:inline-block;margin-top:6px;font-size:11px;padding:2px 8px;border-radius:9px;
+  background:#1a2330;color:#a9c4e0;border:1px solid #2b3a4d}
+
+/* ---------- شريط صبر الزائر ---------- */
+#patience{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;width:180px;height:6px;
+  border-radius:5px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);
+  overflow:hidden;display:none;z-index:6}
+#patienceFill{height:100%;width:100%;background:#5ed07e;transition:background .3s linear}
+
+/* ---------- تلميح ---------- */
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 132px);
+  background:rgba(8,12,18,.88);border:1px solid #2b3542;border-radius:20px;padding:7px 15px;
+  font-size:12.5px;font-weight:700;color:#ffd07a;max-width:92%;text-align:center;z-index:7;
+  opacity:0;transition:opacity .25s;pointer-events:none;line-height:1.4}
+
+/* ---------- أزرار القرار ---------- */
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;gap:9px;align-items:stretch;
+  padding:8px 10px calc(env(safe-area-inset-bottom) + 12px)}
+#bar button{flex:1;appearance:none;border:0;border-radius:16px;padding:15px 6px;font-family:inherit;
+  font-size:16.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .08s,opacity .15s}
+#bar button:active{transform:translateY(2px)}
+#btnOpen{background:linear-gradient(180deg,#48c97a,#1f9b52);color:#03210f;box-shadow:0 5px 0 #12602f}
+#btnRefuse{background:linear-gradient(180deg,#f4675c,#c33a30);color:#2a0603;box-shadow:0 5px 0 #7d1e17}
+#bar button[disabled]{opacity:.34;box-shadow:none}
+#btnSheet{position:absolute;z-index:8;right:10px;bottom:calc(env(safe-area-inset-bottom) + 84px);
+  appearance:none;border:1px solid #3a4657;background:rgba(12,17,24,.9);color:#e9eef4;
+  border-radius:14px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:800;
+  display:flex;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#btnSheet .dot{width:7px;height:7px;border-radius:50%;background:#ffc861;box-shadow:0 0 8px #ffc861}
+#btnSheet:active{transform:translateY(1px)}
+
+/* ---------- ورقة السكان ---------- */
+#sheet{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(6,9,13,.97),rgba(9,12,17,.99));padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px)}
+#sheet.on{display:flex}
+#sheetHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#sheetHead h2{font-size:15px;margin:0;font-weight:800;color:#ffd79a;flex:1}
+#sheetHead .sub{font-size:10.5px;color:#8b96a4;font-weight:600}
+#btnSheetClose{appearance:none;border:1px solid #3a4657;background:#141b25;color:#dfe6ee;
+  border-radius:11px;padding:8px 12px;font-family:inherit;font-size:12.5px;font-weight:800}
+#paper{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:12px;
+  background:linear-gradient(180deg,#f7f2e6,#efe7d6);color:#22201b;
+  box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 0 0 1px #d8cfba;padding:10px 9px 12px}
+#paper .ph{border-bottom:2px solid #b9a986;padding-bottom:7px;margin-bottom:7px}
+#paper .ph b{display:block;font-size:14.5px;font-weight:800;color:#1c1a15}
+#paper .ph span{display:block;font-size:10.5px;color:#6b6455;margin-top:2px}
+#paper table{width:100%;border-collapse:collapse}
+#paper th{font-size:10px;color:#6b6455;font-weight:800;text-align:right;padding:3px 2px;
+  border-bottom:1px solid #cfc4aa}
+#paper td{font-size:13px;padding:6px 2px;border-bottom:1px solid #e3dac6;color:#221f19}
+#paper td.fl{width:44px;font-weight:800;color:#7a4a12}
+#paper td.tm{width:64px;font-size:11px;color:#6b6455;direction:ltr;text-align:left}
+#paper tr.me td{background:#fff3d4}
+#paper .foot{margin-top:8px;font-size:9.5px;color:#7a7365;text-align:center}
+
+/* ---------- شاشات ---------- */
+.screen{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 32%,#141b24 0%,#05070a 72%);padding:26px;text-align:center}
+.screen.on{display:flex}
+.screen h1{font-size:29px;margin:0 0 5px;color:#ffc861;letter-spacing:.3px;font-weight:800}
+.screen h2{font-size:15px;margin:0 0 16px;color:#aab4c1;font-weight:600}
+.screen p{font-size:13.5px;color:#9aa5b2;line-height:1.75;margin:0 0 14px;max-width:330px}
+.btn{appearance:none;border:0;border-radius:16px;padding:15px 28px;font-size:17px;font-weight:800;
+  font-family:inherit;background:linear-gradient(180deg,#ffcd63,#e8a12a);color:#241703;margin-top:10px;
+  box-shadow:0 6px 0 #8a5c0a;min-width:200px}
+.btn:active{transform:translateY(2px);box-shadow:0 3px 0 #8a5c0a}
+.btn.ghost{background:#151d27;color:#d6dee7;box-shadow:0 6px 0 #0a0f15;border:1px solid #2c3746;
+  font-size:14.5px;padding:12px 20px;min-width:160px}
+#loadBarWrap{width:min(280px,80vw);height:8px;border-radius:6px;background:#111821;overflow:hidden;
+  margin:14px 0 6px;border:1px solid #23303e}
+#loadBar{height:100%;width:0%;background:linear-gradient(90deg,#ffc861,#ff8f4d);transition:width .2s}
+#loadTxt{font-size:12px;color:#7d8896}
+#stats{display:flex;gap:10px;margin:4px 0 12px}
+.stat{background:#0f151d;border:1px solid #24303d;border-radius:13px;padding:9px 14px;min-width:82px}
+.stat b{display:block;font-size:21px;color:#ffc861}
+.stat span{font-size:10.5px;color:#7d8896}
+#credit{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 4px);left:0;right:0;text-align:center;
+  font-size:8.5px;color:#4d5763;z-index:41;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .18s}
+#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:25;
+  font-size:26px;font-weight:900;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;
+  text-shadow:0 4px 18px rgba(0,0,0,.7)}
+#howList{display:flex;flex-direction:column;gap:8px;margin:2px 0 16px;max-width:330px;width:100%}
+.howRow{display:flex;gap:9px;align-items:flex-start;background:#0f151d;border:1px solid #23303d;
+  border-radius:12px;padding:9px 11px;text-align:right}
+.howRow b{color:#ffc861;font-size:14px;min-width:16px}
+.howRow span{font-size:12.5px;color:#c6cfd9;line-height:1.55}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="grade"></div>
+
+  <div id="top">
+    <div class="pill"><small>شيفت</small><b id="shiftNum">1</b></div>
+    <div class="pill"><small>جنيه</small><b id="money">0</b></div>
+    <div class="pill" id="heartPill">❤️ <b id="hearts">3</b></div>
+    <div id="spacer"></div>
+    <div class="pill"><small>زوار</small><b id="left">0</b></div>
+  </div>
+
+  <div id="bubble">
+    <div class="who">الزائر بيقول</div>
+    <div class="name" id="bName">—</div>
+    <div class="claim" id="bClaim">—</div>
+    <div class="why" id="bWhy">زيارة</div>
+  </div>
+
+  <div id="patience"><div id="patienceFill"></div></div>
+  <div id="hint"></div>
+
+  <button id="btnSheet"><span class="dot"></span> ورقة السكان</button>
+
+  <div id="bar">
+    <button id="btnRefuse" disabled>ارفض</button>
+    <button id="btnOpen" disabled>افتح البوابة</button>
+  </div>
+
+  <div id="flash"></div>
+  <div id="toast"></div>
+
+  <div id="sheet">
+    <div id="sheetHead">
+      <h2>كشف سكان الكومباوند</h2>
+      <span class="sub">بوابة ٢ — وردية ليل</span>
+      <button id="btnSheetClose">رجوع</button>
+    </div>
+    <div id="paper">
+      <div class="ph"><b>كومباوند النخيل — بوابة ٢</b><span>كشف السكان المعتمد · وردية ٨م — ٦ص</span></div>
+      <table><thead><tr><th>شقة</th><th>اسم الساكن</th><th>مسموح</th></tr></thead><tbody id="sheetBody"></tbody></table>
+      <div class="foot">ممنوع دخول أي شخص مش على الكشف إلا بتصريح من الإدارة</div>
+    </div>
+  </div>
+
+  <div class="screen on" id="scrLoad">
+    <h1>حارس البوابة</h1>
+    <h2>بوابة كومباوند — ليل</h2>
+    <div id="loadBarWrap"><div id="loadBar"></div></div>
+    <div id="loadTxt">بيتحمّل…</div>
+  </div>
+
+  <div class="screen" id="scrStart">
+    <h1>حارس البوابة</h1>
+    <h2>الشيفت الليلي</h2>
+    <p>الزائر بيقول اسمه والشقة. بص في كشف السكان، وافتح البوابة للساكن الصح بس. الغلطة تخسرك قلب.</p>
+    <button class="btn" id="btnStart">ابدأ الشيفت</button>
+    <button class="btn ghost" id="btnHow">طريقة اللعب</button>
+  </div>
+
+  <div class="screen" id="scrHow">
+    <h1>طريقة اللعب</h1>
+    <div id="howList"></div>
+    <button class="btn" id="btnHowGo">فهمت، يلا</button>
+  </div>
+
+  <div class="screen" id="scrEnd">
+    <h1 id="endTitle">خلص الشيفت</h1>
+    <div id="stats">
+      <div class="stat"><b id="stOk">0</b><span>قرار صح</span></div>
+      <div class="stat"><b id="stBad">0</b><span>غلط</span></div>
+      <div class="stat"><b id="stMoney">0</b><span>جنيه</span></div>
+    </div>
+    <p id="endMsg">شغل نضيف. الشيفت اللي بعده أصعب شوية.</p>
+    <button class="btn" id="btnNext">الشيفت التالي</button>
+  </div>
+
+  <div id="credit">الناس ثلاثية الأبعاد: Grab3D (CC0) · بيئة وإضاءة: MAZZIX engine · أصول Poly Haven (CC0)</div>
+</div>
+
+<script src="three.js"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
