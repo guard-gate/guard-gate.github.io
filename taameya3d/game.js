@@ -412,15 +412,17 @@ TEX.shopSign = tex(512, 128, function (g, w, h) {
   g.fillText('فول وطعمية', w / 2, h - 30);
 }, 1, 1);
 
-TEX.menuBoard = tex(256, 192, function (g, w, h) {
+TEX.menuBoard = tex(512, 336, function (g, w, h) {
   g.fillStyle = '#15100a'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#c9a45c'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
-  g.fillStyle = '#f2d489'; g.textAlign = 'center'; g.font = 'bold 24px Tahoma,Arial';
-  g.fillText('الأسعار', w / 2, 44);
-  g.font = 'bold 17px Tahoma,Arial'; g.fillStyle = '#e8dcc0';
-  g.fillText('ساندوتش طعمية   ١٢', w / 2, 88);
-  g.fillText('ساندوتش بالجبن  ١٨', w / 2, 122);
-  g.fillText('طبق طعمية      ١٥', w / 2, 156);
+  g.strokeStyle = '#c9a45c'; g.lineWidth = 7; g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#f2d489'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 74px Tahoma,Arial';
+  g.fillText('الأسعار', w / 2, 76);
+  g.strokeStyle = '#8a6d34'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(60, 128); g.lineTo(w - 60, 128); g.stroke();
+  g.font = 'bold 54px Tahoma,Arial'; g.fillStyle = '#f0e4c8';
+  g.fillText('ساندوتش طعمية  ١٢', w / 2, 190);
+  g.fillText('طبق طعمية  ١٥', w / 2, 266);
 }, 1, 1);
 
 var SIGNG = null;
@@ -466,9 +468,9 @@ function buildShopTier(day) {
 
   if (tier >= 3) {
     /* لوحة أسعار على الحيطة اليمين */
-    var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.34),
-      new THREE.MeshStandardMaterial({ map: TEX.menuBoard, emissiveMap: TEX.menuBoard, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.85 }));
-    mb.position.set(-1.02, 2.06, 0.70); mb.rotation.y = Math.PI; g.add(mb);
+    var mb = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56),
+      new THREE.MeshStandardMaterial({ map: TEX.menuBoard, emissiveMap: TEX.menuBoard, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.85 }));
+    mb.position.set(-0.50, 2.03, 0.70); mb.rotation.y = Math.PI; g.add(mb);
     /* صف جرار تاني */
     [-0.2, 0.12].forEach(function (z) {
       g.add(cyl(0.06, 0.05, 0.15, 12, MAT.enamel, -1.12, 1.2, z));
@@ -952,7 +954,15 @@ canvas.addEventListener('pointerdown', function (e) {
   pointer.x = pointer.lastX = e.clientX; pointer.y = pointer.lastY = e.clientY;
   setRay(e.clientX, e.clientY);
 
-  if (G.held) return;
+  if (G.held) {
+    /* لمسة تانية وهي شايل حاجة: نزّلها في المكان اللي اتلمس */
+    if (G.cust && G.cust.root && pickItem() === G.cust.root) {
+      G.held.mesh.position.copy(G.cust.root.position); G.held.mesh.position.y = 1.0;
+      dropHeld(); return;
+    }
+    if (pickSta()) { dropHeld(); return; }
+    return;
+  }
 
   // trays get priority over the customer mesh, but never over a real item:
   // the pan sits a few pixels in front of the tahini tray
@@ -993,7 +1003,7 @@ canvas.addEventListener('pointerdown', function (e) {
   if (!it && nearPan >= 0 && G.pan[nearPan]) it = G.pan[nearPan].mesh;
   if (it) {
     if (it === G.boardItem) {
-      if (it.userData.state === 'ball') { G.shaping = true; G.shapeProg = 0; return; }
+      if (it.userData.state === 'ball') { G.shaping = true; G.shapeProg = it.userData.prog || 0; return; }
       G.boardItem = null;
       hold({ type: 'patty', mesh: it, cook: it.userData.cook || 0, burnt: it.userData.burnt });
       setHint('ودّي القرص الزيت');
@@ -1050,15 +1060,8 @@ canvas.addEventListener('pointermove', function (e) {
     G.shapeProg += (Math.abs(dx) + Math.abs(dy)) / 260;
     var sc = 1 + Math.sin(G.shapeProg * 6) * 0.05;
     G.boardItem.scale.set(1 + G.shapeProg * 0.6, 1 - G.shapeProg * 0.35, 1 + G.shapeProg * 0.6);
-    if (G.shapeProg >= 1) {
-      G.shaping = false;
-      var patty = makePatty('raw');
-      patty.userData.item = true; patty.userData.state = 'patty';
-      patty.position.copy(STA.board.pos); patty.position.y = 1.045;
-      ITEMS.add(patty); ITEMS.remove(G.boardItem);
-      G.boardItem = patty;
-      setHint('القرص اتفرد — انزله الزيت');
-    }
+    G.boardItem.userData.prog = G.shapeProg;
+    if (G.shapeProg >= 1) finishShape();
     return;
   }
   if (G.held) {
@@ -1070,10 +1073,30 @@ canvas.addEventListener('pointermove', function (e) {
   }
 });
 
+function finishShape() {
+  G.shaping = false;
+  var patty = makePatty('raw');
+  patty.userData.item = true; patty.userData.state = 'patty';
+  patty.position.copy(STA.board.pos); patty.position.y = 1.045;
+  ITEMS.add(patty); ITEMS.remove(G.boardItem);
+  G.boardItem = patty;
+  setHint('القرص اتفرد — دوس عليه تاني عشان تنزله الزيت');
+}
+
 function endPointer(e) {
   if (!pointer.down) return;
   pointer.down = false;
-  if (G.shaping) { G.shaping = false; return; }
+  if (G.shaping) {
+    /* باللمس من غير سحب: كل دوسة بتفرد شوية */
+    if (pointer.moved < 8 && G.boardItem) {
+      G.shapeProg = (G.boardItem.userData.prog || 0) + 0.36;
+      G.boardItem.userData.prog = G.shapeProg;
+      var sc = 1 + G.shapeProg * 0.6;
+      G.boardItem.scale.set(sc, 1 - G.shapeProg * 0.35, sc);
+      if (G.shapeProg >= 1) { finishShape(); return; }
+    }
+    G.shaping = false; return;
+  }
   if (G.held && pointer.moved > 4) dropHeld();
 }
 canvas.addEventListener('pointerup', endPointer);
