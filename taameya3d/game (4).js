@@ -11,7 +11,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.86;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -19,8 +19,8 @@ var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0f16);
 scene.fog = new THREE.Fog(0x0b1119, 9, 34);
 
-var camera = new THREE.PerspectiveCamera(70, 1, 0.04, 80);
-var CAM = { pos: new THREE.Vector3(0, 1.88, -2.02), look: new THREE.Vector3(0, 0.82, 0.4) };
+var camera = new THREE.PerspectiveCamera(78, 1, 0.04, 80);
+var CAM = { pos: new THREE.Vector3(0, 2.38, -1.95), look: new THREE.Vector3(0, 0.86, 0.5) };
 function applyCam() {
   camera.position.copy(CAM.pos);
   camera.lookAt(CAM.look);
@@ -106,8 +106,8 @@ TEX.oil = tex(128, 128, function (g, w, h) {
 
 var MAT = {};
 MAT.wall = new THREE.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.94, metalness: 0.02, color: 0xcfc7b8 });
-MAT.tile = new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.5, metalness: 0.04, color: 0xb9b2a4 });
-MAT.steel = new THREE.MeshStandardMaterial({ color: 0x8d959d, roughness: 0.42, metalness: 0.75 });
+MAT.tile = new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.55, metalness: 0.04, color: 0x8e887c });
+MAT.steel = new THREE.MeshStandardMaterial({ color: 0x707880, roughness: 0.55, metalness: 0.65 });
 MAT.steelDark = new THREE.MeshStandardMaterial({ color: 0x41474d, roughness: 0.5, metalness: 0.7 });
 MAT.wood = new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.78, metalness: 0.04 });
 MAT.dark = new THREE.MeshStandardMaterial({ color: 0x191d22, roughness: 0.7, metalness: 0.3 });
@@ -139,16 +139,17 @@ function cyl(rt, rb, h, seg, m, x, y, z) {
 }
 
 /* ---------- إضاءة ---------- */
-var hemi = new THREE.HemisphereLight(0x7f96b8, 0x241d16, 0.34); scene.add(hemi);
-var moon = new THREE.DirectionalLight(0x9db6e0, 0.35); moon.position.set(-6, 9, 7); scene.add(moon);
-var shopLight = new THREE.SpotLight(0xffc98a, 26, 11, 1.05, 0.75, 2);
+var hemi = new THREE.HemisphereLight(0x93a8c4, 0x241d15, 0.55); scene.add(hemi);
+var moon = new THREE.DirectionalLight(0x9db6e0, 0.5); moon.position.set(-6, 9, 7); scene.add(moon);
+var shopLight = new THREE.SpotLight(0xffe6cc, 34, 12, 1.1, 0.8, 2);
 shopLight.position.set(0, 2.3, 0.05); shopLight.target.position.set(0, 0.9, 0.25);
 shopLight.castShadow = true; shopLight.shadow.mapSize.set(1024, 1024);
 shopLight.shadow.camera.near = 0.4; shopLight.shadow.camera.far = 7; shopLight.shadow.bias = -0.0018;
 scene.add(shopLight); scene.add(shopLight.target);
-var warm1 = new THREE.PointLight(0xffb46a, 5.5, 4.2, 2); warm1.position.set(-0.9, 1.9, -1.1); scene.add(warm1);
-var warm2 = new THREE.PointLight(0xffd9a0, 3.2, 4, 2); warm2.position.set(1.1, 1.7, -0.9); scene.add(warm2);
-var streetLight = new THREE.PointLight(0xffcf9a, 9, 9, 2); streetLight.position.set(1.9, 3.5, 2.4); scene.add(streetLight);
+var warm1 = new THREE.PointLight(0xffc89a, 3.4, 4.2, 2); warm1.position.set(-0.9, 1.9, -1.1); scene.add(warm1);
+var warm2 = new THREE.PointLight(0xffdcb4, 2.2, 4, 2); warm2.position.set(1.1, 1.7, -0.9); scene.add(warm2);
+var streetLight = new THREE.PointLight(0xffd7ab, 14, 11, 2); streetLight.position.set(1.9, 3.5, 2.4); scene.add(streetLight);
+var skinFill = new THREE.PointLight(0xdfeaff, 5.5, 6, 2); skinFill.position.set(0.1, 1.85, 1.35); scene.add(skinFill);
 
 /* ---------- المشهد: مبني من ملف محرك MAZZIX ---------- */
 var world = new THREE.Group(); scene.add(world);
@@ -322,6 +323,29 @@ var BUILD = {
   }
 };
 
+TEX.shopSign = tex(512, 128, function (g, w, h) {
+  var gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#2a1a08'); gr.addColorStop(1, '#120c05');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#ffcf5a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = '#ffd766'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 62px Tahoma,Arial'; g.fillText('ملك الطعمية', w / 2, h / 2 + 2);
+  g.fillStyle = '#e8b64a'; g.font = 'bold 20px Tahoma,Arial';
+  g.fillText('فول وطعمية', w / 2, h - 22);
+}, 1, 1);
+
+function buildSignboard() {
+  var g = new THREE.Group();
+  var mat = new THREE.MeshStandardMaterial({ map: TEX.shopSign, emissiveMap: TEX.shopSign, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.6 });
+  var board = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.42, 0.06), mat);
+  g.add(board);
+  var frame = box(1.78, 0.06, 0.09, MAT.dark, 0, 0.24, 0); g.add(frame);
+  var frame2 = box(1.78, 0.06, 0.09, MAT.dark, 0, -0.24, 0); g.add(frame2);
+  g.position.set(0, 2.38, 0.74);
+  g.rotation.y = Math.PI;
+  return g;
+}
+
 function buildScene(def) {
   def.objects.forEach(function (d) {
     var b = BUILD[d.kind];
@@ -330,10 +354,11 @@ function buildScene(def) {
     if (d.name) o.name = d.name;
     world.add(o);
   });
+  world.add(buildSignboard());
 }
 
 /* ---------- الشخصيات ---------- */
-var CHAR_FILES = ['man.glb', 'man-tee.glb', 'woman.glb', 'woman-sweater.glb'];
+var CHAR_FILES = ['man2.glb', 'man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
 var CHAR_BUF = [];
 var gltfLoader = new THREE.GLTFLoader();
 
@@ -420,6 +445,7 @@ function addToppingBlob(sandwich, kind) {
 
 /* ---------- العميل ---------- */
 var CUST = { active: null, leaving: [] };
+var QUEUE = [];
 function Customer(spec) {
   this.root = new THREE.Group();
   this.model = spec.model;
@@ -550,6 +576,22 @@ function spawnCustomer() {
     G.step = 1;
     setHint('اسحب من طاسة الخلطة عشان تاخد كورة طعمية');
     hud();
+  });
+}
+
+function spawnQueue() {
+  QUEUE.forEach(function (q) { scene.remove(q.root); });
+  QUEUE = [];
+  var spots = [{ x: -0.62, z: 2.05, ry: Math.PI + 0.14 }, { x: 0.58, z: 2.8, ry: Math.PI - 0.16 }];
+  spots.forEach(function (sp) {
+    instantiate(Math.floor(Math.random() * CHAR_BUF.length), function (m) {
+      if (!m) return;
+      var root = new THREE.Group(); root.add(m.root); root.add(blobShadow(0.9));
+      root.position.set(sp.x, 0, sp.z); root.rotation.y = sp.ry;
+      scene.add(root);
+      if (m.walk) m.walk.timeScale = 0.05;
+      QUEUE.push({ root: root, mixer: m.mixer });
+    });
   });
 }
 
@@ -884,6 +926,7 @@ function startDay() {
   G.pan.forEach(function (p) { ITEMS.remove(p.mesh); }); G.pan = [];
   $('#scrStart').classList.remove('on'); $('#scrDay').classList.remove('on');
   hud(); audioInit();
+  spawnQueue();
   spawnCustomer();
 }
 function endDay(failed) {
@@ -914,6 +957,7 @@ window.addEventListener('resize', resize);
 function loop() {
   requestAnimationFrame(loop);
   var dt = Math.min(clock.getDelta(), 0.05);
+  QUEUE.forEach(function (q) { q.mixer.update(dt); });
   if (G.cust) {
     G.cust.update(dt);
     if (G.cust.state === 'gone') { scene.remove(G.cust.root); G.cust = null; }
@@ -942,7 +986,7 @@ function setLoad(p, t) { loadBar.style.width = (p * 100) + '%'; if (t) loadTxt.t
 function boot() {
   resize();
   setLoad(0.06, 'بنجهز المحل…');
-  fetch('scene.json').then(function (r) { return r.json(); }).then(function (def) {
+  fetch('scene.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (def) {
     buildScene(def);
     setLoad(0.3, 'بنحمّل الناس…');
     return loadCharacters(function (p) { setLoad(0.3 + p * 0.65, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); });
