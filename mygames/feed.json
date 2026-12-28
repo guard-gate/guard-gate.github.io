@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-28T07:10:51+02:00",
+ "updated_at": "2026-12-28T08:11:53+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -231,7 +231,7 @@
    "color": "#B91C1C",
    "views": null,
    "plays": null,
-   "downloads": 29,
+   "downloads": 30,
    "rating": null,
    "rating_count": 0,
    "referrers": null,
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-28T07:10:51+02:00",
+  "updated_at": "2026-12-28T08:11:53+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
