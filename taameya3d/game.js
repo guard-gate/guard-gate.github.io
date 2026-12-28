@@ -1287,8 +1287,8 @@ function buildHome() {
 
   var h = new THREE.HemisphereLight(0xffe3b8, 0x3a2f22, 1.6);
   homeScene.add(h);
-  homeLamp = new THREE.PointLight(0xffc98a, 14, 9, 2);
-  homeLamp.position.set(0.1, 2.35, 0.4);
+  homeLamp = new THREE.PointLight(0xffc98a, 6, 9, 2);
+  homeLamp.position.set(0.1, 2.2, 0.55);
   homeScene.add(homeLamp);
 
   var room = new THREE.Group(); homeScene.add(room);
@@ -1315,16 +1315,17 @@ function buildHome() {
   bed.add(box(0.55, 0.12, 0.32, MAT.sheet, 0, 0.54, -0.72));
   bed.add(box(0.9, 0.1, 1.2, MAT.blanket, 0, 0.52, 0.34));
   bed.add(box(0.95, 0.5, 0.08, MAT.wood, 0, 0.6, -0.98));
-  /* دولاب */
-  room.add(box(0.9, 1.95, 0.5, MAT.wood, 0.9, 0.98, -1.35));
-  room.add(box(0.03, 1.85, 0.02, MAT.dark, 0.9, 0.98, -1.08));
-  room.add(cyl(0.02, 0.02, 0.12, 8, MAT.steel, 0.94, 0.98, -1.06));
+  /* دولاب على الحيطة اليمين */
+  room.add(box(0.5, 1.95, 0.9, MAT.wood, 1.2, 0.98, -0.75));
+  room.add(box(0.02, 1.85, 0.03, MAT.dark, 0.94, 0.98, -0.75));
+  room.add(cyl(0.02, 0.02, 0.12, 8, MAT.steel, 0.92, 0.98, -0.62));
   /* كومودينو ولمبة */
   room.add(box(0.45, 0.5, 0.4, MAT.wood, 0.95, 0.25, 0.5));
   room.add(cyl(0.09, 0.12, 0.16, 10, MAT.enamel, 0.95, 0.58, 0.5));
-  /* الباب */
-  room.add(box(0.85, 2.0, 0.07, MAT.dark, 1.4, 1.0, 0.55));
-  room.add(cyl(0.03, 0.03, 0.08, 8, MAT.steel, 1.15, 1.0, 0.52));
+  /* الباب على الحيطة الورا — اللي بينزل منه */
+  room.add(box(0.85, 2.0, 0.08, MAT.wood, 0.9, 1.0, -1.64));
+  room.add(box(0.72, 1.86, 0.03, MAT.dark, 0.9, 1.0, -1.6));
+  room.add(cyl(0.03, 0.03, 0.09, 8, MAT.steel, 0.62, 1.0, -1.55));
   /* سجادة */
   room.add(box(1.4, 0.015, 0.9, new THREE.MeshStandardMaterial({ color: 0x6b3f2a, roughness: 1 }), 0.1, 0.01, 1.1));
   /* مروحة */
@@ -1335,7 +1336,7 @@ function buildHome() {
 function setHomeMood(morning) {
   if (!homeGlow) return;
   homeGlow.material.color.set(morning ? 0xa9cdea : 0x2b3a52);
-  if (homeLamp) homeLamp.intensity = morning ? 7 : 16;
+  if (homeLamp) homeLamp.intensity = morning ? 3.2 : 7.5;
 }
 
 var homePanel = null;
@@ -1370,6 +1371,7 @@ function showHome(morning) {
     var e = document.getElementById(id); if (e) e.style.display = 'none';
   });
   homePanel.style.display = 'flex';
+  hideTrayLabels();
   document.getElementById('homeLine').textContent = morning
     ? ('اليوم ' + G.day + ' — طاقتك ' + Math.round(G.energy) + '%')
     : ('قفلت المحل. النهاردة كسبت ' + G.dayMoney + ' جنيه و' + G.dayTips + ' بقشيش — طاقتك ' + Math.round(G.energy) + '%');
@@ -1421,8 +1423,13 @@ function buildTrayLabels() {
     TRAY_LABELS[k] = d;
   });
 }
+function hideTrayLabels() {
+  if (!TRAY_LABELS) return;
+  for (var k in TRAY_LABELS) TRAY_LABELS[k].style.display = 'none';
+}
 function updateTrayLabels() {
   if (!TRAY_LABELS) return;
+  if (G.phase !== 'shop' || !G.running) { hideTrayLabels(); return; }
   for (var k in TRAY_LABELS) {
     var el = TRAY_LABELS[k], st = STA['tray-' + k];
     if (!st) { el.style.display = 'none'; continue; }
@@ -1590,6 +1597,7 @@ function startDay() {
 }
 function endDay(failed, why) {
   G.running = false;
+  hideTrayLabels();
   sizzle(false);
   hideOrder();
   $('#dayTitle').textContent = failed ? 'خلصت القلوب' : 'خلص اليوم';
