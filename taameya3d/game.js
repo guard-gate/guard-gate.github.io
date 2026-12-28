@@ -1766,8 +1766,9 @@ function boot() {
     }
     setLoad(1, 'جاهز');
     $('#scrLoad').classList.remove('on');
-    $('#scrStart').classList.add('on');
     buildTrayLabels();
+    if (sv && !sv.inDay && sv.phase === 'home_night') { showHome(false); return; }
+    $('#scrStart').classList.add('on');
     setTimeout(function () { loadCharacters(CHAR_REST, null); }, 1200);
     addHowButton();
     var seen = false;
