@@ -287,6 +287,8 @@ var shopLight = new THREE.PointLight(0xffd08a, 12, 14, 2);
 shopLight.position.set(-3.2, 2.4, 12.6); scene.add(shopLight);
 
 var world = new THREE.Group(); scene.add(world);
+var PALMS = [];
+var BG = { car: null, carX: 0, carDir: 1, nextCar: 3.5, peds: [], pedUsed: [], t: 0 };
 
 /* ---------- بناء المشهد: شارع مصري قدام بوابة كومباوند بالليل ---------- */
 /* المحور: الكاميرا عند z=0 بتبص ناحية +z. البوابة عند z=3.1 والشارع بعده. */
@@ -457,6 +459,7 @@ function buildPalm(x, z) {
   }
   g.position.set(x, 0, z);
   world.add(g);
+  PALMS.push(g);
 }
 
 /* عربية راكنة قصاد البوابة */
@@ -506,6 +509,80 @@ function buildStreetSide() {
   w1.position.set(-5, 4.6, -2.98); world.add(w1);
 }
 
+/* حياة في الشارع: عربية بتعدي + ناس ماشية على الرصيف البعيد + نخيل بيهز */
+function buildStreetLife() {
+  var car = new THREE.Group();
+  car.add(box(1.74, 0.5, 3.8, MAT.carBody, 0, 0.6, 0));
+  car.add(box(1.56, 0.46, 1.9, MAT.carBody, 0, 1.02, -0.1));
+  car.add(box(1.46, 0.32, 0.05, MAT.glass, 0, 1.06, 0.86));
+  car.add(box(1.46, 0.32, 0.05, MAT.glass, 0, 1.06, -1.06));
+  [[-0.86, 1.3], [0.86, 1.3], [-0.86, -1.3], [0.86, -1.3]].forEach(function (pp) {
+    var t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12), MAT.tire);
+    t.rotation.z = Math.PI / 2; t.position.set(pp[0], 0.3, pp[1]); car.add(t);
+  });
+  var hl = new THREE.MeshStandardMaterial({ color: 0xfff6df, emissive: 0xffeec2, emissiveIntensity: 2.6, roughness: 0.4 });
+  var tl = new THREE.MeshStandardMaterial({ color: 0xff6a55, emissive: 0xff3b25, emissiveIntensity: 1.8, roughness: 0.5 });
+  car.add(box(0.34, 0.11, 0.05, hl, -0.56, 0.62, 1.92));
+  car.add(box(0.34, 0.11, 0.05, hl, 0.56, 0.62, 1.92));
+  car.add(box(0.3, 0.1, 0.05, tl, -0.56, 0.62, -1.9));
+  car.add(box(0.3, 0.1, 0.05, tl, 0.56, 0.62, -1.9));
+  car.visible = false;
+  world.add(car);
+  BG.car = car;
+}
+function updateStreet(dt) {
+  BG.t += dt;
+  /* عربية بتعدي */
+  if (BG.car) {
+    if (!BG.car.visible && BG.t > BG.nextCar) {
+      BG.car.visible = true;
+      BG.carX = BG.carDir > 0 ? -24 : 24;
+      BG.nextCar = BG.t + rnd(16, 30);
+    }
+    if (BG.car.visible) {
+      BG.carX += BG.carDir * dt * 7.2;
+      BG.car.position.set(BG.carX, 0, 13.2);
+      BG.car.rotation.y = BG.carDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      if ((BG.carDir > 0 && BG.carX > 24) || (BG.carDir < 0 && BG.carX < -24)) {
+        BG.car.visible = false; BG.carDir *= -1;
+      }
+    }
+  }
+  /* ناس ماشية بعيد على الرصيف */
+  if (BG.peds.length < 2) {
+    for (var i = 0; i < CHAR_BUF.length && BG.peds.length < 2; i++) {
+      if (!CHAR_BUF[i]) continue;
+      if (BG.pedUsed.indexOf(i) >= 0) continue;
+      (function (idx) {
+        BG.pedUsed.push(idx);
+        instantiate(idx, function (m) {
+          if (!m) return;
+          var dir = BG.peds.length % 2 === 0 ? 1 : -1;
+          var z = dir > 0 ? 12.1 : 14.2;
+          m.root.position.set(rnd(-5.5, 5.5), 0, z);
+          m.root.rotation.y = (dir > 0 ? Math.PI / 2 : -Math.PI / 2) + MODEL_YAW;
+          world.add(m.root);
+          if (m.walk) m.walk.timeScale = 0.9;
+          BG.peds.push({ m: m, dir: dir, z: z, sp: rnd(0.85, 1.25) });
+        });
+      })(i);
+    }
+  }
+  BG.peds.forEach(function (pp) {
+    var r = pp.m.root;
+    r.position.x += pp.dir * pp.sp * dt;
+    pp.m.mixer.update(dt);
+    if ((pp.dir > 0 && r.position.x > 13) || (pp.dir < 0 && r.position.x < -13)) {
+      r.position.x = pp.dir > 0 ? -13 : 13;
+    }
+  });
+  /* هزة النخل */
+  for (var k = 0; k < PALMS.length; k++) {
+    PALMS[k].rotation.z = Math.sin(BG.t * 0.55 + k * 1.7) * 0.012;
+    PALMS[k].rotation.x = Math.sin(BG.t * 0.41 + k * 0.9) * 0.009;
+  }
+}
+
 /* سماية فيها نجوم خفيفة */
 function buildSky() {
   var g = new THREE.SphereGeometry(70, 24, 16);
@@ -533,6 +610,7 @@ buildPalm(6.9, 8.6);
 buildCar(3.4, 10.4, 0.05);
 buildCar(-6.4, 9.7, Math.PI - 0.05);
 buildStreetSide();
+buildStreetLife();
 buildSky();
 
 /* ---------- كشف السكان ---------- */
@@ -631,13 +709,19 @@ function instantiate(i, cb) {
         if (child) arms.push({ bone: o, child: child, side: o.name === 'LeftArm' ? 1 : -1 });
       }
     });
+    var bones = {};
+    root.traverse(function (o) {
+      if (o.isBone) { if (o.name === 'Head') bones.head = o; else if (o.name === 'Spine') bones.spine = o; }
+    });
+    if (bones.head) bones.head.__b = bones.head.quaternion.clone();
+    if (bones.spine) bones.spine.__b = bones.spine.quaternion.clone();
     var mixer = new THREE.AnimationMixer(root);
     var clips = {};
     (gltf.animations || []).forEach(function (c) { clips[c.name] = c; });
     var walkClip = clips.walk || clips.run || (gltf.animations || [])[0];
     var walkAct = walkClip ? mixer.clipAction(walkClip) : null;
     if (walkAct) { walkAct.play(); walkAct.time = Math.random(); }
-    cb({ root: root, mixer: mixer, walk: walkAct, arms: arms });
+    cb({ root: root, mixer: mixer, walk: walkAct, arms: arms, bones: bones });
   }, function () { cb(null); });
 }
 var FORCE_MODEL = -1;
@@ -684,12 +768,24 @@ function Visitor(spec) {
   this.maxPatience = spec.patience;
   this.state = 'in';
   this.t = Math.random() * 3;
-  this.root.position.set(SPAWN_POS.x + rnd(-0.5, 0.5), 0, SPAWN_POS.z + rnd(-0.6, 0.9));
-  this.root.rotation.y = MODEL_YAW + Math.PI;
-  this.target = new THREE.Vector3(WAIT_POS.x, 0, WAIT_POS.z);
+  this.phase = Math.random() * 6.283;
+  this.waitX = WAIT_POS.x + rnd(-0.55, 0.55);
+  this.waitZ = WAIT_POS.z + rnd(-0.15, 0.5);
+  var sx = SPAWN_POS.x + rnd(-1.9, 0.9), sz = SPAWN_POS.z + rnd(-0.6, 1.1);
+  this.root.position.set(sx, 0, sz);
+  this.yaw = MODEL_YAW + Math.PI;
+  this.yawTarget = this.yaw;
+  this.root.rotation.y = this.yaw;
+  /* مسار مش خط مستقيم: نقطة وسطى على جنب وبعدين وقفة مش ثابتة */
+  this.path = [
+    new THREE.Vector3(lerp(sx, this.waitX, 0.42) + rnd(-1.1, 1.1), 0, lerp(sz, this.waitZ, 0.55)),
+    new THREE.Vector3(lerp(sx, this.waitX, 0.82) + rnd(-0.45, 0.45), 0, lerp(sz, this.waitZ, 0.86)),
+    new THREE.Vector3(this.waitX, 0, this.waitZ)
+  ];
+  this.target = this.path.shift();
   scene.add(this.root);
 }
-Visitor.prototype.goTo = function (x, z) { this.target.set(x, 0, z); };
+Visitor.prototype.goTo = function (x, z) { this.path.length = 0; this.target.set(x, 0, z); };
 Visitor.prototype.update = function (dt) {
   this.t += dt;
   this.mixer.update(dt);
@@ -701,22 +797,37 @@ Visitor.prototype.update = function (dt) {
   if (this.state === 'in' || this.state === 'out' || this.state === 'entered') {
     var d = this.target.clone().sub(p); d.y = 0;
     var dist = d.length();
-    if (dist < 0.06) {
+    if (dist < 0.07) {
       p.copy(this.target);
-      if (this.state === 'in') { this.state = 'wait'; this.root.rotation.y = MODEL_YAW; if (walk) { walk.timeScale = 0; walk.time = 0.3; } }
-      else { this.state = 'gone'; }
+      if (this.state === 'in' && this.path.length) {
+        this.target = this.path.shift();
+      } else if (this.state === 'in') {
+        this.state = 'wait'; this.yawTarget = MODEL_YAW; if (walk) { walk.timeScale = 0; walk.time = 0.3; }
+      } else { this.state = 'gone'; }
     } else {
       d.normalize();
-      var sp = this.state === 'in' ? 1.15 : (this.state === 'entered' ? 1.2 : 1.35);
+      var sp = this.state === 'in' ? rnd(0.0, 0.0) + 1.12 : (this.state === 'entered' ? 1.2 : 1.35);
       p.addScaledVector(d, Math.min(sp * dt, dist));
-      this.root.rotation.y = Math.atan2(d.x, d.z) + MODEL_YAW;
+      this.yawTarget = Math.atan2(d.x, d.z) + MODEL_YAW;
       if (walk) walk.timeScale = 1.0;
     }
   } else if (this.state === 'wait') {
     this.patience -= dt;
-    p.y = Math.sin(this.t * 1.5) * 0.005;
-    this.root.rotation.y = MODEL_YAW + Math.sin(this.t * 0.7) * 0.05;
+    var t = this.t, ph = this.phase;
+    var sw = Math.sin(t * 0.8 + ph);
+    p.x = this.waitX + sw * 0.035;
+    p.z = this.waitZ + Math.sin(t * 0.5 + ph) * 0.018;
+    p.y = Math.sin(t * 1.35 + ph) * 0.006;
+    this.yawTarget = MODEL_YAW + Math.sin(t * 0.32 + ph) * 0.06;
+    this.yaw += (this.yawTarget - this.yaw) * Math.min(1, dt * 4.5);
+    this.root.rotation.y = this.yaw;
+    this.root.rotation.z = sw * 0.018;
+    idleHead(this.model.bones, t, ph);
     if (this.patience <= 0) this.timeout();
+  }
+  if (this.state !== 'wait' && this.state !== 'gone') {
+    this.yaw += (this.yawTarget - this.yaw) * Math.min(1, dt * 7);
+    this.root.rotation.y = this.yaw;
   }
 };
 Visitor.prototype.leave = function (inside) {
@@ -753,6 +864,20 @@ function aimArmsDown(arms) {
     var pqInv = _pq.clone().invert();
     b.quaternion.premultiply(pqInv.multiply(_q).multiply(_pq));
     b.updateWorldMatrix(false, true);
+  }
+}
+
+var _e1 = new THREE.Euler(), _qh = new THREE.Quaternion();
+/* حركة راس وضهر بسيطة عشان الزائر ميبقاش تمثال */
+function idleHead(bones, t, ph) {
+  if (!bones || !bones.head || !bones.head.__b) return;
+  var yaw = Math.sin(t * 0.37 + ph) * 0.28 + Math.sin(t * 0.11 + ph * 2) * 0.15;
+  var pitch = Math.sin(t * 0.29 + ph * 1.7) * 0.08;
+  var g = ((t * 0.15 + ph) % 1 + 1) % 1;
+  if (g > 0.55 && g < 0.78) { var k = Math.sin((g - 0.55) / 0.23 * Math.PI); yaw += k * 0.42; pitch += k * 0.09; }
+  bones.head.quaternion.copy(bones.head.__b).multiply(_qh.setFromEuler(_e1.set(pitch, yaw, 0)));
+  if (bones.spine && bones.spine.__b) {
+    bones.spine.quaternion.copy(bones.spine.__b).multiply(_qh.setFromEuler(_e1.set(Math.sin(t * 0.7 + ph) * 0.02, Math.sin(t * 0.5 + ph) * 0.03, 0)));
   }
 }
 
@@ -1049,6 +1174,7 @@ function step(dt) {
   /* لمبة خفيفة بتترعش زي الصوديوم */
   gateLamp.intensity = 26 + Math.sin(performance.now() / 480) * 1.4;
 
+  updateStreet(dt);
   VISITORS.forEach(function (v) { v.update(dt); });
   for (var i = VISITORS.length - 1; i >= 0; i--) {
     if (VISITORS[i].state === 'gone') { scene.remove(VISITORS[i].root); VISITORS.splice(i, 1); }
