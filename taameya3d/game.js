@@ -1821,6 +1821,7 @@ function buildStreet() {
     for (var pi = 0; pi < 2; pi++) {
       var px = (pi === 0 ? -1 : 1) * 5.6;
       var pzz = pz + (pi === 0 ? 0 : -6.5);
+      if (pi === 1 && pzz < -14 && pzz > -27) continue;
       var trunk = cyl(0.16, 0.26, 5.4, 9, new THREE.MeshStandardMaterial({ map: TEXS.plasterS, color: 0x8a7350, roughness: 0.95 }), px, 2.7, pzz);
       trunk.rotation.z = (pi === 0 ? 0.03 : -0.03);
       streetScene.add(trunk);
@@ -1901,7 +1902,7 @@ function buildShopFront() {
   var g = new THREE.Group();
   var front = new THREE.MeshStandardMaterial({ map: facadeTex(1), roughness: 0.9 });
   var bodyM = new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.92 });
-  var b = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 11), [bodyM, bodyM, bodyM, bodyM, front, bodyM]);
+  var b = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 11), [bodyM, front, bodyM, bodyM, front, bodyM]);
   b.position.set(11, 6, -20.6); g.add(b);
 
   var signTex = tex(512, 160, function (gg, w, h) {
@@ -1932,7 +1933,9 @@ function buildShopFront() {
   awn.rotation.z = 0.18; g.add(awn);
 
   /* فتحة المحل بنور دافي */
-  var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), new THREE.MeshBasicMaterial({ color: 0xffcf87 }));
+  var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.3), new THREE.MeshBasicMaterial({ color: 0xffb14e }));
+  var doorFrame = box(0.14, 2.5, 2.9, new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.7 }), 6.98, 1.3, -20.6);
+  g.add(doorFrame);
   doorGlow.position.set(6.94, 1.35, -20.6); doorGlow.rotation.y = -Math.PI / 2; g.add(doorGlow);
   var doorLight = new THREE.PointLight(0xffc07a, 14, 12, 2);
   doorLight.position.set(5.2, 1.6, -20.6); g.add(doorLight);
@@ -2011,7 +2014,7 @@ function updateDrive(dt) {
       G.energy = Math.max(0, G.energy - 3);
       energyUI();
       ST.camFrom = { p: streetCam.position.clone(), l: new THREE.Vector3(0, 1.05, driveZ - 7) };
-      ST.camTo = { p: new THREE.Vector3(2.5, 2.35, -13.2), l: new THREE.Vector3(6.6, 2.2, -20.6) };
+      ST.camTo = { p: new THREE.Vector3(0.4, 2.75, -9.0), l: new THREE.Vector3(6.5, 2.45, -20.4) };
     }
   } else if (G.phase === 'parked') {
     ST.parkedT += dt;
