@@ -1892,9 +1892,12 @@ function buildStreet() {
   buildShopFront();
 
   /* العربية بتاعة اللاعب */
-  carGroup = buildCar(0x16374d);
+  carGroup = new THREE.Group();
   carGroup.rotation.y = 0;
   streetScene.add(carGroup);
+  var fallback = buildCar(0x16374d);
+  carGroup.add(fallback);
+  tryCarModel(fallback);
   ST.ready = true;
 }
 
@@ -1934,8 +1937,10 @@ function buildShopFront() {
 
   /* فتحة المحل بنور دافي */
   var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.3), new THREE.MeshBasicMaterial({ color: 0xffb14e }));
-  var doorFrame = box(0.14, 2.5, 2.9, new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.7 }), 6.98, 1.3, -20.6);
-  g.add(doorFrame);
+  var frameM = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.7 });
+  g.add(box(0.12, 2.6, 0.16, frameM, 6.96, 1.3, -21.9));
+  g.add(box(0.12, 2.6, 0.16, frameM, 6.96, 1.3, -19.3));
+  g.add(box(0.12, 0.16, 2.8, frameM, 6.96, 2.6, -20.6));
   doorGlow.position.set(6.94, 1.35, -20.6); doorGlow.rotation.y = -Math.PI / 2; g.add(doorGlow);
   var doorLight = new THREE.PointLight(0xffc07a, 14, 12, 2);
   doorLight.position.set(5.2, 1.6, -20.6); g.add(doorLight);
@@ -1952,6 +1957,42 @@ function buildShopFront() {
   });
   streetScene.add(g);
   ST.shopGlow = doorLight;
+}
+
+/* ---------- عربية GLB: Car Concept (CC-BY 4.0) ---------- */
+var CAR_GLB = null, CAR_WANTED = false;
+function preloadCar() {
+  if (CAR_GLB || CAR_WANTED) return;
+  CAR_WANTED = true;
+  fetch('car.glb').then(function (r) { return r.arrayBuffer(); }).then(function (b) { CAR_GLB = b; }).catch(function () {});
+}
+function tryCarModel(fallback) {
+  if (!CAR_GLB) {
+    preloadCar();
+    setTimeout(function () { if (CAR_GLB && carGroup) tryCarModel(fallback); }, 1200);
+    return;
+  }
+  gltfLoader.parse(CAR_GLB, '', function (gltf) {
+    var root = gltf.scene;
+    root.traverse(function (o) {
+      if (!o.isMesh) return;
+      o.castShadow = false; o.receiveShadow = false;
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (var i = 0; i < mats.length; i++) {
+        var m = mats[i]; if (!m) continue;
+        if ('transmission' in m) m.transmission = 0;
+        if ('iridescence' in m) m.iridescence = 0;
+        m.envMap = streetEnv(); m.envMapIntensity = 0.8;
+        m.needsUpdate = true;
+      }
+    });
+    root.rotation.y = Math.PI;
+    var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.2), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.55, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh);
+    if (fallback && fallback.parent) fallback.parent.remove(fallback);
+    carGroup.add(root);
+    carGroup.userData.model = root;
+  }, function () {});
 }
 
 function startDrive() {
@@ -2422,6 +2463,10 @@ $('#btnNext').addEventListener('click', function () {
     closeShop();
   }
 });
+
+preloadCar();
+var crEl = document.getElementById('credit');
+if (crEl && crEl.textContent.indexOf('Car Concept') < 0) crEl.textContent += ' \u00b7 \u0639\u0631\u0628\u064a\u0629: Car Concept (CC-BY 4.0)';
 
 window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, car: function () { return carGroup; }, street: function () { return { sc: streetScene, cam: streetCam }; }, endDay: endDay, startDay: startDay,
   home: function () { return { scene: homeScene, cam: homeCam, lamp: homeLamp, glow: homeGlow }; } };
