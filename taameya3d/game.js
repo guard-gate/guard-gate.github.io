@@ -2321,6 +2321,7 @@ var _frameN = 0;
 renderer.shadowMap.autoUpdate = false;
 function loop() {
   requestAnimationFrame(loop);
+  updateHud2();
   var dt = Math.min(clock.getDelta(), 0.05);
   /* الظل بيتحدث كل تالت فريم بدل كل فريم — أخف بكتير على الموبايل */
   if ((_frameN++ % 3) === 0) renderer.shadowMap.needsUpdate = true;
@@ -2485,8 +2486,87 @@ preloadCar();
 var crEl = document.getElementById('credit');
 if (crEl && crEl.textContent.indexOf('Quaternius') < 0) crEl.textContent += ' \u00b7 \u0639\u0631\u0628\u064a\u0629: Quaternius (CC0)';
 
+
+/* ---------- الهيد-أب: ساعة بتتحرك وخريطة صغيرة ---------- */
+var HUD2 = { clockEl: null, box: null, ctx: null, last: 0, lastPhase: '' };
+function buildHud2() {
+  var top = document.getElementById('top');
+  if (top && !document.getElementById('hudClock')) {
+    var c = document.createElement('div');
+    c.className = 'pill'; c.id = 'hudClock';
+    c.innerHTML = '<b id="hudClockT">7:00 ص</b>';
+    var sp = document.getElementById('spacer');
+    if (sp) top.insertBefore(c, sp); else top.appendChild(c);
+  }
+  if (document.getElementById('hudMap')) return;
+  var box = document.createElement('div');
+  box.id = 'hudMap';
+  box.style.cssText = 'position:fixed;right:8px;top:46px;width:58px;height:58px;border-radius:13px;overflow:hidden;' +
+    'border:1px solid rgba(255,207,90,.42);background:rgba(10,14,18,.74);box-shadow:0 4px 14px rgba(0,0,0,.45);display:none;z-index:25';
+  var cv = document.createElement('canvas');
+  cv.width = 116; cv.height = 116;
+  cv.style.cssText = 'width:58px;height:58px;display:block';
+  box.appendChild(cv);
+  document.body.appendChild(box);
+  HUD2.clockEl = document.getElementById('hudClockT');
+  HUD2.box = box;
+  HUD2.ctx = cv.getContext('2d');
+}
+function shiftMinutes() {
+  var total = dayConfig(G.day).customers;
+  var done = Math.max(0, total - G.leftInDay);
+  var p = total ? Math.min(1, done / total) : 0;
+  return 7 * 60 + p * 9 * 60;
+}
+function clockText(mins) {
+  var h = Math.floor(mins / 60), mi = Math.floor(mins % 60);
+  var ap = h < 12 ? 'ص' : 'م';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + (mi < 10 ? '0' + mi : mi) + ' ' + ap;
+}
+function drawMap(phase) {
+  var g = HUD2.ctx, W = 116, i, y;
+  g.clearRect(0, 0, W, W);
+  g.fillStyle = '#12181e'; g.fillRect(0, 0, W, W);
+  g.fillStyle = '#343a41'; g.fillRect(46, 0, 24, W);
+  g.strokeStyle = 'rgba(232,226,204,.55)'; g.lineWidth = 2;
+  g.setLineDash([7, 7]); g.beginPath(); g.moveTo(58, 0); g.lineTo(58, W); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#20262d';
+  for (y = 3; y < W; y += 27) { g.fillRect(5, y, 34, 21); g.fillRect(77, y, 34, 21); }
+  /* المحل */
+  g.fillStyle = '#ffd23f';
+  g.beginPath(); g.arc(70, 97, 5.5, 0, 6.3); g.fill();
+  g.strokeStyle = 'rgba(255,210,63,.35)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(70, 97, 10, 0, 6.3); g.stroke();
+  /* العربية */
+  if (phase === 'drive' || phase === 'parked') {
+    var p = clamp((34 - (carGroup ? carGroup.position.z : 34)) / 48, 0, 1);
+    var cy = 106 - p * 84;
+    g.fillStyle = '#7fd0ff';
+    g.beginPath(); g.arc(58, cy, 4.5, 0, 6.3); g.fill();
+    g.strokeStyle = 'rgba(127,208,255,.4)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(58, cy, 8.5, 0, 6.3); g.stroke();
+  } else {
+    g.fillStyle = '#eae4d2';
+    g.beginPath(); g.arc(58, 97, 4, 0, 6.3); g.fill();
+  }
+}
+function updateHud2() {
+  if (!HUD2.clockEl) return;
+  var now = performance.now();
+  if (now - HUD2.last < 180) return;
+  HUD2.last = now;
+  var show = (G.phase === 'shop' || G.phase === 'drive' || G.phase === 'parked');
+  HUD2.box.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  var mins = (G.phase === 'shop') ? shiftMinutes() : 6 * 60 + 50;
+  HUD2.clockEl.textContent = clockText(mins);
+  drawMap(G.phase);
+}
+
 window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, car: function () { return carGroup; }, street: function () { return { sc: streetScene, cam: streetCam }; }, endDay: endDay, startDay: startDay,
   home: function () { return { scene: homeScene, cam: homeCam, lamp: homeLamp, glow: homeGlow }; } };
 boot();
+buildHud2();
 loop();
 })();
