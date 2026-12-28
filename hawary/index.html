@@ -49,16 +49,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e13;color:#f2ede2;
 /* ---------- أدوات القيادة ---------- */
 #controls{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(env(safe-area-inset-bottom) + 14px);
   display:flex;align-items:flex-end;justify-content:space-between;z-index:8;pointer-events:none}
-#steerPad{pointer-events:auto;touch-action:none;width:138px;height:106px;border-radius:26px;position:relative;
-  background:radial-gradient(circle at 50% 45%,rgba(22,28,37,.86),rgba(10,14,19,.72));
-  border:1px solid #2c3340;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#steerTrack{position:absolute;left:14px;right:14px;top:50%;height:4px;transform:translateY(-50%);
-  border-radius:3px;background:linear-gradient(90deg,#3a4250,#5a6472,#3a4250)}
-#steerKnob{position:absolute;width:52px;height:52px;border-radius:50%;left:50%;top:50%;
-  transform:translate(-50%,-50%);background:linear-gradient(180deg,#2f3743,#1b222c);border:2px solid #59626f;
-  box-shadow:0 4px 12px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;
-  color:#ffd23f;font-size:20px;font-weight:900}
-#steerPad .lbl{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:9px;color:#7d8794}
+#steerPad{pointer-events:auto;touch-action:none;width:162px;height:162px;border-radius:50%;position:relative;
+  display:flex;align-items:center;justify-content:center;background:transparent;border:none}
+#wheelWrap{width:158px;height:158px;transform:rotate(0deg);will-change:transform;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.55))}
+#wheelWrap.ret{transition:transform .26s cubic-bezier(.22,.9,.3,1)}
+#wheelCv{width:158px;height:158px;display:block}
+#steerPad .lbl{position:absolute;bottom:-12px;left:0;right:0;text-align:center;font-size:9px;color:#8b95a2}
 #pedals{pointer-events:auto;display:flex;align-items:flex-end;gap:10px}
 .pedal{touch-action:none;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;
   font-weight:900;font-family:inherit;border:2px solid;box-shadow:0 6px 16px rgba(0,0,0,.45)}
@@ -168,9 +165,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0e13;color:#f2ede2;
 
   <div id="controls">
     <div id="steerPad">
-      <div id="steerTrack"></div>
-      <div id="steerKnob">‹ ›</div>
-      <div class="lbl">الدركسيون</div>
+      <div id="wheelWrap"><canvas id="wheelCv" width="440" height="440"></canvas></div>
+      
     </div>
     <div id="pedals">
       <button class="pedal" id="brake">فرامل</button>
@@ -11465,29 +11461,127 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
   }
 
   /* ---------- الإدخال ---------- */
-  var steerEl = $('steerPad'), knob = $('steerKnob');
-  var steerPointer = null, steerStartX = 0;
+  var steerEl = $('steerPad'), wheelWrap = $('wheelWrap'), wheelCv = $('wheelCv');
+  var steerPointer = null, wheelAngle = 0, wheelBase = 0, wheelPrev = 0, wheelActive = false;
   var gasDown = false, brakeDown = false;
 
+  /* ---------- رسم الدركسيون الدائري ---------- */
+  (function drawWheel() {
+    var W = 440, c = wheelCv, g = c.getContext('2d');
+    var R = W * 0.44, cx = W / 2, cy = W / 2;
+    g.clearRect(0, 0, W, W);
+
+    /* الجنط */
+    var rim = g.createRadialGradient(cx, cy - R * 0.4, R * 0.55, cx, cy, R);
+    rim.addColorStop(0, '#3a4149');
+    rim.addColorStop(0.55, '#23282e');
+    rim.addColorStop(1, '#0e1114');
+    g.lineWidth = W * 0.105;
+    g.strokeStyle = rim;
+    g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.stroke();
+
+    /* لمعة على الجنط */
+    g.lineWidth = W * 0.016;
+    g.strokeStyle = 'rgba(210,222,235,.30)';
+    g.beginPath(); g.arc(cx, cy, R + W * 0.042, Math.PI * 1.08, Math.PI * 1.62); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.45)';
+    g.beginPath(); g.arc(cx, cy, R - W * 0.042, Math.PI * 0.10, Math.PI * 0.62); g.stroke();
+
+    /* خياشيم المسكة */
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = W * 0.008;
+    for (var a = 0; a < 360; a += 9) {
+      var ra = a * Math.PI / 180;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(ra) * (R - W * 0.05), cy + Math.sin(ra) * (R - W * 0.05));
+      g.lineTo(cx + Math.cos(ra) * (R + W * 0.05), cy + Math.sin(ra) * (R + W * 0.05));
+      g.stroke();
+    }
+
+    /* علامة فوق عشان يبان اللف */
+    g.save();
+    g.translate(cx, cy - R);
+    g.fillStyle = '#e8e2d4';
+    g.fillRect(-W * 0.028, -W * 0.055, W * 0.056, W * 0.11);
+    g.fillStyle = '#c0392b';
+    g.fillRect(-W * 0.028, -W * 0.055, W * 0.056, W * 0.038);
+    g.restore();
+
+    /* الأذرع */
+    g.fillStyle = '#20252b';
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
+    [0, 120, 240].forEach(function (deg) {
+      g.save();
+      g.translate(cx, cy); g.rotate(deg * Math.PI / 180);
+      var w = W * 0.115, h = R * 0.94;
+      g.beginPath();
+      if (g.roundRect) { g.roundRect(-w / 2, -h, w, h, w * 0.35); }
+      else { g.rect(-w / 2, -h, w, h); }
+      g.fill(); g.stroke();
+      g.restore();
+    });
+
+    /* الهب */
+    var hub = g.createRadialGradient(cx - W * 0.02, cy - W * 0.02, W * 0.01, cx, cy, W * 0.16);
+    hub.addColorStop(0, '#5b636d');
+    hub.addColorStop(0.6, '#2b3138');
+    hub.addColorStop(1, '#15191d');
+    g.fillStyle = hub;
+    g.beginPath(); g.arc(cx, cy, W * 0.155, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, W * 0.155, 0, 6.2832); g.stroke();
+    /* بوق صغير في النص */
+    g.fillStyle = '#ffd23f';
+    g.beginPath();
+    g.moveTo(cx - W * 0.05, cy - W * 0.012);
+    g.lineTo(cx + W * 0.005, cy - W * 0.048);
+    g.lineTo(cx + W * 0.005, cy + W * 0.048);
+    g.lineTo(cx - W * 0.05, cy + W * 0.012);
+    g.closePath(); g.fill();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx + W * 0.02, cy, W * 0.055, -0.7, 0.7); g.stroke();
+  })();
+
+  function applyWheel() {
+    wheelWrap.style.transform = 'rotate(' + (wheelAngle * 180 / Math.PI) + 'deg)';
+  }
+
   function bindControls() {
+    var MAXW = 2.05;   /* أقصى لف للدركسيون بالراديان */
+    function angOf(e) {
+      var r = steerEl.getBoundingClientRect();
+      return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+    }
     steerEl.addEventListener('pointerdown', function (e) {
       steerPointer = e.pointerId;
-      steerStartX = e.clientX;
-      steerEl.setPointerCapture(e.pointerId);
+      wheelActive = true;
+      wheelBase = wheelAngle;
+      wheelPrev = angOf(e);
+      wheelWrap.classList.remove('ret');
+      try { steerEl.setPointerCapture(e.pointerId); } catch (err) { }
       e.preventDefault();
     });
     steerEl.addEventListener('pointermove', function (e) {
       if (steerPointer !== e.pointerId) return;
-      var dx = e.clientX - steerStartX;
-      drive.steerInput = clamp(dx / 44, -1, 1);
-      knob.style.transform = 'translate(calc(-50% + ' + (dx * 0.6) + 'px),-50%)';
+      var a = angOf(e);
+      var d = a - wheelPrev;
+      if (d > Math.PI) d -= 6.2832;
+      if (d < -Math.PI) d += 6.2832;
+      wheelPrev = a;
+      wheelAngle += d;
+      if (wheelAngle > MAXW) wheelAngle = MAXW;
+      if (wheelAngle < -MAXW) wheelAngle = -MAXW;
+      applyWheel();
+      drive.steerInput = Math.max(-1, Math.min(1, wheelAngle / MAXW * 1.05));
       e.preventDefault();
     });
     function steerEnd(e) {
       if (steerPointer !== e.pointerId) return;
       steerPointer = null;
+      wheelActive = false;
       drive.steerInput = 0;
-      knob.style.transform = 'translate(-50%,-50%)';
+      wheelAngle = 0;
+      wheelWrap.classList.add('ret');
+      applyWheel();
     }
     steerEl.addEventListener('pointerup', steerEnd);
     steerEl.addEventListener('pointercancel', steerEnd);
