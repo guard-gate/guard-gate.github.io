@@ -23,10 +23,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
     linear-gradient(180deg,rgba(4,8,14,.55) 0%,rgba(4,8,14,0) 26%,rgba(2,4,8,.42) 100%)}
 
 /* ---------- شريط علوي ---------- */
-#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;
-  display:flex;align-items:center;gap:7px;z-index:6;pointer-events:none}
-.pill{background:rgba(9,13,19,.82);border:1px solid #263040;border-radius:13px;padding:5px 9px;
-  font-size:13px;font-weight:800;color:#ffc861;display:flex;align-items:center;gap:5px;line-height:1.1;
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;
+  display:flex;align-items:center;gap:5px;z-index:6;pointer-events:none}
+.pill{background:rgba(9,13,19,.82);border:1px solid #263040;border-radius:12px;padding:4px 7px;
+  font-size:12px;font-weight:800;color:#ffc861;display:flex;align-items:center;gap:5px;line-height:1.1;
   backdrop-filter:blur(6px)}
 .pill small{color:#8892a0;font-weight:600;font-size:10px}
 .pill b{color:#fff}
@@ -95,8 +95,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
   border-bottom:1px solid #cfc4aa}
 #paper td{font-size:13px;padding:6px 2px;border-bottom:1px solid #e3dac6;color:#221f19}
 #paper td.fl{width:44px;font-weight:800;color:#7a4a12}
-#paper td.tm{width:64px;font-size:11px;color:#6b6455;direction:ltr;text-align:left}
+#paper td.tm{width:72px;font-size:10px;color:#6b6455;direction:ltr;text-align:left;white-space:nowrap}
 #paper tr.me td{background:#fff3d4}
+#paper .banned{margin-top:9px;border:1.5px solid #b3413a;border-radius:9px;padding:7px 8px;background:#fbeee8}
+#paper .banned b{display:block;font-size:11px;color:#8d251d;margin-bottom:4px}
+#paper .banned div{font-size:12.5px;color:#3a1f1a;line-height:1.7}
+#paper .banned span{display:inline-block;background:#f3d9d2;border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0}
 #paper .foot{margin-top:8px;font-size:9.5px;color:#7a7365;text-align:center}
 
 /* ---------- شاشات ---------- */
@@ -142,6 +146,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
     <div class="pill"><small>شيفت</small><b id="shiftNum">1</b></div>
     <div class="pill"><small>جنيه</small><b id="money">0</b></div>
     <div class="pill" id="heartPill">❤️ <b id="hearts">3</b></div>
+    <div class="pill"><b id="clock">8:00</b><small id="ampm">م</small></div>
     <div id="spacer"></div>
     <div class="pill"><small>زوار</small><b id="left">0</b></div>
   </div>
@@ -175,6 +180,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
     <div id="paper">
       <div class="ph"><b>كومباوند النخيل — بوابة ٢</b><span>كشف السكان المعتمد · وردية ٨م — ٦ص</span></div>
       <table><thead><tr><th>شقة</th><th>اسم الساكن</th><th>مسموح</th></tr></thead><tbody id="sheetBody"></tbody></table>
+      <div class="banned" id="bannedBox">
+        <b>⛔ قائمة ممنوعين — متدخلهمش أبدًا</b>
+        <div id="bannedNames"></div>
+      </div>
       <div class="foot">ممنوع دخول أي شخص مش على الكشف إلا بتصريح من الإدارة</div>
     </div>
   </div>

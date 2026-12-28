@@ -168,6 +168,87 @@ MAT.wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.75 });
 MAT.paper = new THREE.MeshStandardMaterial({ color: 0xf0e9d8, roughness: 0.95 });
 MAT.windows = new THREE.MeshStandardMaterial({ map: TEX.windows, emissive: 0xffffff, emissiveMap: TEX.windows, emissiveIntensity: 0.38, roughness: 0.9 });
 
+/* ---------- أصول حقيقية من محرك MAZZIX: خرائط PBR وبيئة ---------- */
+var ASSET_TEX = {};
+function loadAssets(progress) {
+  var jobs = [];
+  function tx(url, srgb, key) {
+    return new Promise(function (res) {
+      new THREE.TextureLoader().load(url, function (t) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+        if (srgb) t.encoding = THREE.sRGBEncoding;
+        ASSET_TEX[key] = t; res();
+      }, undefined, function () { res(); });
+    });
+  }
+  jobs.push(tx('assets/asp_d.jpg', true, 'aspD'));
+  jobs.push(tx('assets/asp_n.jpg', false, 'aspN'));
+  jobs.push(tx('assets/asp_r_s.jpg', false, 'aspR'));
+  jobs.push(tx('assets/con_d_s.jpg', true, 'conD'));
+  jobs.push(tx('assets/con_r_s.jpg', false, 'conR'));
+  jobs.push(tx('assets/met_d_s.jpg', true, 'metD'));
+  jobs.push(tx('assets/met_n_s.jpg', false, 'metN'));
+  jobs.push(tx('assets/met_r_s.jpg', false, 'metR'));
+  jobs.push(new Promise(function (res) {
+    new THREE.RGBELoader().load('assets/env_small.hdr', function (hdr) {
+      try {
+        hdr.mapping = THREE.EquirectangularReflectionMapping;
+        var pm = new THREE.PMREMGenerator(renderer);
+        pm.compileEquirectangularShader();
+        scene.environment = pm.fromEquirectangular(hdr).texture;
+        pm.dispose();
+      } catch (e) {}
+      hdr.dispose();
+      res();
+    }, undefined, function () { res(); });
+  }));
+  var done = 0;
+  return Promise.all(jobs.map(function (j) {
+    return j.then(function () { done++; if (progress) progress(done / jobs.length); });
+  }));
+}
+function rep(t, x, y) {
+  if (!t) return null;
+  var c = t.clone(); c.needsUpdate = true;
+  c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(x, y);
+  return c;
+}
+function applyRealMaterials() {
+  var T = ASSET_TEX;
+  if (T.aspD) {
+    MAT.asphalt.map = rep(T.aspD, 9, 5);
+    MAT.asphalt.normalMap = rep(T.aspN, 9, 5);
+    MAT.asphalt.roughnessMap = rep(T.aspR, 9, 5);
+    MAT.asphalt.color.setHex(0xffffff);
+    MAT.asphalt.roughness = 1.0; MAT.asphalt.metalness = 0.06;
+    MAT.asphalt.normalScale = new THREE.Vector2(0.7, 0.7);
+    MAT.asphalt.needsUpdate = true;
+  }
+  if (T.conD) {
+    MAT.concrete.map = rep(T.conD, 3, 1.4);
+    MAT.concrete.roughnessMap = rep(T.conR, 3, 1.4);
+    MAT.concrete.color.setHex(0x8f867a);
+    MAT.concrete.roughness = 1.0;
+    MAT.concrete.needsUpdate = true;
+    MAT.stone.map = rep(T.conD, 1, 2);
+    MAT.stone.roughnessMap = rep(T.conR, 1, 2);
+    MAT.stone.color.setHex(0x7d7468);
+    MAT.stone.needsUpdate = true;
+  }
+  if (T.metD) {
+    MAT.metal.map = rep(T.metD, 3, 3);
+    MAT.metal.normalMap = rep(T.metN, 3, 3);
+    MAT.metal.roughnessMap = rep(T.metR, 3, 3);
+    MAT.metal.color.setHex(0x9aa3ab);
+    MAT.metal.metalness = 0.85; MAT.metal.roughness = 1.0;
+    MAT.metal.needsUpdate = true;
+  }
+  [MAT.asphalt, MAT.concrete, MAT.stone, MAT.metal, MAT.carBody, MAT.gateGreen, MAT.darkMetal].forEach(function (m) {
+    if (m) m.envMapIntensity = 0.55;
+  });
+}
+
 function box(w, h, d, m, x, y, z) {
   var o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   o.position.set(x || 0, y || 0, z || 0);
@@ -184,16 +265,16 @@ var hemi = new THREE.HemisphereLight(0x7d97ba, 0x0c1014, 0.09); scene.add(hemi);
 var moon = new THREE.DirectionalLight(0x9fb4d8, 0.07); moon.position.set(-6, 12, -4); scene.add(moon);
 
 /* لمبة الصوديوم فوق البوابة — المصدر الأساسي */
-var gateLamp = new THREE.PointLight(0xffb862, 22, 18, 2);
+var gateLamp = new THREE.PointLight(0xffc078, 18, 18, 2);
 gateLamp.position.set(0.95, 4.3, 4.7); scene.add(gateLamp);
-var gateSpot = new THREE.SpotLight(0xffbe76, 88, 18, 0.52, 0.62, 1.4);
+var gateSpot = new THREE.SpotLight(0xffcf9a, 62, 18, 0.54, 0.62, 1.4);
 gateSpot.position.set(0.95, 4.25, 4.65);
 gateSpot.target.position.set(0.05, 1.0, 3.2);
 scene.add(gateSpot); scene.add(gateSpot.target);
-var spill = new THREE.PointLight(0xffb070, 12, 9, 2);
+var spill = new THREE.PointLight(0xffc08a, 7, 9, 2);
 spill.position.set(0.4, 0.35, 3.6); scene.add(spill);
 /* ملء خفيف على وش الزائر عشان تقرا وشه */
-var faceFill = new THREE.PointLight(0xffd9b0, 4.2, 6.5, 2);
+var faceFill = new THREE.PointLight(0xffe3c4, 3.4, 6.5, 2);
 faceFill.position.set(0.6, 2.15, 4.2); scene.add(faceFill);
 /* نور بارد من الشارع ورا الزائر بيفصله عن الخلفية */
 var rimLight = new THREE.PointLight(0x7fa6d8, 7, 13, 2);
@@ -473,6 +554,7 @@ var STRANGERS = ['وليد النجار', 'شعبان مرزوق', 'عاطف ا�
   'هشام لطفي', 'سامح رمضان', 'أيمن غانم', 'مروان عادل', 'إسلام فتحي', 'أشرف نبيل', 'باسم حمدي',
   'تامر سليمان', 'حسن الديب', 'خميس عبده', 'رامي زهران', 'زياد منصور', 'سيف العشري', 'عماد رشاد'];
 var PURPOSES = ['زيارة', 'توصيل', 'صيانة', 'أهل', 'بريد', 'ضيف بموعد'];
+var BANNED = ['عصام الشامي', 'بلال عبد الغني', 'سيد القط'];
 
 var G = {
   shift: 1, money: 0, hearts: 3, running: false, waiting: null, leaving: [],
@@ -490,6 +572,13 @@ function buildSheet() {
   });
   body.innerHTML = html;
 }
+function renderBanned() {
+  var box = document.getElementById('bannedBox');
+  if (!box) return;
+  if (G.shift < 2) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  document.getElementById('bannedNames').innerHTML = BANNED.map(function (n) { return '<span>' + n + '</span>'; }).join('');
+}
 function markSheet(flat) {
   var rows = document.querySelectorAll('#paper tr');
   for (var i = 0; i < rows.length; i++) rows[i].classList.remove('me');
@@ -500,13 +589,14 @@ function markSheet(flat) {
 }
 function openSheet() {
   G.sheetOpen = true;
+  renderBanned();
   $('#sheet').classList.add('on');
   if (G.waiting) markSheet(G.waiting.claimFlat);
 }
 function closeSheet() { G.sheetOpen = false; $('#sheet').classList.remove('on'); }
 
 /* ---------- الشخصيات ---------- */
-var CHAR_FILES = ['man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
+var CHAR_FILES = ['assets/ped1.glb', 'assets/ped2.glb', 'assets/ped3.glb', 'man2tee.glb', 'woman2.glb', 'woman2sweat.glb'];
 var CHAR_BUF = [], USED = [];
 var gltfLoader = new THREE.GLTFLoader();
 
@@ -669,22 +759,34 @@ function aimArmsDown(arms) {
 /* ---------- توليد الزوار ---------- */
 function shiftConfig(n) {
   return {
-    visitors: 3 + Math.min(7, n),
+    visitors: 3 + Math.min(9, n),
     flats: Math.min(RESIDENTS.length, 5 + n),
-    patience: Math.max(22, 44 - (n - 1) * 2.6),
-    pStranger: n <= 1 ? 0.22 : 0.3,
-    pMismatch: n >= 2 ? 0.3 : 0
+    patience: Math.max(19, 42 - (n - 1) * 2.4),
+    gap: Math.max(0.8, 1.5 - (n - 1) * 0.09),
+    pStranger: n <= 1 ? 0.22 : 0.26,
+    pMismatch: n >= 2 ? 0.28 : 0,
+    pBanned: n >= 2 ? 0.2 : 0
   };
 }
+var FORCE_KIND = null;
 function makeVisitorData(cfg) {
   var pool = RESIDENTS.slice(0, cfg.flats);
   var r = pick(pool);
-  var roll = Math.random();
   var purpose = pick(PURPOSES);
-  if (roll < cfg.pStranger) {
+  var roll = Math.random();
+  if (FORCE_KIND) {
+    if (FORCE_KIND === 'banned') return { name: pick(BANNED), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'banned', purpose: purpose };
+    if (FORCE_KIND === 'stranger') return { name: pick(STRANGERS), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'stranger', purpose: purpose };
+    if (FORCE_KIND === 'mismatch') { var o2 = pick(pool.filter(function (x) { return x.f !== r.f; })); return { name: o2.name, claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'mismatch', purpose: purpose }; }
+  }
+  /* ممنوع من الدخول: اسمه في القائمة السودا ومش هيتأكد على الكشف */
+  if (roll < cfg.pBanned) {
+    return { name: pick(BANNED), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'banned', purpose: purpose };
+  }
+  if (roll < cfg.pBanned + cfg.pStranger) {
     return { name: pick(STRANGERS), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'stranger', purpose: purpose };
   }
-  if (roll < cfg.pStranger + cfg.pMismatch) {
+  if (roll < cfg.pBanned + cfg.pStranger + cfg.pMismatch) {
     var others = pool.filter(function (x) { return x.f !== r.f; });
     var other = pick(others);
     return { name: other.name, claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'mismatch', purpose: purpose };
@@ -711,6 +813,13 @@ function writeSave() {
 
 function hud() {
   $('#shiftNum').textContent = G.shift;
+  var total = Math.max(1, G.shiftTotal || 1);
+  var done = (G.shiftTotal || 1) - G.leftInShift;
+  var mins = 20 * 60 + Math.round((done / total) * 600);
+  var hh = Math.floor(mins / 60) % 24, mm = mins % 60;
+  var h12 = hh % 12; if (h12 === 0) h12 = 12;
+  var cel = $('#clock'); if (cel) cel.textContent = h12 + ':' + (mm < 10 ? '0' : '') + mm;
+  var ap = $('#ampm'); if (ap) ap.textContent = hh >= 12 ? 'م' : 'ص';
   $('#money').textContent = G.money;
   $('#hearts').textContent = G.hearts;
   $('#left').textContent = G.leftInShift;
@@ -821,6 +930,7 @@ function onDecision(choice, why) {
   nextVisitorSoon(1.4);
 }
 function reasonText(d, choice) {
+  if (d.kind === 'banned') return 'الاسم ده في قائمة الممنوعين';
   if (d.kind === 'stranger') return 'الاسم ده مش في الكشف خالص';
   if (d.kind === 'mismatch') return 'شقة ' + d.claimFlat + ' باسم ' + d.flatResident.name;
   return 'ده ساكن فعلاً في شقة ' + d.claimFlat;
@@ -892,7 +1002,7 @@ function gateSound() {
 function startShift() {
   var cfg = shiftConfig(G.shift);
   G.running = true; G.hearts = 3; G.ok = G.ok || 0; G.dayOk = 0; G.dayBad = 0; G.dayMoney = 0;
-  G.leftInShift = cfg.visitors;
+  G.leftInShift = cfg.visitors; G.shiftTotal = cfg.visitors;
   G.waiting = null; G.busy = false; STREAK = 0;
   VISITORS.forEach(function (v) { scene.remove(v.root); });
   VISITORS = [];
@@ -1027,8 +1137,12 @@ function boot() {
   resize();
   buildSheet();
   setLoad(0.08, 'بنجهز البوابة…');
-  loadCharacters(function (p) { setLoad(0.1 + p * 0.85, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); })
+  Promise.all([
+    loadAssets(function (p) { setLoad(0.06 + p * 0.3, 'بنحمّل الشارع… ' + Math.round(p * 100) + '%'); }),
+    loadCharacters(function (p) { setLoad(0.36 + p * 0.58, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); })
+  ])
     .then(function () {
+      applyRealMaterials();
       var sv = loadSave();
       if (sv) {
         G.shift = sv.shift || 1; G.money = sv.money || 0; G.ok = sv.total || 0;
@@ -1087,6 +1201,8 @@ if (QS.get('demo') === '1') {
   var wait = setInterval(function () {
     if (!$('#scrLoad').classList.contains('on')) {
       clearInterval(wait);
+      if (QS.get('shift')) G.shift = parseInt(QS.get('shift'), 10) || 1;
+      if (QS.get('force')) FORCE_KIND = QS.get('force');
       startShift();
       if (QS.get('mdl') !== null && QS.get('mdl') !== undefined) FORCE_MODEL = parseInt(QS.get('mdl'), 10);
       var ffs = parseFloat(QS.get('ff') || '0');
@@ -1111,6 +1227,8 @@ if (QS.get('demo') === '1') {
 if (QS.get('auto') === '1') {
   setTimeout(function () {
     var out = [];
+    if (QS.get('shift')) G.shift = parseInt(QS.get('shift'), 10) || 1;
+    if (QS.get('force')) FORCE_KIND = QS.get('force');
     startShift();
     for (var i = 0; i < 40; i++) {
       if ($('#scrEnd').classList.contains('on')) break;
