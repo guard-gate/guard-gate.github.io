@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T00:12:11+02:00",
+ "updated_at": "2026-12-29T00:13:57+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -255,29 +255,13 @@
    "launches": 26,
    "launches_key": "taameya3d",
    "in_channel": true
-  },
-  {
-   "slug": "hawary",
-   "name": "حواري",
-   "url": "https://guard-gate.github.io/hawary/",
-   "color": "#DB2777",
-   "views": null,
-   "plays": null,
-   "downloads": null,
-   "rating": null,
-   "rating_count": 0,
-   "referrers": null,
-   "comments": [],
-   "launches": null,
-   "launches_key": "hawary",
-   "in_channel": false
   }
  ],
  "ads": {
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-29T00:12:11+02:00",
+  "updated_at": "2026-12-29T00:13:57+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
