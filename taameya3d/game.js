@@ -1366,7 +1366,9 @@ function showHome(morning) {
   G.phase = morning ? 'home_morning' : 'home_night';
   G.running = false;
   setHomeMood(morning);
-  document.getElementById('app').style.display = 'none';
+  ['top', 'order', 'patience', 'hint'].forEach(function (id) {
+    var e = document.getElementById(id); if (e) e.style.display = 'none';
+  });
   homePanel.style.display = 'flex';
   document.getElementById('homeLine').textContent = morning
     ? ('اليوم ' + G.day + ' — طاقتك ' + Math.round(G.energy) + '%')
@@ -1384,7 +1386,7 @@ function fadeTo(fn) {
 function openShop() {
   fadeTo(function () {
     homePanel.style.display = 'none';
-    document.getElementById('app').style.display = '';
+    var tp = document.getElementById('top'); if (tp) tp.style.display = '';
     G.phase = 'shop';
     startDay();
   });
