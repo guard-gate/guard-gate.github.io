@@ -147,6 +147,10 @@ MAT.tahini = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.55 }
 MAT.tomato = new THREE.MeshStandardMaterial({ color: 0xc2331f, roughness: 0.5 });
 MAT.pickle = new THREE.MeshStandardMaterial({ color: 0x6f8f2a, roughness: 0.6 });
 MAT.cheese = new THREE.MeshStandardMaterial({ color: 0xf3e3a4, roughness: 0.45 });
+MAT.sheet = new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: 0.85 });
+MAT.blanket = new THREE.MeshStandardMaterial({ color: 0x7d2b24, roughness: 0.9 });
+MAT.curtain = new THREE.MeshStandardMaterial({ color: 0xc9b48c, roughness: 0.95 });
+MAT.paint = new THREE.MeshStandardMaterial({ color: 0x8c7f6b, roughness: 0.95 });
 MAT.raw = new THREE.MeshStandardMaterial({ map: TEX.mix, color: 0xd8e6b0, roughness: 0.9 });
 MAT.burnt = new THREE.MeshStandardMaterial({ color: 0x3a2410, roughness: 0.9 });
 
@@ -700,7 +704,7 @@ Customer.prototype.update = function (dt) {
       if (this.walk) this.walk.timeScale = 1.15;
     }
   } else if (this.state === 'wait') {
-    if (this.isFront) this.patience -= dt;
+    if (this.isFront) this.patience -= dt * (G.energy < ENERGY.tired ? 1.35 : 1);
     this.root.position.y = Math.sin(this.t * 1.6) * 0.006;
     this.root.rotation.y = Math.PI + Math.sin(this.t * 0.85) * 0.075;
     if (this.patience <= 0) { this.state = 'timedout'; }
@@ -726,6 +730,7 @@ Customer.prototype.leave = function (angry) {
 var G = {
   day: 1, money: 0, hearts: 3, served: 0, tips: 0, dayServed: 0, dayMoney: 0, dayTips: 0,
   running: false, cust: null, line: [], leaving: [], held: null, boardItem: null, pan: [], plate: null,
+  energy: 100, phase: 'home',
   spawnTimer: 0, leftInDay: 0, step: 0, shapeProg: 0, shaping: false, hintTimer: 0
 };
 var COOK_TIME = 8.0;
@@ -870,6 +875,7 @@ function evaluate(sandwich) {
       G.dayServed++;
     }
     G.money += moneyp + tipp; G.dayMoney += moneyp; G.tips += tipp; G.dayTips += tipp;
+    spendEnergy(ENERGY.perOrder + (okp ? 0 : ENERGY.perMistake));
     G.leftInDay--; writeSave(true);
     if (G.plate) { ITEMS.remove(G.plate); G.plate = null; }
     c.leave(!okp); G.line = G.line.filter(function (x) { return x !== c; }); G.leaving.push(c);
@@ -895,6 +901,7 @@ function evaluate(sandwich) {
     G.dayServed++;
   }
   G.money += money + tip; G.dayMoney += money; G.tips += tip; G.dayTips += tip;
+  spendEnergy(ENERGY.perOrder + (perfect ? 0 : ENERGY.perMistake));
   G.leftInDay--;
   writeSave(true);
   if (G.plate) { ITEMS.remove(G.plate); G.plate = null; }
@@ -1223,7 +1230,7 @@ function endPointer(e) {
   if (G.shaping) {
     /* باللمس من غير سحب: كل دوسة بتفرد شوية */
     if (pointer.moved < 8 && G.boardItem) {
-      G.shapeProg = (G.boardItem.userData.prog || 0) + 0.36;
+      G.shapeProg = (G.boardItem.userData.prog || 0) + (G.energy < ENERGY.tired ? 0.26 : 0.36);
       G.boardItem.userData.prog = G.shapeProg;
       var sc = 1 + G.shapeProg * 1.1;
       G.boardItem.scale.set(sc, 1 - G.shapeProg * 0.6, sc);
@@ -1266,6 +1273,135 @@ function beep(freq, dur, vol) {
   o.connect(g); g.connect(AC.destination);
   o.start(); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (dur || 0.18));
   o.stop(AC.currentTime + (dur || 0.2));
+}
+
+/* ---------- البيت ---------- */
+var homeScene = null, homeCam = null, homeWindow = null, homeLamp = null, homeGlow = null;
+function buildHome() {
+  if (homeScene) return;
+  homeScene = new THREE.Scene();
+  homeScene.background = new THREE.Color(0x0b0906);
+  homeCam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 40);
+  homeCam.position.set(0, 1.42, 3.05);
+  homeCam.lookAt(0, 1.18, -0.7);
+
+  var h = new THREE.HemisphereLight(0xffe3b8, 0x2a2118, 0.55);
+  homeScene.add(h);
+  homeLamp = new THREE.PointLight(0xffc98a, 0.9, 6, 2);
+  homeLamp.position.set(0.1, 2.35, 0.4);
+  homeScene.add(homeLamp);
+
+  var room = new THREE.Group(); homeScene.add(room);
+  /* أرضية وحيطان */
+  room.add(box(2.9, 0.06, 3.4, MAT.tile, 0, -0.03, 0));
+  room.add(box(2.9, 2.6, 0.08, MAT.paint, 0, 1.3, -1.7));
+  room.add(box(0.08, 2.6, 3.4, MAT.paint, -1.45, 1.3, 0));
+  room.add(box(0.08, 2.6, 3.4, MAT.paint, 1.45, 1.3, 0));
+  room.add(box(2.9, 0.06, 3.4, MAT.wall, 0, 2.62, 0));
+  /* شباك على الحيطة الورا */
+  room.add(box(0.9, 0.95, 0.06, MAT.dark, -0.55, 1.62, -1.66));
+  homeGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.82),
+    new THREE.MeshBasicMaterial({ color: 0x9fc6e8 }));
+  homeGlow.position.set(-0.55, 1.62, -1.62);
+  room.add(homeGlow);
+  room.add(box(0.12, 1.05, 0.04, MAT.dark, -0.55, 1.62, -1.6));
+  room.add(box(0.92, 0.05, 0.14, MAT.wood, -0.55, 1.1, -1.6));
+  room.add(box(0.5, 0.9, 0.03, MAT.curtain, -1.05, 1.6, -1.58));
+  room.add(box(0.5, 0.9, 0.03, MAT.curtain, -0.05, 1.6, -1.58));
+  /* السرير */
+  var bed = new THREE.Group(); bed.position.set(-0.72, 0, 0.35); room.add(bed);
+  bed.add(box(0.95, 0.32, 1.95, MAT.wood, 0, 0.16, 0));
+  bed.add(box(0.92, 0.16, 1.9, MAT.sheet, 0, 0.4, 0));
+  bed.add(box(0.55, 0.12, 0.32, MAT.sheet, 0, 0.54, -0.72));
+  bed.add(box(0.9, 0.1, 1.2, MAT.blanket, 0, 0.52, 0.34));
+  bed.add(box(0.95, 0.5, 0.08, MAT.wood, 0, 0.6, -0.98));
+  /* دولاب */
+  room.add(box(0.9, 1.95, 0.5, MAT.wood, 0.9, 0.98, -1.35));
+  room.add(box(0.03, 1.85, 0.02, MAT.dark, 0.9, 0.98, -1.08));
+  room.add(cyl(0.02, 0.02, 0.12, 8, MAT.steel, 0.94, 0.98, -1.06));
+  /* كومودينو ولمبة */
+  room.add(box(0.45, 0.5, 0.4, MAT.wood, 0.95, 0.25, 0.5));
+  room.add(cyl(0.09, 0.12, 0.16, 10, MAT.enamel, 0.95, 0.58, 0.5));
+  /* الباب */
+  room.add(box(0.85, 2.0, 0.07, MAT.dark, 1.4, 1.0, 0.55));
+  room.add(cyl(0.03, 0.03, 0.08, 8, MAT.steel, 1.15, 1.0, 0.52));
+  /* سجادة */
+  room.add(box(1.4, 0.015, 0.9, new THREE.MeshStandardMaterial({ color: 0x6b3f2a, roughness: 1 }), 0.1, 0.01, 1.1));
+  /* مروحة */
+  room.add(cyl(0.02, 0.02, 0.9, 8, MAT.steel, 0.95, 1.65, 0.5));
+  room.add(cyl(0.22, 0.22, 0.03, 14, MAT.steelDark, 0.95, 2.1, 0.5));
+}
+
+function setHomeMood(morning) {
+  if (!homeGlow) return;
+  homeGlow.material.color.set(morning ? 0xa9cdea : 0x2b3a52);
+  if (homeLamp) homeLamp.intensity = morning ? 0.55 : 1.15;
+}
+
+var homePanel = null;
+function buildHomePanel() {
+  if (homePanel) return;
+  var d = document.createElement('div');
+  d.id = 'homePanel';
+  d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:18px 18px 26px;z-index:40;' +
+    'display:none;flex-direction:column;align-items:center;gap:10px;' +
+    'background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.75) 45%)';
+  d.innerHTML = '<div id="homeLine" style="font:700 15px system-ui,Tahoma;color:#e9dcc0;text-align:center"></div>' +
+    '<button id="homeBtn" style="min-width:250px;padding:15px 22px;border:0;border-radius:16px;' +
+    'font:800 18px system-ui,Tahoma;background:linear-gradient(180deg,#ffd94f,#e9a414);color:#241a06;' +
+    'box-shadow:0 10px 24px rgba(0,0,0,.5)">انزل افتح المحل</button>';
+  document.body.appendChild(d);
+  homePanel = d;
+  var f = document.createElement('div');
+  f.id = 'fade';
+  f.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .4s;pointer-events:none;z-index:60';
+  document.body.appendChild(f);
+  document.getElementById('homeBtn').addEventListener('click', function () {
+    if (G.phase === 'home_morning') openShop();
+    else if (G.phase === 'home_night') sleepNight();
+  });
+}
+function showHome(morning) {
+  buildHome(); buildHomePanel();
+  G.phase = morning ? 'home_morning' : 'home_night';
+  G.running = false;
+  setHomeMood(morning);
+  document.getElementById('app').style.display = 'none';
+  homePanel.style.display = 'flex';
+  document.getElementById('homeLine').textContent = morning
+    ? ('اليوم ' + G.day + ' — طاقتك ' + Math.round(G.energy) + '%')
+    : ('قفلت المحل. النهاردة كسبت ' + G.dayMoney + ' جنيه و' + G.dayTips + ' بقشيش — طاقتك ' + Math.round(G.energy) + '%');
+  document.getElementById('homeBtn').textContent = morning ? 'انزل افتح المحل' : 'نام';
+  writeSave();
+}
+
+function fadeTo(fn) {
+  var f = document.getElementById('fade');
+  if (!f) { fn(); return; }
+  f.style.opacity = '1';
+  setTimeout(function () { fn(); f.style.opacity = '0'; }, 420);
+}
+function openShop() {
+  fadeTo(function () {
+    homePanel.style.display = 'none';
+    document.getElementById('app').style.display = '';
+    G.phase = 'shop';
+    startDay();
+  });
+}
+function closeShop() {
+  fadeTo(function () {
+    $('#scrDay').classList.remove('on');
+    G.phase = 'home_night';
+    showHome(false);
+  });
+}
+function sleepNight() {
+  G.energy = ENERGY.max;
+  G.day++;
+  G.phase = 'home_morning';
+  writeSave();
+  showHome(true);
 }
 
 /* ---------- أسماء التوابل فوق الصواني ---------- */
@@ -1379,6 +1515,37 @@ function updatePatienceUI() {
 
 /* ---------- اليوم ---------- */
 var SAVE_KEY = 'mazzix_taameya3d_v1';
+/* الطاقة: بتقل بالشغل والغلط، وبترجع بالنوم */
+var ENERGY = { max: 100, perOrder: 6, perMistake: 2, perBin: 1, perSecond: 0.05, tired: 30, collapse: 0 };
+var energyPill = null;
+function buildEnergyPill() {
+  if (energyPill) return;
+  var top = document.getElementById('top');
+  if (!top) return;
+  var d = document.createElement('div');
+  d.className = 'pill'; d.id = 'energyPill';
+  d.innerHTML = '🌙 <b id="energyNum">100</b>';
+  top.appendChild(d);
+  energyPill = d;
+}
+function energyUI() {
+  var n = document.getElementById('energyNum');
+  if (n) n.textContent = Math.max(0, Math.round(G.energy));
+  if (!energyPill) return;
+  var e = G.energy;
+  energyPill.style.background = e < ENERGY.tired ? 'rgba(200,60,40,.35)' : '';
+  energyPill.style.borderColor = e < ENERGY.tired ? 'rgba(255,120,90,.6)' : '';
+}
+function spendEnergy(n) {
+  G.energy = Math.max(0, G.energy - n);
+  energyUI();
+  if (G.energy <= ENERGY.collapse && G.running) { collapse(); }
+}
+function collapse() {
+  if (!G.running) return;
+  setHint('مش قادر أكمل… لازم أنام', true);
+  endDay(true, 'collapse');
+}
 function loadSave() {
   try {
     var raw = localStorage.getItem(SAVE_KEY);
@@ -1393,7 +1560,8 @@ function writeSave(inDay) {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       day: G.day, money: G.money, total: G.served,
       inDay: !!inDay,
-      left: G.leftInDay, dayServed: G.dayServed, dayMoney: G.dayMoney, dayTips: G.dayTips
+      left: G.leftInDay, dayServed: G.dayServed, dayMoney: G.dayMoney, dayTips: G.dayTips,
+      energy: Math.round(G.energy), phase: G.phase
     }));
   } catch (e) {}
 }
@@ -1401,6 +1569,7 @@ var PENDING = null; /* mid-day state restored from the save */
 
 function startDay() {
   G.running = true; G.hearts = 3; G.dayServed = 0; G.dayMoney = 0; G.dayTips = 0; G.burns = 0;
+  buildEnergyPill(); energyUI();
   G.leftInDay = dayConfig(G.day).customers;
   if (PENDING) {
     G.leftInDay = Math.max(1, PENDING.left || G.leftInDay);
@@ -1417,7 +1586,7 @@ function startDay() {
   buildShopTier(G.day);
   spawnCustomer();
 }
-function endDay(failed) {
+function endDay(failed, why) {
   G.running = false;
   sizzle(false);
   hideOrder();
@@ -1425,9 +1594,10 @@ function endDay(failed) {
   $('#stServed').textContent = G.dayServed;
   $('#stMoney').textContent = G.dayMoney;
   $('#stTip').textContent = G.dayTips;
-  $('#dayMsg').textContent = failed ? 'العميل زهق واستنى كتير. جرّب اليوم تاني — فلوسك محفوظة.' :
+  $('#dayTitle').textContent = failed ? 'خلصت القلوب' : 'خلص اليوم';
+  $('#dayMsg').textContent = (failed && why === 'collapse') ? 'كنت تعبان جدًا وخلصت طاقتك. نمت وبقيت زي الفل — فلوسك محفوظة.' : failed ? 'العميل زهق واستنى كتير. جرّب اليوم تاني — فلوسك محفوظة.' :
     (G.dayServed >= G.leftInDay ? 'شغل حلو. اليوم اللي بعده صعب شوية.' : 'خلص اليوم.');
-  $('#btnNext').textContent = failed ? 'أعد اليوم' : 'اليوم التالي';
+  $('#btnNext').textContent = failed ? 'أعد اليوم' : 'اقفل المحل واطلع البيت';
   writeSave();
   $('#scrDay').classList.add('on');
 }
@@ -1493,6 +1663,9 @@ function loop() {
     }
   }
   if (G.running) {
+    G.energy = Math.max(0, G.energy - dt * ENERGY.perSecond);
+    energyUI();
+    if (G.energy <= 0) collapse();
     updateCooking(dt);
     if (G.cust && G.cust.state === 'timedout') {
       var c = G.cust;
@@ -1508,7 +1681,8 @@ function loop() {
     updatePatienceUI();
     updateTrayLabels();
   }
-  renderer.render(scene, camera);
+  if (G.phase === 'home_morning' || G.phase === 'home_night') renderer.render(homeScene, homeCam);
+  else renderer.render(scene, camera);
 }
 
 /* ---------- الإقلاع ---------- */
@@ -1573,6 +1747,8 @@ function boot() {
     var sv = loadSave();
     if (sv) {
       G.day = sv.day; G.money = sv.money || 0; G.served = sv.total || 0;
+      if (typeof sv.energy === 'number') G.energy = sv.energy;
+      if (sv.phase) G.phase = sv.phase;
       if (sv.inDay && sv.left > 0) {
         PENDING = { left: sv.left, dayServed: sv.dayServed, dayMoney: sv.dayMoney, dayTips: sv.dayTips };
       }
@@ -1593,10 +1769,21 @@ function boot() {
   });
 }
 
-$('#btnStart').addEventListener('click', function () { audioInit(); startDay(); });
+$('#btnStart').addEventListener('click', function () {
+  audioInit();
+  $('#scrStart').classList.remove('on');
+  if (PENDING) { G.phase = 'shop'; startDay(); }
+  else { G.phase = 'home_morning'; G.energy = ENERGY.max; showHome(true); }
+});
 $('#btnNext').addEventListener('click', function () {
-  if ($('#btnNext').textContent.indexOf('أعد') === 0) { startDay(); }
-  else { G.day++; writeSave(); startDay(); }
+  if ($('#btnNext').textContent.indexOf('أعد') === 0) {
+    G.energy = ENERGY.max;
+    $('#scrDay').classList.remove('on');
+    G.phase = 'shop';
+    startDay();
+  } else {
+    closeShop();
+  }
 });
 
 window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, endDay: endDay, startDay: startDay };
