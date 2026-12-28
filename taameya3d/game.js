@@ -1285,9 +1285,9 @@ function buildHome() {
   homeCam.position.set(0, 1.42, 3.05);
   homeCam.lookAt(0, 1.18, -0.7);
 
-  var h = new THREE.HemisphereLight(0xffe3b8, 0x2a2118, 0.55);
+  var h = new THREE.HemisphereLight(0xffe3b8, 0x3a2f22, 1.6);
   homeScene.add(h);
-  homeLamp = new THREE.PointLight(0xffc98a, 0.9, 6, 2);
+  homeLamp = new THREE.PointLight(0xffc98a, 14, 9, 2);
   homeLamp.position.set(0.1, 2.35, 0.4);
   homeScene.add(homeLamp);
 
@@ -1335,7 +1335,7 @@ function buildHome() {
 function setHomeMood(morning) {
   if (!homeGlow) return;
   homeGlow.material.color.set(morning ? 0xa9cdea : 0x2b3a52);
-  if (homeLamp) homeLamp.intensity = morning ? 0.55 : 1.15;
+  if (homeLamp) homeLamp.intensity = morning ? 7 : 16;
 }
 
 var homePanel = null;
@@ -1786,7 +1786,8 @@ $('#btnNext').addEventListener('click', function () {
   }
 });
 
-window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, endDay: endDay, startDay: startDay };
+window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, endDay: endDay, startDay: startDay,
+  home: function () { return { scene: homeScene, cam: homeCam, lamp: homeLamp, glow: homeGlow }; } };
 boot();
 loop();
 })();
