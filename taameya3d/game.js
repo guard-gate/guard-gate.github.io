@@ -1580,7 +1580,7 @@ function facadeTex(v) {
       var sx = 12 + sh * 250, sw = 238;
       g.fillStyle = '#2a2520'; g.fillRect(sx + 10, groundTop + 96, sw - 20, h - groundTop - 96);
       var inG = g.createLinearGradient(0, groundTop + 96, 0, h);
-      inG.addColorStop(0, '#6b5a3e'); inG.addColorStop(1, '#3a3226');
+      inG.addColorStop(0, '#9c8558'); inG.addColorStop(1, '#5a4c33');
       g.fillStyle = inG; g.fillRect(sx + 18, groundTop + 106, sw - 36, h - groundTop - 106);
       /* مظلة */
       for (var st = 0; st < 9; st++) {
@@ -1609,15 +1609,15 @@ var CARMAT = {};
 function carPaint(hex) {
   var k = 'p' + hex;
   if (!CARMAT[k]) CARMAT[k] = new THREE.MeshPhysicalMaterial({
-    color: hex, metalness: 0.55, roughness: 0.3, clearcoat: 1.0, clearcoatRoughness: 0.08,
-    envMap: streetEnv(), envMapIntensity: 1.1
+    color: hex, metalness: 0.45, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.12,
+    envMap: streetEnv(), envMapIntensity: 0.38
   });
   return CARMAT[k];
 }
 function carGlass() {
   if (!CARMAT.glass) CARMAT.glass = new THREE.MeshPhysicalMaterial({
-    color: 0x0a1014, metalness: 0.4, roughness: 0.04, transparent: true, opacity: 0.92,
-    envMap: streetEnv(), envMapIntensity: 1.6
+    color: 0x05080b, metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.96,
+    envMap: streetEnv(), envMapIntensity: 0.9
   });
   return CARMAT.glass;
 }
@@ -1717,16 +1717,19 @@ function buildCar(colorHex) {
   /* أنوار */
   var head = CARMAT.head || (CARMAT.head = new THREE.MeshStandardMaterial({ color: 0xf7f4e6, emissive: 0xfff0c8, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.2 }));
   [-0.56, 0.56].forEach(function (x) {
-    g.add(box(0.42, 0.15, 0.09, head, x, 0.74, -2.09));
+    g.add(box(0.44, 0.15, 0.1, head, x, 0.74, -2.23));
   });
   var tail = CARMAT.tail || (CARMAT.tail = new THREE.MeshStandardMaterial({ color: 0x5c0806, emissive: 0xd4180e, emissiveIntensity: 0.55, roughness: 0.25 }));
-  [-0.58, 0.58].forEach(function (x) { g.add(box(0.4, 0.14, 0.07, tail, x, 0.76, 2.06)); });
-  g.add(box(1.16, 0.14, 0.07, dark, 0, 0.56, -2.12));
-  g.add(box(1.5, 0.09, 0.06, dark, 0, 0.36, -2.10));
-  g.add(box(1.5, 0.09, 0.06, dark, 0, 0.36, 2.08));
+  [-0.58, 0.58].forEach(function (x) { g.add(box(0.42, 0.15, 0.08, tail, x, 0.76, 2.2)); });
+  g.add(box(1.16, 0.14, 0.08, dark, 0, 0.56, -2.25));
+  g.add(box(1.6, 0.2, 0.12, paint, 0, 0.4, -2.21));
+  g.add(box(1.6, 0.2, 0.12, paint, 0, 0.4, 2.18));
+  g.add(box(1.56, 0.07, 0.07, dark, 0, 0.3, -2.2));
+  g.add(box(1.56, 0.07, 0.07, dark, 0, 0.3, 2.17));
+  g.add(box(1.34, 0.06, 0.16, paint, 0, 1.31, 0.78));
   var plateM = CARMAT.plate || (CARMAT.plate = new THREE.MeshStandardMaterial({ color: 0xe8e5d6, roughness: 0.65 }));
-  g.add(box(0.62, 0.12, 0.04, plateM, 0, 0.46, -2.13));
-  g.add(box(0.62, 0.12, 0.04, plateM, 0, 0.5, 2.09));
+  g.add(box(0.6, 0.12, 0.04, plateM, 0, 0.52, -2.28));
+  g.add(box(0.6, 0.12, 0.04, plateM, 0, 0.55, 2.24));
   /* ظل */
   var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.8), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.5, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
@@ -1817,19 +1820,19 @@ function buildStreet() {
     for (var pi = 0; pi < 2; pi++) {
       var px = (pi === 0 ? -1 : 1) * 5.6;
       var pzz = pz + (pi === 0 ? 0 : -6.5);
-      var trunk = cyl(0.15, 0.24, 4.8, 9, new THREE.MeshStandardMaterial({ map: TEXS.plasterS, color: 0x8a7350, roughness: 0.95 }), px, 2.4, pzz);
+      var trunk = cyl(0.16, 0.26, 5.4, 9, new THREE.MeshStandardMaterial({ map: TEXS.plasterS, color: 0x8a7350, roughness: 0.95 }), px, 2.7, pzz);
       trunk.rotation.z = (pi === 0 ? 0.03 : -0.03);
       streetScene.add(trunk);
       for (var f = 0; f < 9; f++) {
         var ang = (f / 9) * Math.PI * 2 + (pz * 0.3);
-        var fr = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.5), new THREE.MeshStandardMaterial({ map: TEXS.frond, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 }));
-        fr.position.set(px + Math.cos(ang) * 0.62, 4.9 + Math.sin(f * 1.7) * 0.06, pzz + Math.sin(ang) * 0.62);
+        var fr = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 3.1), new THREE.MeshStandardMaterial({ map: TEXS.frond, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 }));
+        fr.position.set(px + Math.cos(ang) * 0.7, 5.42 + Math.sin(f * 1.7) * 0.08, pzz + Math.sin(ang) * 0.7);
         fr.rotation.y = -ang + Math.PI / 2;
         fr.rotation.x = -1.02 - Math.random() * 0.22;
         fr.rotation.z = Math.cos(ang) * 0.2;
         streetScene.add(fr);
       }
-      streetScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshStandardMaterial({ color: 0x6b5a2e, roughness: 0.9 })).translateX(px).translateY(4.72).translateZ(pzz));
+      streetScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshStandardMaterial({ color: 0x6b5a2e, roughness: 0.9 })).translateX(px).translateY(5.22).translateZ(pzz));
     }
   }
 
