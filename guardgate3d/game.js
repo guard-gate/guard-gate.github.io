@@ -288,7 +288,7 @@ shopLight.position.set(-3.2, 2.4, 12.6); scene.add(shopLight);
 
 var world = new THREE.Group(); scene.add(world);
 var PALMS = [];
-var BG = { car: null, carX: 0, carDir: 1, nextCar: 3.5, peds: [], pedUsed: [], t: 0 };
+var BG = { car: null, carX: 0, carDir: 1, nextCar: 2.5, peds: [], pedUsed: [], t: 0 };
 
 /* ---------- بناء المشهد: شارع مصري قدام بوابة كومباوند بالليل ---------- */
 /* المحور: الكاميرا عند z=0 بتبص ناحية +z. البوابة عند z=3.1 والشارع بعده. */
@@ -537,11 +537,11 @@ function updateStreet(dt) {
     if (!BG.car.visible && BG.t > BG.nextCar) {
       BG.car.visible = true;
       BG.carX = BG.carDir > 0 ? -24 : 24;
-      BG.nextCar = BG.t + rnd(16, 30);
+      BG.nextCar = BG.t + rnd(9, 18);
     }
     if (BG.car.visible) {
-      BG.carX += BG.carDir * dt * 7.2;
-      BG.car.position.set(BG.carX, 0, 13.2);
+      BG.carX += BG.carDir * dt * 6.0;
+      BG.car.position.set(BG.carX, 0, 9.4);
       BG.car.rotation.y = BG.carDir > 0 ? Math.PI / 2 : -Math.PI / 2;
       if ((BG.carDir > 0 && BG.carX > 24) || (BG.carDir < 0 && BG.carX < -24)) {
         BG.car.visible = false; BG.carDir *= -1;
@@ -558,8 +558,8 @@ function updateStreet(dt) {
         instantiate(idx, function (m) {
           if (!m) return;
           var dir = BG.peds.length % 2 === 0 ? 1 : -1;
-          var z = dir > 0 ? 12.1 : 14.2;
-          m.root.position.set(rnd(-5.5, 5.5), 0, z);
+          var z = dir > 0 ? 7.4 : 8.6;
+          m.root.position.set(rnd(-3, 3), 0, z);
           m.root.rotation.y = (dir > 0 ? Math.PI / 2 : -Math.PI / 2) + MODEL_YAW;
           world.add(m.root);
           if (m.walk) m.walk.timeScale = 0.9;
