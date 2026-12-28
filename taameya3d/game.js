@@ -1609,8 +1609,8 @@ var CARMAT = {};
 function carPaint(hex) {
   var k = 'p' + hex;
   if (!CARMAT[k]) CARMAT[k] = new THREE.MeshPhysicalMaterial({
-    color: hex, metalness: 0.45, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.12,
-    envMap: streetEnv(), envMapIntensity: 0.38
+    color: hex, metalness: 0.5, roughness: 0.36, clearcoat: 0.55, clearcoatRoughness: 0.16,
+    envMap: streetEnv(), envMapIntensity: 0.28
   });
   return CARMAT[k];
 }
@@ -1866,7 +1866,7 @@ function buildStreet() {
   [[-2.15, -46, 11, 0x1f3d2a], [-2.15, -78, 12, 0x7a1f1f], [2.15, -22, -9, 0x2b2f36], [2.15, -58, -8, 0xa8a49a]].forEach(function (t) {
     var tc = buildCar(t[3]);
     tc.position.set(t[0], 0, t[1]);
-    tc.rotation.y = t[2] > 0 ? 0 : Math.PI;
+    tc.rotation.y = t[2] > 0 ? Math.PI : 0;
     streetScene.add(tc);
     ST.traffic.push({ g: tc, z: t[1], v: t[2] });
   });
@@ -1890,8 +1890,8 @@ function buildStreet() {
   buildShopFront();
 
   /* العربية بتاعة اللاعب */
-  carGroup = buildCar(0x1e5f7a);
-  carGroup.rotation.y = Math.PI;
+  carGroup = buildCar(0x16374d);
+  carGroup.rotation.y = 0;
   streetScene.add(carGroup);
   ST.ready = true;
 }
@@ -1957,7 +1957,7 @@ function startDrive() {
   driveZ = 34; driveT = 0; driveV = 0; ST.parkedT = 0; ST.done = false;
   ST.camFrom = null; ST.camTo = null;
   carGroup.position.set(0, 0, driveZ);
-  carGroup.rotation.y = Math.PI;
+  carGroup.rotation.y = 0;
   streetCam.position.set(0, 2.35, driveZ + 7.4);
   streetCam.lookAt(0, 1.05, driveZ - 6);
 }
