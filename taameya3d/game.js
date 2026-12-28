@@ -1609,110 +1609,126 @@ var CARMAT = {};
 function carPaint(hex) {
   var k = 'p' + hex;
   if (!CARMAT[k]) CARMAT[k] = new THREE.MeshPhysicalMaterial({
-    color: hex, metalness: 0.62, roughness: 0.26, clearcoat: 1.0, clearcoatRoughness: 0.1,
-    envMap: streetEnv(), envMapIntensity: 1.0
+    color: hex, metalness: 0.55, roughness: 0.3, clearcoat: 1.0, clearcoatRoughness: 0.08,
+    envMap: streetEnv(), envMapIntensity: 1.1
   });
   return CARMAT[k];
 }
 function carGlass() {
   if (!CARMAT.glass) CARMAT.glass = new THREE.MeshPhysicalMaterial({
-    color: 0x0d151b, metalness: 0.25, roughness: 0.05, transparent: true, opacity: 0.88,
-    envMap: streetEnv(), envMapIntensity: 1.4
+    color: 0x0a1014, metalness: 0.4, roughness: 0.04, transparent: true, opacity: 0.92,
+    envMap: streetEnv(), envMapIntensity: 1.6
   });
   return CARMAT.glass;
 }
+function carDark() {
+  if (!CARMAT.dark) CARMAT.dark = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.6, metalness: 0.35 });
+  return CARMAT.dark;
+}
+
+/* البدن السفلي */
 function carBodyGeo() {
   if (CARMAT.bodyGeo) return CARMAT.bodyGeo;
   var s = new THREE.Shape();
-  s.moveTo(-2.02, 0.30);
-  s.lineTo(-2.10, 0.56);
-  s.quadraticCurveTo(-2.10, 0.80, -1.82, 0.86);
-  s.quadraticCurveTo(-1.34, 0.92, -1.02, 1.22);
-  s.quadraticCurveTo(-0.74, 1.36, -0.30, 1.38);
-  s.lineTo(0.42, 1.38);
-  s.quadraticCurveTo(0.80, 1.36, 0.98, 1.10);
-  s.quadraticCurveTo(1.26, 0.94, 1.70, 0.90);
-  s.quadraticCurveTo(2.04, 0.86, 2.08, 0.60);
-  s.lineTo(2.08, 0.34);
-  s.lineTo(1.55, 0.26);
-  s.lineTo(-1.55, 0.26);
+  s.moveTo(-2.04, 0.34);
+  s.quadraticCurveTo(-2.16, 0.44, -2.14, 0.62);
+  s.quadraticCurveTo(-2.10, 0.86, -1.78, 0.90);
+  s.lineTo(1.58, 0.92);
+  s.quadraticCurveTo(2.02, 0.90, 2.13, 0.68);
+  s.quadraticCurveTo(2.17, 0.50, 2.06, 0.34);
+  s.lineTo(1.62, 0.24);
+  s.lineTo(-1.62, 0.24);
   s.closePath();
-  var g = new THREE.ExtrudeGeometry(s, { depth: 1.58, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 12, steps: 1 });
-  g.translate(0, 0, -0.79);
+  var g = new THREE.ExtrudeGeometry(s, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3, curveSegments: 10, steps: 1 });
+  g.translate(0, 0, -0.81);
   g.rotateY(Math.PI / 2);
   g.computeVertexNormals();
   CARMAT.bodyGeo = g;
   return g;
 }
+
+/* قمرة الزجاج */
+function cabinGeo() {
+  if (CARMAT.cabinGeo) return CARMAT.cabinGeo;
+  var wb = 1.56, lb = 2.02, yb = 0.84, zb = -0.04;
+  var wt = 1.36, lt = 1.30, yt = 1.32, zt = 0.10;
+  var v = [
+    -wb / 2, yb, zb - lb / 2, wb / 2, yb, zb - lb / 2, wb / 2, yb, zb + lb / 2, -wb / 2, yb, zb + lb / 2,
+    -wt / 2, yt, zt - lt / 2, wt / 2, yt, zt - lt / 2, wt / 2, yt, zt + lt / 2, -wt / 2, yt, zt + lt / 2
+  ];
+  var f = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7];
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex(f);
+  g.computeVertexNormals();
+  CARMAT.cabinGeo = g;
+  return g;
+}
+
 function wheelMesh(r, thick) {
   var grp = new THREE.Group();
-  var tg = new THREE.CylinderGeometry(r, r, thick, 18);
+  var tg = new THREE.CylinderGeometry(r, r, thick, 20);
   tg.rotateZ(Math.PI / 2);
-  var tire = new THREE.Mesh(tg, CARMAT.tire || (CARMAT.tire = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.92, metalness: 0.02 })));
+  var tire = new THREE.Mesh(tg, CARMAT.tire || (CARMAT.tire = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.95, metalness: 0.02 })));
   grp.add(tire);
-  var rg = new THREE.CylinderGeometry(r * 0.62, r * 0.62, thick * 1.02, 16);
+  var rg = new THREE.CylinderGeometry(r * 0.64, r * 0.64, thick * 1.04, 18);
   rg.rotateZ(Math.PI / 2);
-  var rim = new THREE.Mesh(rg, CARMAT.rim || (CARMAT.rim = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, metalness: 0.85, roughness: 0.32, envMap: streetEnv(), envMapIntensity: 0.8 })));
+  var rim = new THREE.Mesh(rg, CARMAT.rim || (CARMAT.rim = new THREE.MeshStandardMaterial({ color: 0xa9adb2, metalness: 0.9, roughness: 0.28, envMap: streetEnv(), envMapIntensity: 0.9 })));
   grp.add(rim);
-  var hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, thick * 1.1, 10).rotateZ(Math.PI / 2), CARMAT.hub || (CARMAT.hub = new THREE.MeshStandardMaterial({ color: 0x6d7075, metalness: 0.7, roughness: 0.4 })));
-  grp.add(hub);
+  var hg = new THREE.CylinderGeometry(r * 0.2, r * 0.2, thick * 1.12, 12);
+  hg.rotateZ(Math.PI / 2);
+  grp.add(new THREE.Mesh(hg, CARMAT.hub || (CARMAT.hub = new THREE.MeshStandardMaterial({ color: 0x5f6367, metalness: 0.75, roughness: 0.4 }))));
   return grp;
 }
+
 function buildCar(colorHex) {
   var g = new THREE.Group();
-  var paint = carPaint(colorHex || 0x2f6f8f);
+  var paint = carPaint(colorHex || 0x1d3f57);
   var glass = carGlass();
-  var dark = CARMAT.dark || (CARMAT.dark = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.55, metalness: 0.3 }));
+  var dark = carDark();
 
-  var body = new THREE.Mesh(carBodyGeo(), paint);
-  g.add(body);
+  g.add(new THREE.Mesh(carBodyGeo(), paint));
 
-  /* شبابيك */
+  var cabin = new THREE.Mesh(cabinGeo(), glass);
+  g.add(cabin);
+  g.add(box(1.38, 0.07, 1.34, paint, 0, 1.33, 0.10));
   [-1, 1].forEach(function (sd) {
-    var side = box(0.03, 0.34, 1.44, glass, sd * 0.885, 1.06, 0.06);
-    side.material = glass; g.add(side);
-    var pil = box(0.04, 0.36, 0.07, paint, sd * 0.888, 1.06, 0.30);
-    g.add(pil);
+    g.add(box(0.05, 0.46, 0.07, paint, sd * 0.73, 1.07, 0.02));
+    g.add(box(0.05, 0.42, 0.06, paint, sd * 0.70, 1.06, 0.62));
     /* مرايا */
-    var mir = box(0.16, 0.1, 0.1, paint, sd * 0.98, 1.02, -0.62);
-    g.add(mir);
-    var mirG = box(0.03, 0.08, 0.08, glass, sd * 1.06, 1.02, -0.62);
-    g.add(mirG);
-    /* إكصدام جانبي */
-    g.add(box(0.05, 0.09, 2.6, dark, sd * 0.9, 0.44, 0.0));
+    g.add(box(0.15, 0.09, 0.1, paint, sd * 0.95, 0.96, -0.72));
+    g.add(box(0.02, 0.07, 0.09, glass, sd * 1.02, 0.96, -0.72));
+    /* إكصدام جانبي داكن */
+    g.add(box(0.04, 0.1, 2.5, dark, sd * 0.87, 0.42, 0.0));
     /* مقابض */
-    g.add(box(0.03, 0.05, 0.22, CARMAT.chrome || (CARMAT.chrome = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.9, roughness: 0.22 })), sd * 0.9, 0.86, -0.1));
-    g.add(box(0.03, 0.05, 0.22, CARMAT.chrome, sd * 0.9, 0.86, 0.95));
+    var ch = CARMAT.chrome || (CARMAT.chrome = new THREE.MeshStandardMaterial({ color: 0xc4c8cc, metalness: 0.95, roughness: 0.18, envMap: streetEnv() }));
+    g.add(box(0.03, 0.045, 0.2, ch, sd * 0.88, 0.74, -0.2));
+    g.add(box(0.03, 0.045, 0.2, ch, sd * 0.88, 0.74, 0.86));
   });
 
-  /* إزاز أمامي وخلفي */
-  var wind = box(1.5, 0.03, 0.78, glass, 0, 1.19, -0.75);
-  wind.rotation.x = -0.66; g.add(wind);
-  var rear = box(1.46, 0.03, 0.7, glass, 0, 1.19, 0.86);
-  rear.rotation.x = 0.62; g.add(rear);
-
-  /* عجل */
   var wheels = [];
-  [[-0.84, -1.36], [0.84, -1.36], [-0.84, 1.4], [0.84, 1.4]].forEach(function (w) {
-    var wm = wheelMesh(0.35, 0.24);
-    wm.position.set(w[0], 0.35, w[1]);
+  [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.4], [0.8, 1.4]].forEach(function (w) {
+    var wm = wheelMesh(0.34, 0.22);
+    wm.position.set(w[0], 0.34, w[1]);
     g.add(wm); wheels.push(wm);
   });
   g.userData.wheels = wheels;
 
-  /* أنوار وشبكة ولوحات */
-  var head = CARMAT.head || (CARMAT.head = new THREE.MeshStandardMaterial({ color: 0xfffdf0, emissive: 0xfff3d0, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.1 }));
-  [-0.58, 0.58].forEach(function (x) {
-    var hl = box(0.42, 0.17, 0.1, head, x, 0.76, -2.06);
-    g.add(hl);
+  /* أنوار */
+  var head = CARMAT.head || (CARMAT.head = new THREE.MeshStandardMaterial({ color: 0xf7f4e6, emissive: 0xfff0c8, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.2 }));
+  [-0.56, 0.56].forEach(function (x) {
+    g.add(box(0.42, 0.15, 0.09, head, x, 0.74, -2.09));
   });
-  g.add(box(1.34, 0.2, 0.08, dark, 0, 0.62, -2.08));
-  g.add(box(0.72, 0.13, 0.04, CARMAT.plate || (CARMAT.plate = new THREE.MeshStandardMaterial({ color: 0xe9e6d8, roughness: 0.7 })), 0, 0.45, -2.11));
-  var tail = CARMAT.tail || (CARMAT.tail = new THREE.MeshStandardMaterial({ color: 0x8e1410, emissive: 0xd0231a, emissiveIntensity: 0.4, roughness: 0.3 }));
-  [-0.62, 0.62].forEach(function (x) { g.add(box(0.4, 0.16, 0.08, tail, x, 0.78, 2.06)); });
-  g.add(box(0.72, 0.13, 0.04, CARMAT.plate, 0, 0.5, 2.09));
-  /* ظل تحت العربية */
-  var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.0), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.55, depthWrite: false }));
+  var tail = CARMAT.tail || (CARMAT.tail = new THREE.MeshStandardMaterial({ color: 0x5c0806, emissive: 0xd4180e, emissiveIntensity: 0.55, roughness: 0.25 }));
+  [-0.58, 0.58].forEach(function (x) { g.add(box(0.4, 0.14, 0.07, tail, x, 0.76, 2.06)); });
+  g.add(box(1.16, 0.14, 0.07, dark, 0, 0.56, -2.12));
+  g.add(box(1.5, 0.09, 0.06, dark, 0, 0.36, -2.10));
+  g.add(box(1.5, 0.09, 0.06, dark, 0, 0.36, 2.08));
+  var plateM = CARMAT.plate || (CARMAT.plate = new THREE.MeshStandardMaterial({ color: 0xe8e5d6, roughness: 0.65 }));
+  g.add(box(0.62, 0.12, 0.04, plateM, 0, 0.46, -2.13));
+  g.add(box(0.62, 0.12, 0.04, plateM, 0, 0.5, 2.09));
+  /* ظل */
+  var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.8), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.5, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
   return g;
 }
@@ -2400,7 +2416,7 @@ $('#btnNext').addEventListener('click', function () {
   }
 });
 
-window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, endDay: endDay, startDay: startDay,
+window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, car: function () { return carGroup; }, street: function () { return { sc: streetScene, cam: streetCam }; }, endDay: endDay, startDay: startDay,
   home: function () { return { scene: homeScene, cam: homeCam, lamp: homeLamp, glow: homeGlow }; } };
 boot();
 loop();
