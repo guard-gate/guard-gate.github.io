@@ -302,8 +302,8 @@ var BUILD = {
     var g = new THREE.Group();
     g.add(box(0.26, 0.05, 0.22, MAT.steel, 0, 0.025, 0));
     var m = d.topping === 'tahini' ? MAT.tahini : d.topping === 'tomato' ? MAT.tomato : MAT.pickle;
-    var food = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), m);
-    food.scale.set(1, 0.42, 1); food.position.y = 0.075; food.castShadow = true; g.add(food);
+    var food = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), m);
+    food.scale.set(1, 0.55, 1); food.position.y = 0.085; food.castShadow = true; g.add(food);
     g.position.fromArray(d.p);
     addSta('tray-' + d.topping, g, 0.2, new THREE.Vector3(d.p[0], d.p[1] + 0.08, d.p[2]), { topping: d.topping });
     return g;
@@ -457,8 +457,8 @@ var TIER_GROUP = null;
 function addCheeseTray(parent) {
   var g = new THREE.Group();
   g.add(box(0.26, 0.05, 0.22, MAT.steel, 0, 0.025, 0));
-  var food = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), MAT.cheese);
-  food.scale.set(1, 0.42, 1); food.position.y = 0.075; g.add(food);
+  var food = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), MAT.cheese);
+  food.scale.set(1, 0.55, 1); food.position.y = 0.085; g.add(food);
   g.position.set(0.52, 1.0, 0.66);
   parent.add(g);
   addSta('tray-cheese', g, 0.2, new THREE.Vector3(0.52, 1.08, 0.66), { topping: 'cheese' });
@@ -1268,6 +1268,35 @@ function beep(freq, dur, vol) {
   o.stop(AC.currentTime + (dur || 0.2));
 }
 
+/* ---------- أسماء التوابل فوق الصواني ---------- */
+var TRAY_LABELS = null;
+function buildTrayLabels() {
+  if (TRAY_LABELS) return;
+  TRAY_LABELS = {};
+  ['tahini', 'tomato', 'pickle', 'cheese'].forEach(function (k) {
+    var d = document.createElement('div');
+    d.textContent = TOP_NAME[k];
+    d.style.cssText = 'position:fixed;transform:translate(-50%,-100%);background:rgba(12,10,6,.85);' +
+      'color:#ffd766;border:1px solid rgba(255,207,90,.5);border-radius:9px;padding:1px 8px;' +
+      'font:700 11px system-ui,Tahoma,Arial;z-index:30;pointer-events:none;white-space:nowrap;display:none';
+    document.body.appendChild(d);
+    TRAY_LABELS[k] = d;
+  });
+}
+function updateTrayLabels() {
+  if (!TRAY_LABELS) return;
+  for (var k in TRAY_LABELS) {
+    var el = TRAY_LABELS[k], st = STA['tray-' + k];
+    if (!st) { el.style.display = 'none'; continue; }
+    var lift = (k === 'tahini' || k === 'pickle') ? 0.30 : 0.20;
+    var v = st.pos.clone(); v.y += lift; v.project(camera);
+    if (v.z > 1 || v.x < -1 || v.x > 1) { el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    el.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px';
+    el.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + 'px';
+  }
+}
+
 /* ---------- الطبخ ---------- */
 var BUBBLE_MAT = new THREE.MeshStandardMaterial({ color: 0xfff6e0, roughness: 0.25, emissive: 0x6b3b00, emissiveIntensity: 0.5 });
 var RING_MAT = new THREE.MeshBasicMaterial({ color: 0xffc93c });
@@ -1478,6 +1507,7 @@ function loop() {
     if (G.hintTimer > 0) { G.hintTimer -= dt; if (G.hintTimer <= 0) hintEl.classList.remove('on'); }
     if (G.leftInDay <= 0 && G.line.length === 0) { endDay(false); }
     updatePatienceUI();
+    updateTrayLabels();
   }
   renderer.render(scene, camera);
 }
@@ -1552,6 +1582,7 @@ function boot() {
     setLoad(1, 'جاهز');
     $('#scrLoad').classList.remove('on');
     $('#scrStart').classList.add('on');
+    buildTrayLabels();
     setTimeout(function () { loadCharacters(CHAR_REST, null); }, 1200);
     addHowButton();
     var seen = false;
