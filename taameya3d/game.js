@@ -1991,12 +1991,24 @@ function tryCarModel(fallback, tries) {
         m.needsUpdate = true;
       }
     });
-    root.rotation.y = Math.PI;
-    var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.2), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.55, depthWrite: false }));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh);
+    /* ضبط المقاس والاتجاه تلقائيًا */
+    var holder = new THREE.Group();
+    holder.add(root);
+    var bb = new THREE.Box3().setFromObject(holder);
+    var size = bb.getSize(new THREE.Vector3());
+    var longest = Math.max(size.x, size.z) || 1;
+    holder.scale.setScalar(4.35 / longest);
+    if (size.x > size.z) holder.rotation.y = Math.PI / 2;
+    bb.setFromObject(holder);
+    var ctr = bb.getCenter(new THREE.Vector3());
+    holder.position.x -= ctr.x;
+    holder.position.z -= ctr.z;
+    holder.position.y -= bb.min.y;
+    var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.0), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.55, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; holder.add(sh);
     if (fallback && fallback.parent) fallback.parent.remove(fallback);
-    carGroup.add(root);
-    carGroup.userData.model = root;
+    carGroup.add(holder);
+    carGroup.userData.model = holder;
   }, function () {});
 }
 
