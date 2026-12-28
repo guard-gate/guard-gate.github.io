@@ -1278,7 +1278,7 @@ function buildTrayLabels() {
     d.textContent = TOP_NAME[k];
     d.style.cssText = 'position:fixed;transform:translate(-50%,-100%);background:rgba(12,10,6,.85);' +
       'color:#ffd766;border:1px solid rgba(255,207,90,.5);border-radius:9px;padding:1px 8px;' +
-      'font:700 11px system-ui,Tahoma,Arial;z-index:30;pointer-events:none;white-space:nowrap;display:none';
+      'font:700 10px system-ui,Tahoma,Arial;z-index:30;pointer-events:none;white-space:nowrap;display:none';
     document.body.appendChild(d);
     TRAY_LABELS[k] = d;
   });
@@ -1288,8 +1288,7 @@ function updateTrayLabels() {
   for (var k in TRAY_LABELS) {
     var el = TRAY_LABELS[k], st = STA['tray-' + k];
     if (!st) { el.style.display = 'none'; continue; }
-    var lift = (k === 'tahini' || k === 'pickle') ? 0.30 : 0.20;
-    var v = st.pos.clone(); v.y += lift; v.project(camera);
+    var v = st.pos.clone(); v.y += 0.13; v.project(camera);
     if (v.z > 1 || v.x < -1 || v.x > 1) { el.style.display = 'none'; continue; }
     el.style.display = 'block';
     el.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px';
