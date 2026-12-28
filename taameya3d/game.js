@@ -2494,7 +2494,8 @@ function buildHud2() {
   if (top && !document.getElementById('hudClock')) {
     var c = document.createElement('div');
     c.className = 'pill'; c.id = 'hudClock';
-    c.innerHTML = '<b id="hudClockT">7:00 ص</b>';
+    c.style.whiteSpace = 'nowrap'; c.style.padding = '0 8px';
+    c.innerHTML = '<b id="hudClockT" style="white-space:nowrap;font-size:12px">7:00 ص</b>';
     var sp = document.getElementById('spacer');
     if (sp) top.insertBefore(c, sp); else top.appendChild(c);
   }
