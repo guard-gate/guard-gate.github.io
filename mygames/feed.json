@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T01:12:49+02:00",
+ "updated_at": "2026-12-29T01:14:44+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -22,7 +22,7 @@
     },
     {
      "name": "itch.io",
-     "count": 163
+     "count": 160
     },
     {
      "name": "Bing",
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-29T01:12:49+02:00",
+  "updated_at": "2026-12-29T01:14:44+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
