@@ -1798,6 +1798,7 @@ function buildStreet() {
   for (var bz = 48; bz > -58; bz -= 10.6) {
     for (var si = 0; si < 2; si++) {
       var side = si === 0 ? -1 : 1;
+      if (si === 1 && bz < -11 && bz > -19) { zi++; continue; }
       var v = (zi + si * 2) % 4;
       var h = 9.5 + ((zi * 5 + si * 3) % 7);
       var cx = side * 9.9;
@@ -1901,7 +1902,7 @@ function buildShopFront() {
   var front = new THREE.MeshStandardMaterial({ map: facadeTex(1), roughness: 0.9 });
   var bodyM = new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.92 });
   var b = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 11), [bodyM, bodyM, bodyM, bodyM, front, bodyM]);
-  b.position.set(11, 6, -18); g.add(b);
+  b.position.set(11, 6, -20.6); g.add(b);
 
   var signTex = tex(512, 160, function (gg, w, h) {
     gg.fillStyle = '#12251c'; gg.fillRect(0, 0, w, h);
@@ -1919,30 +1920,30 @@ function buildShopFront() {
     new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 }),
     new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 })
   ]);
-  sign.position.set(6.85, 3.9, -18); g.add(sign);
+  sign.position.set(6.85, 3.9, -20.6); g.add(sign);
   var plate2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.44), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, emissive: 0x3a2f0c, emissiveIntensity: 0.35 }));
-  plate2.position.set(6.76, 3.9, -18); plate2.rotation.y = -Math.PI / 2; g.add(plate2);
+  plate2.position.set(6.76, 3.9, -20.6); plate2.rotation.y = -Math.PI / 2; g.add(plate2);
 
   /* مظلة */
   var awnTex = tex(128, 64, function (gg, w, h) {
     for (var i = 0; i < 8; i++) { gg.fillStyle = i % 2 ? '#e6ddc6' : '#8c3a30'; gg.fillRect(i * w / 8, 0, w / 8 + 1, h); }
   }, 4, 1);
-  var awn = box(1.5, 0.08, 5.2, new THREE.MeshStandardMaterial({ map: awnTex, roughness: 0.85 }), 5.75, 3.0, -18);
+  var awn = box(1.5, 0.08, 5.2, new THREE.MeshStandardMaterial({ map: awnTex, roughness: 0.85 }), 5.75, 3.0, -20.6);
   awn.rotation.z = 0.18; g.add(awn);
 
   /* فتحة المحل بنور دافي */
   var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), new THREE.MeshBasicMaterial({ color: 0xffcf87 }));
-  doorGlow.position.set(6.94, 1.35, -18); doorGlow.rotation.y = -Math.PI / 2; g.add(doorGlow);
+  doorGlow.position.set(6.94, 1.35, -20.6); doorGlow.rotation.y = -Math.PI / 2; g.add(doorGlow);
   var doorLight = new THREE.PointLight(0xffc07a, 14, 12, 2);
-  doorLight.position.set(5.2, 1.6, -18); g.add(doorLight);
+  doorLight.position.set(5.2, 1.6, -20.6); g.add(doorLight);
 
   /* طربيزة وكراسي */
   var plastic = new THREE.MeshStandardMaterial({ color: 0x9c3b2e, roughness: 0.7 });
-  var table = box(0.9, 0.06, 0.9, plastic, 4.6, 0.7, -15.6); g.add(table);
+  var table = box(0.9, 0.06, 0.9, plastic, 4.6, 0.7, -18.0); g.add(table);
   [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].forEach(function (l) {
-    g.add(box(0.06, 0.7, 0.06, plastic, 4.6 + l[0], 0.35, -15.6 + l[1]));
+    g.add(box(0.06, 0.7, 0.06, plastic, 4.6 + l[0], 0.35, -18.0 + l[1]));
   });
-  [[4.0, -15.6], [5.2, -15.6]].forEach(function (c) {
+  [[4.0, -18.0], [5.2, -18.0]].forEach(function (c) {
     g.add(box(0.5, 0.06, 0.5, plastic, c[0], 0.46, c[1]));
     g.add(box(0.5, 0.5, 0.06, plastic, c[0], 0.72, c[1] - 0.24));
   });
@@ -2010,7 +2011,7 @@ function updateDrive(dt) {
       G.energy = Math.max(0, G.energy - 3);
       energyUI();
       ST.camFrom = { p: streetCam.position.clone(), l: new THREE.Vector3(0, 1.05, driveZ - 7) };
-      ST.camTo = { p: new THREE.Vector3(1.1, 2.15, driveZ + 5.2), l: new THREE.Vector3(6.7, 1.9, -18) };
+      ST.camTo = { p: new THREE.Vector3(2.5, 2.35, -13.2), l: new THREE.Vector3(6.6, 2.2, -20.6) };
     }
   } else if (G.phase === 'parked') {
     ST.parkedT += dt;
