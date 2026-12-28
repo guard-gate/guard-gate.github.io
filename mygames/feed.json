@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-28T08:11:53+02:00",
+ "updated_at": "2026-12-28T09:14:21+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -30,7 +30,7 @@
     },
     {
      "name": "Google",
-     "count": 2
+     "count": 3
     }
    ],
    "comments": [],
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-28T08:11:53+02:00",
+  "updated_at": "2026-12-28T09:14:21+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
