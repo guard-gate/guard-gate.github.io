@@ -1409,117 +1409,604 @@ function sleepNight() {
 }
 
 /* ---------- الشارع والعربية ---------- */
-var streetScene = null, streetCam = null, carGroup = null, driveZ = 0, driveT = 0;
+var streetScene = null, streetCam = null, carGroup = null, driveZ = 0, driveT = 0, driveV = 0;
+var ST = { traffic: [], peds: [], wheels: [], t: 0, parkedT: 0, camFrom: null, camTo: null, shopGlow: null, ready: false };
+var TEXS = {};
+
+function streetTex() {
+  if (TEXS.road) return;
+
+  /* أسفلت */
+  TEXS.road = tex(512, 512, function (g, w, h) {
+    g.fillStyle = '#4a4a4e'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 14000; i++) {
+      var v = Math.random();
+      g.fillStyle = 'rgba(' + (v < 0.5 ? '28,28,30' : '168,168,172') + ',' + (0.03 + Math.random() * 0.18) + ')';
+      g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.6, 1 + Math.random() * 2.6);
+    }
+    for (var p = 0; p < 9; p++) {
+      g.fillStyle = 'rgba(40,40,43,' + (0.18 + Math.random() * 0.3) + ')';
+      g.beginPath();
+      g.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 90, 14 + Math.random() * 60, Math.random() * 3, 0, 6.3);
+      g.fill();
+    }
+    g.strokeStyle = 'rgba(24,24,26,.55)';
+    for (var c = 0; c < 14; c++) {
+      g.lineWidth = 0.7 + Math.random() * 1.1;
+      g.beginPath();
+      var x = Math.random() * w, y = Math.random() * h;
+      g.moveTo(x, y);
+      for (var s = 0; s < 7; s++) { x += (Math.random() - 0.5) * 70; y += (Math.random() - 0.5) * 70; g.lineTo(x, y); }
+      g.stroke();
+    }
+  }, 2, 30);
+
+  /* رصيف */
+  TEXS.walk = tex(256, 256, function (g, w, h) {
+    g.fillStyle = '#b9b3a4'; g.fillRect(0, 0, w, h);
+    for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) {
+      var t = 0.86 + Math.random() * 0.2;
+      g.fillStyle = 'rgba(' + (205 * t | 0) + ',' + (198 * t | 0) + ',' + (180 * t | 0) + ',1)';
+      g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62);
+      g.fillStyle = 'rgba(120,112,96,' + (0.03 + Math.random() * 0.07) + ')';
+      g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62);
+    }
+    g.strokeStyle = 'rgba(120,114,102,.5)'; g.lineWidth = 2;
+    for (var i = 0; i <= 4; i++) {
+      g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke();
+      g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke();
+    }
+    noise(g, w, h, 700, 0.12);
+  }, 2, 34);
+
+  /* سعف نخل */
+  TEXS.frond = tex(128, 512, function (g, w, h) {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#4c6b2a'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 8); g.stroke();
+    for (var i = 0; i < 44; i++) {
+      var y = h - 10 - i * 11, len = 56 * Math.sin(Math.PI * (0.15 + 0.85 * i / 44)) + 8;
+      var a = 0.62 - i * 0.004;
+      ['left', 'right'].forEach(function (side) {
+        var dir = side === 'left' ? -1 : 1;
+        var grd = g.createLinearGradient(w / 2, y, w / 2 + dir * len, y - len * a);
+        grd.addColorStop(0, '#3f6323'); grd.addColorStop(1, '#7ea24a');
+        g.strokeStyle = grd; g.lineWidth = 3.4;
+        g.beginPath(); g.moveTo(w / 2, y);
+        g.quadraticCurveTo(w / 2 + dir * len * 0.55, y - len * a * 0.35, w / 2 + dir * len, y - len * a);
+        g.stroke();
+      });
+    }
+  }, 1, 1);
+
+  /* بياض عمارة قديمة */
+  TEXS.plasterS = tex(256, 256, function (g, w, h) {
+    g.fillStyle = '#ded5c2'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 900; i++) {
+      g.fillStyle = 'rgba(' + (150 + Math.random() * 70 | 0) + ',' + (140 + Math.random() * 60 | 0) + ',' + (120 + Math.random() * 50 | 0) + ',' + (0.05 + Math.random() * 0.14) + ')';
+      g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 16, 0, 6.3); g.fill();
+    }
+    for (var s = 0; s < 26; s++) {
+      g.strokeStyle = 'rgba(120,110,95,' + (0.05 + Math.random() * 0.1) + ')'; g.lineWidth = 1 + Math.random() * 2;
+      g.beginPath(); var x = Math.random() * w; g.moveTo(x, 0);
+      for (var y = 0; y < h; y += 32) g.lineTo(x + (Math.random() - 0.5) * 14, y);
+      g.stroke();
+    }
+    noise(g, w, h, 1400, 0.1);
+  }, 1, 1);
+}
+
+/* بيئة انعكاس بسيطة للعربية والزجاج */
+function streetEnv() {
+  if (TEXS.env) return TEXS.env;
+  var c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  var g = c.getContext('2d');
+  var sky = g.createLinearGradient(0, 0, 0, 70);
+  sky.addColorStop(0, '#4f86bd'); sky.addColorStop(0.75, '#bcd0dd'); sky.addColorStop(1, '#e6e0cd');
+  g.fillStyle = sky; g.fillRect(0, 0, 256, 70);
+  g.fillStyle = '#8f8676'; g.fillRect(0, 70, 256, 58);
+  var sun = g.createRadialGradient(196, 26, 2, 196, 26, 30);
+  sun.addColorStop(0, 'rgba(255,252,238,1)'); sun.addColorStop(1, 'rgba(255,250,230,0)');
+  g.fillStyle = sun; g.fillRect(160, 0, 96, 70);
+  var t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.encoding = THREE.sRGBEncoding;
+  TEXS.env = t;
+  return t;
+}
+
+/* واجهة عمارة: شبابيك وشرفات ومحلات في الدور الأرضي */
+var FACADE_NAMES = [['بقالة الأمانة', 'كشرى التحرير'], ['صيدلية النور', 'مخبز أبو خالد'], ['حلاق الأمل', 'عصير القصب'], ['جزارة الحاج سيد', 'بوفيه النجمة']];
+function facadeTex(v) {
+  if (TEXS['fac' + v]) return TEXS['fac' + v];
+  var base = ['#e3d9c4', '#d6c8ad', '#cfd2cf', '#dccab2'][v % 4];
+  var dark = ['#b9ab90', '#a9997c', '#a9aeab', '#bda98d'][v % 4];
+  var t = tex(512, 1024, function (g, w, h) {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    var i, x, y;
+    for (i = 0; i < 2200; i++) {
+      g.fillStyle = 'rgba(' + (150 + Math.random() * 80 | 0) + ',' + (140 + Math.random() * 70 | 0) + ',' + (115 + Math.random() * 60 | 0) + ',' + (0.03 + Math.random() * 0.1) + ')';
+      g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 18, 0, 6.3); g.fill();
+    }
+    var groundTop = 830, floors = 4, fh = groundTop / floors;
+    for (var f = 0; f < floors; f++) {
+      var fy = f * fh;
+      g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, fy + fh - 9, w, 9);
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(0, fy + fh - 11, w, 2);
+      for (var k = 0; k < 3; k++) {
+        x = 46 + k * 158; y = fy + 34;
+        var ww = 92, wh = 128;
+        /* بروز الشرفة */
+        if ((f + k + v) % 3 === 0) {
+          g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 16, y + wh + 16, ww + 32, 12);
+          g.fillStyle = dark; g.fillRect(x - 16, y + wh + 4, ww + 32, 14);
+          g.fillStyle = 'rgba(30,30,32,.55)';
+          for (var b = 0; b < 11; b++) g.fillRect(x - 14 + b * 12, y + wh - 6, 3, 12);
+        }
+        /* إطار الشباك */
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x - 7, y - 7, ww + 14, wh + 14);
+        var glass = g.createLinearGradient(x, y, x + ww, y + wh);
+        var lit = (f * 7 + k * 3 + v) % 5 === 0;
+        glass.addColorStop(0, lit ? '#6d6047' : '#2c3a44');
+        glass.addColorStop(0.55, lit ? '#8a7a5c' : '#465a68');
+        glass.addColorStop(1, lit ? '#4a4030' : '#1d2830');
+        g.fillStyle = glass; g.fillRect(x, y, ww, wh);
+        /* ضلفة وشيش */
+        g.strokeStyle = 'rgba(240,238,230,.5)'; g.lineWidth = 3;
+        g.strokeRect(x, y, ww, wh);
+        g.beginPath(); g.moveTo(x + ww / 2, y); g.lineTo(x + ww / 2, y + wh); g.stroke();
+        g.strokeStyle = 'rgba(240,238,230,.22)'; g.lineWidth = 1.5;
+        for (var s2 = 1; s2 < 6; s2++) { g.beginPath(); g.moveTo(x, y + wh * s2 / 6); g.lineTo(x + ww, y + wh * s2 / 6); g.stroke(); }
+        /* ستارة */
+        if ((f + k) % 4 === 1) {
+          g.fillStyle = 'rgba(214,200,168,.75)';
+          g.beginPath(); g.moveTo(x + ww, y); g.lineTo(x + ww - 26, y); g.quadraticCurveTo(x + ww - 34, y + wh * 0.6, x + ww - 20, y + wh); g.lineTo(x + ww, y + wh); g.fill();
+        }
+        /* تكييف */
+        if ((f * 3 + k + v) % 4 === 0) {
+          g.fillStyle = '#d8d6ce'; g.fillRect(x + ww - 34, y + wh + 16, 52, 30);
+          g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + ww - 32, y + wh + 34, 48, 4);
+          g.strokeStyle = 'rgba(120,120,118,.7)'; g.lineWidth = 1;
+          for (var a = 0; a < 5; a++) { g.beginPath(); g.moveTo(x + ww - 30, y + wh + 20 + a * 3); g.lineTo(x + ww + 14, y + wh + 20 + a * 3); g.stroke(); }
+        }
+      }
+      /* مواسير */
+      g.fillStyle = 'rgba(150,146,138,.5)'; g.fillRect(494, fy, 6, fh);
+    }
+    /* الدور الأرضي: محلات */
+    g.fillStyle = '#8d8577'; g.fillRect(0, groundTop, w, h - groundTop);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, groundTop, w, 8);
+    for (var sh = 0; sh < 2; sh++) {
+      var sx = 12 + sh * 250, sw = 238;
+      g.fillStyle = '#2a2520'; g.fillRect(sx + 10, groundTop + 96, sw - 20, h - groundTop - 96);
+      var inG = g.createLinearGradient(0, groundTop + 96, 0, h);
+      inG.addColorStop(0, '#6b5a3e'); inG.addColorStop(1, '#3a3226');
+      g.fillStyle = inG; g.fillRect(sx + 18, groundTop + 106, sw - 36, h - groundTop - 106);
+      /* مظلة */
+      for (var st = 0; st < 9; st++) {
+        g.fillStyle = st % 2 ? '#c9bda4' : (v % 2 ? '#8a3a30' : '#3d5a44');
+        g.fillRect(sx + 6 + st * (sw - 12) / 9, groundTop + 46, (sw - 12) / 9 + 1, 46);
+      }
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx + 6, groundTop + 88, sw - 12, 8);
+      /* لافتة */
+      g.fillStyle = v % 2 ? '#1e2a33' : '#2a2118'; g.fillRect(sx + 6, groundTop + 8, sw - 12, 38);
+      g.fillStyle = v % 2 ? '#ffd34d' : '#f0e6cf';
+      g.font = 'bold 27px Tahoma,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(FACADE_NAMES[v % 4][sh], sx + sw / 2, groundTop + 28);
+      /* كراتين وسلع */
+      g.fillStyle = 'rgba(180,150,110,.9)';
+      for (var cr = 0; cr < 3; cr++) g.fillRect(sx + 24 + cr * 30, h - 60 - (cr % 2) * 20, 26, 26 + (cr % 2) * 20);
+    }
+    /* بلاعة ووساخة عند الأرض */
+    g.fillStyle = 'rgba(60,55,45,.35)'; g.fillRect(0, h - 26, w, 26);
+  }, 1, 1);
+  TEXS['fac' + v] = t;
+  return t;
+}
+
+/* ---------- العربية ---------- */
+var CARMAT = {};
+function carPaint(hex) {
+  var k = 'p' + hex;
+  if (!CARMAT[k]) CARMAT[k] = new THREE.MeshPhysicalMaterial({
+    color: hex, metalness: 0.62, roughness: 0.26, clearcoat: 1.0, clearcoatRoughness: 0.1,
+    envMap: streetEnv(), envMapIntensity: 1.0
+  });
+  return CARMAT[k];
+}
+function carGlass() {
+  if (!CARMAT.glass) CARMAT.glass = new THREE.MeshPhysicalMaterial({
+    color: 0x0d151b, metalness: 0.25, roughness: 0.05, transparent: true, opacity: 0.88,
+    envMap: streetEnv(), envMapIntensity: 1.4
+  });
+  return CARMAT.glass;
+}
+function carBodyGeo() {
+  if (CARMAT.bodyGeo) return CARMAT.bodyGeo;
+  var s = new THREE.Shape();
+  s.moveTo(-2.02, 0.30);
+  s.lineTo(-2.10, 0.56);
+  s.quadraticCurveTo(-2.10, 0.80, -1.82, 0.86);
+  s.quadraticCurveTo(-1.34, 0.92, -1.02, 1.22);
+  s.quadraticCurveTo(-0.74, 1.36, -0.30, 1.38);
+  s.lineTo(0.42, 1.38);
+  s.quadraticCurveTo(0.80, 1.36, 0.98, 1.10);
+  s.quadraticCurveTo(1.26, 0.94, 1.70, 0.90);
+  s.quadraticCurveTo(2.04, 0.86, 2.08, 0.60);
+  s.lineTo(2.08, 0.34);
+  s.lineTo(1.55, 0.26);
+  s.lineTo(-1.55, 0.26);
+  s.closePath();
+  var g = new THREE.ExtrudeGeometry(s, { depth: 1.58, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 12, steps: 1 });
+  g.translate(0, 0, -0.79);
+  g.rotateY(Math.PI / 2);
+  g.computeVertexNormals();
+  CARMAT.bodyGeo = g;
+  return g;
+}
+function wheelMesh(r, thick) {
+  var grp = new THREE.Group();
+  var tg = new THREE.CylinderGeometry(r, r, thick, 18);
+  tg.rotateZ(Math.PI / 2);
+  var tire = new THREE.Mesh(tg, CARMAT.tire || (CARMAT.tire = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.92, metalness: 0.02 })));
+  grp.add(tire);
+  var rg = new THREE.CylinderGeometry(r * 0.62, r * 0.62, thick * 1.02, 16);
+  rg.rotateZ(Math.PI / 2);
+  var rim = new THREE.Mesh(rg, CARMAT.rim || (CARMAT.rim = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, metalness: 0.85, roughness: 0.32, envMap: streetEnv(), envMapIntensity: 0.8 })));
+  grp.add(rim);
+  var hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, thick * 1.1, 10).rotateZ(Math.PI / 2), CARMAT.hub || (CARMAT.hub = new THREE.MeshStandardMaterial({ color: 0x6d7075, metalness: 0.7, roughness: 0.4 })));
+  grp.add(hub);
+  return grp;
+}
+function buildCar(colorHex) {
+  var g = new THREE.Group();
+  var paint = carPaint(colorHex || 0x2f6f8f);
+  var glass = carGlass();
+  var dark = CARMAT.dark || (CARMAT.dark = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.55, metalness: 0.3 }));
+
+  var body = new THREE.Mesh(carBodyGeo(), paint);
+  g.add(body);
+
+  /* شبابيك */
+  [-1, 1].forEach(function (sd) {
+    var side = box(0.03, 0.34, 1.44, glass, sd * 0.885, 1.06, 0.06);
+    side.material = glass; g.add(side);
+    var pil = box(0.04, 0.36, 0.07, paint, sd * 0.888, 1.06, 0.30);
+    g.add(pil);
+    /* مرايا */
+    var mir = box(0.16, 0.1, 0.1, paint, sd * 0.98, 1.02, -0.62);
+    g.add(mir);
+    var mirG = box(0.03, 0.08, 0.08, glass, sd * 1.06, 1.02, -0.62);
+    g.add(mirG);
+    /* إكصدام جانبي */
+    g.add(box(0.05, 0.09, 2.6, dark, sd * 0.9, 0.44, 0.0));
+    /* مقابض */
+    g.add(box(0.03, 0.05, 0.22, CARMAT.chrome || (CARMAT.chrome = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.9, roughness: 0.22 })), sd * 0.9, 0.86, -0.1));
+    g.add(box(0.03, 0.05, 0.22, CARMAT.chrome, sd * 0.9, 0.86, 0.95));
+  });
+
+  /* إزاز أمامي وخلفي */
+  var wind = box(1.5, 0.03, 0.78, glass, 0, 1.19, -0.75);
+  wind.rotation.x = -0.66; g.add(wind);
+  var rear = box(1.46, 0.03, 0.7, glass, 0, 1.19, 0.86);
+  rear.rotation.x = 0.62; g.add(rear);
+
+  /* عجل */
+  var wheels = [];
+  [[-0.84, -1.36], [0.84, -1.36], [-0.84, 1.4], [0.84, 1.4]].forEach(function (w) {
+    var wm = wheelMesh(0.35, 0.24);
+    wm.position.set(w[0], 0.35, w[1]);
+    g.add(wm); wheels.push(wm);
+  });
+  g.userData.wheels = wheels;
+
+  /* أنوار وشبكة ولوحات */
+  var head = CARMAT.head || (CARMAT.head = new THREE.MeshStandardMaterial({ color: 0xfffdf0, emissive: 0xfff3d0, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.1 }));
+  [-0.58, 0.58].forEach(function (x) {
+    var hl = box(0.42, 0.17, 0.1, head, x, 0.76, -2.06);
+    g.add(hl);
+  });
+  g.add(box(1.34, 0.2, 0.08, dark, 0, 0.62, -2.08));
+  g.add(box(0.72, 0.13, 0.04, CARMAT.plate || (CARMAT.plate = new THREE.MeshStandardMaterial({ color: 0xe9e6d8, roughness: 0.7 })), 0, 0.45, -2.11));
+  var tail = CARMAT.tail || (CARMAT.tail = new THREE.MeshStandardMaterial({ color: 0x8e1410, emissive: 0xd0231a, emissiveIntensity: 0.4, roughness: 0.3 }));
+  [-0.62, 0.62].forEach(function (x) { g.add(box(0.4, 0.16, 0.08, tail, x, 0.78, 2.06)); });
+  g.add(box(0.72, 0.13, 0.04, CARMAT.plate, 0, 0.5, 2.09));
+  /* ظل تحت العربية */
+  var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.0), new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, opacity: 0.55, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
+  return g;
+}
+
+function skyTexS() {
+  if (TEXS.sky) return TEXS.sky;
+  TEXS.sky = tex(8, 256, function (g, w, h) {
+    var gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#2c6ba6'); gr.addColorStop(0.4, '#79a5c8');
+    gr.addColorStop(0.66, '#c3cbc4'); gr.addColorStop(0.86, '#e3d9c0'); gr.addColorStop(1, '#efe6cf');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }, 1, 1);
+  return TEXS.sky;
+}
+
 function buildStreet() {
   if (streetScene) return;
+  streetTex();
   streetScene = new THREE.Scene();
-  streetScene.background = new THREE.Color(0x0a0f18);
-  streetScene.fog = new THREE.Fog(0x0a0f18, 22, 62);
-  streetCam = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 140);
-  streetScene.add(new THREE.HemisphereLight(0x9fb6d6, 0x241d16, 1.25));
-  var moon = new THREE.DirectionalLight(0xaecbe8, 1.05);
-  moon.position.set(-10, 16, 9); streetScene.add(moon);
+  streetScene.background = new THREE.Color(0xa8bccd);
+  streetScene.fog = new THREE.Fog(0xcbc9ba, 42, 130);
+  streetCam = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 220);
 
-  var asphalt = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.96 });
-  var lineMat = new THREE.MeshStandardMaterial({ color: 0xd9d5c5, roughness: 0.85 });
-  var kerb = new THREE.MeshStandardMaterial({ color: 0x8b8678, roughness: 0.92 });
-  var winLit = new THREE.MeshBasicMaterial({ color: 0xffc06a });
-  var winOff = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.6 });
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(160, 20, 14), new THREE.MeshBasicMaterial({ map: skyTexS(), side: THREE.BackSide, fog: false }));
+  streetScene.add(sky);
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.shadow, color: 0xfff6e2, transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
+  glow.scale.set(26, 26, 1); glow.position.set(30, 46, 90); streetScene.add(glow);
 
-  streetScene.add(box(7.4, 0.04, 96, asphalt, 0, 0, -22));
-  for (var z = 16; z > -56; z -= 6.5) streetScene.add(box(0.15, 0.012, 2.6, lineMat, 0, 0.03, z));
-  [-4.7, 4.7].forEach(function (x) { streetScene.add(box(2.3, 0.18, 96, kerb, x, 0.07, -22)); });
+  streetScene.add(new THREE.HemisphereLight(0xd2e3f4, 0x6d6252, 1.1));
+  var sun = new THREE.DirectionalLight(0xfff0d4, 2.7); sun.position.set(16, 24, 20); streetScene.add(sun);
+  var fill = new THREE.DirectionalLight(0xbfd4ea, 0.75); fill.position.set(-16, 12, -20); streetScene.add(fill);
 
-  /* عمارات على الجانبين */
-  var bm = [MAT.wall, MAT.paint, new THREE.MeshStandardMaterial({ color: 0x6e6455, roughness: 0.95 })];
-  [-1, 1].forEach(function (side) {
-    for (var bz = 14; bz > -54; bz -= 9) {
-      var h = 4.5 + ((bz * 7 + side * 3) % 5);
-      var w = 6.2, d = 6;
-      var g = box(w, h, d, bm[Math.abs(Math.round(bz)) % 3], side * 8.2, h / 2, bz);
-      streetScene.add(g);
-      /* شبابيك مولعة على الوش اللي بيبص على الشارع */
-      for (var wy = 1.6; wy < h - 0.8; wy += 1.7) {
-        for (var wz = -2.2; wz <= 2.2; wz += 1.6) {
-          var lit = ((Math.round(bz) + Math.round(wy * 10) + Math.round(wz * 10)) % 3) !== 0;
-          streetScene.add(box(0.06, 0.75, 0.85, lit ? winLit : winOff, side * 5.06, wy, bz + wz));
+  var roadMat = new THREE.MeshStandardMaterial({ map: TEXS.road, roughness: 0.95, metalness: 0.03, color: 0x9d9da2 });
+  var walkMat = new THREE.MeshStandardMaterial({ map: TEXS.walk, roughness: 0.92, metalness: 0.02, color: 0xa8a294 });
+  var kerbMat = new THREE.MeshStandardMaterial({ color: 0x9c988c, roughness: 0.9 });
+  var whiteMat = new THREE.MeshStandardMaterial({ color: 0xd9d3bd, roughness: 0.8 });
+  var roofMat = new THREE.MeshStandardMaterial({ map: TEXS.plasterS, color: 0xa9a293, roughness: 0.95 });
+
+  /* الأرض */
+  streetScene.add(box(8.2, 0.06, 170, roadMat, 0, 0, -10));
+  [-1, 1].forEach(function (sd) {
+    streetScene.add(box(2.5, 0.18, 170, walkMat, sd * 5.35, 0.09, -10));
+    streetScene.add(box(0.32, 0.2, 170, kerbMat, sd * 4.06, 0.1, -10));
+    for (var kz = 46; kz > -70; kz -= 3.2) {
+      streetScene.add(box(0.34, 0.04, 1.6, whiteMat, sd * 4.06, 0.21, kz));
+    }
+    streetScene.add(box(0.12, 0.02, 168, whiteMat, sd * 3.55, 0.035, -10));
+  });
+  for (var lz = 44; lz > -66; lz -= 7) streetScene.add(box(0.15, 0.02, 3.4, whiteMat, 0, 0.035, lz));
+  [-1.9, 1.9].forEach(function (x) {
+    for (var mz = 30; mz > -50; mz -= 22) {
+      var mh = cyl(0.34, 0.34, 0.02, 14, new THREE.MeshStandardMaterial({ color: 0x3c3d40, roughness: 0.8, metalness: 0.4 }), x, 0.04, mz);
+      streetScene.add(mh);
+    }
+  });
+
+  /* العمارات */
+  function facMat(v) {
+    var m = new THREE.MeshStandardMaterial({ map: facadeTex(v), roughness: 0.9, metalness: 0.02 });
+    return [m, m, roofMat, roofMat, m, m];
+  }
+  var FACMATS = [facMat(0), facMat(1), facMat(2), facMat(3)];
+  var zi = 0;
+  for (var bz = 48; bz > -58; bz -= 10.6) {
+    for (var si = 0; si < 2; si++) {
+      var side = si === 0 ? -1 : 1;
+      var v = (zi + si * 2) % 4;
+      var h = 9.5 + ((zi * 5 + si * 3) % 7);
+      var cx = side * 9.9;
+      var bb = new THREE.Mesh(new THREE.BoxGeometry(7, h, 9.8), FACMATS[v]);
+      bb.position.set(cx, h / 2, bz - 5);
+      streetScene.add(bb);
+      if (bz < 34 && bz > -34) {
+        for (var fy = 3.1; fy < h - 1.2; fy += 2.9) {
+          var slab = box(1.15, 0.12, 2.8, roofMat, side * 5.9, fy, bz - 5);
+          streetScene.add(slab);
+          streetScene.add(box(0.08, 0.55, 2.8, new THREE.MeshStandardMaterial({ color: 0x2f3236, roughness: 0.6, metalness: 0.4 }), side * 5.35, fy + 0.32, bz - 5));
         }
       }
     }
-  });
+    zi++;
+  }
 
-  /* نخل */
-  [-5.9, 5.9].forEach(function (x) {
-    for (var pz = 10; pz > -50; pz -= 15) {
-      streetScene.add(cyl(0.13, 0.19, 3.4, 8, MAT.wood, x, 1.7, pz));
-      for (var f = 0; f < 7; f++) {
-        var a = (f / 7) * Math.PI * 2;
-        var fr = box(0.14, 0.05, 1.5, new THREE.MeshStandardMaterial({ color: 0x2f4a22, roughness: 0.9 }), x + Math.cos(a) * 0.55, 3.5, pz + Math.sin(a) * 0.55);
-        fr.rotation.y = -a; fr.rotation.x = 0.42;
+  /* النخل */
+  for (var pz = 40; pz > -60; pz -= 13) {
+    for (var pi = 0; pi < 2; pi++) {
+      var px = (pi === 0 ? -1 : 1) * 5.6;
+      var pzz = pz + (pi === 0 ? 0 : -6.5);
+      var trunk = cyl(0.15, 0.24, 4.8, 9, new THREE.MeshStandardMaterial({ map: TEXS.plasterS, color: 0x8a7350, roughness: 0.95 }), px, 2.4, pzz);
+      trunk.rotation.z = (pi === 0 ? 0.03 : -0.03);
+      streetScene.add(trunk);
+      for (var f = 0; f < 9; f++) {
+        var ang = (f / 9) * Math.PI * 2 + (pz * 0.3);
+        var fr = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.5), new THREE.MeshStandardMaterial({ map: TEXS.frond, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 }));
+        fr.position.set(px + Math.cos(ang) * 0.62, 4.9 + Math.sin(f * 1.7) * 0.06, pzz + Math.sin(ang) * 0.62);
+        fr.rotation.y = -ang + Math.PI / 2;
+        fr.rotation.x = -1.02 - Math.random() * 0.22;
+        fr.rotation.z = Math.cos(ang) * 0.2;
         streetScene.add(fr);
       }
+      streetScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshStandardMaterial({ color: 0x6b5a2e, roughness: 0.9 })).translateX(px).translateY(4.72).translateZ(pzz));
     }
-  });
+  }
 
   /* أعمدة نور */
-  [-5.2, 5.2].forEach(function (x) {
-    for (var lz = 4; lz > -48; lz -= 18) {
-      streetScene.add(cyl(0.07, 0.09, 4.2, 8, MAT.steelDark, x, 2.1, lz));
-      streetScene.add(box(0.5, 0.08, 0.2, MAT.steelDark, x - Math.sign(x) * 0.24, 4.2, lz));
-      streetScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd79a })).translateX(x - Math.sign(x) * 0.42).translateY(4.12).translateZ(lz));
-    }
-  });
-  var lamp = new THREE.PointLight(0xffcf8a, 12, 16, 2);
-  lamp.position.set(0, 4.0, 0); streetScene.add(lamp);
+  for (var lz2 = 30; lz2 > -52; lz2 -= 20) {
+    [-1, 1].forEach(function (sd) {
+      var px2 = sd * 4.62;
+      streetScene.add(cyl(0.08, 0.11, 5.0, 8, new THREE.MeshStandardMaterial({ color: 0x6d7075, roughness: 0.5, metalness: 0.6 }), px2, 2.5, lz2));
+      streetScene.add(box(0.9, 0.09, 0.14, new THREE.MeshStandardMaterial({ color: 0x6d7075, roughness: 0.5, metalness: 0.6 }), px2 - sd * 0.42, 4.96, lz2));
+      streetScene.add(box(0.42, 0.1, 0.24, new THREE.MeshStandardMaterial({ color: 0xdcd8cc, roughness: 0.4, metalness: 0.3 }), px2 - sd * 0.8, 4.9, lz2));
+    });
+  }
 
-  /* العربية */
-  carGroup = new THREE.Group();
-  var bodyMat = new THREE.MeshStandardMaterial({ color: 0x2f6f8f, metalness: 0.55, roughness: 0.42 });
-  var glassMat = new THREE.MeshStandardMaterial({ color: 0x101820, metalness: 0.4, roughness: 0.18 });
-  carGroup.add(box(1.78, 0.5, 4.1, bodyMat, 0, 0.62, 0));
-  carGroup.add(box(1.6, 0.46, 2.0, glassMat, 0, 1.08, -0.15));
-  carGroup.add(box(1.62, 0.12, 2.0, bodyMat, 0, 1.32, -0.15));
-  carGroup.add(box(1.8, 0.14, 0.5, bodyMat, 0, 0.42, 2.0));
-  carGroup.add(box(1.8, 0.14, 0.5, bodyMat, 0, 0.42, -2.0));
-  var wheelMat = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.9 });
-  [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.35], [0.85, -1.35]].forEach(function (w) {
-    var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14), wheelMat);
-    wh.rotation.z = Math.PI / 2; wh.position.set(w[0], 0.33, w[1]); carGroup.add(wh);
+  /* محلات على الرصيف: كراتين وصناديق */
+  for (var cz = 26; cz > -50; cz -= 17) {
+    var sd2 = (cz % 2 === 0) ? 1 : -1;
+    streetScene.add(box(0.7, 0.55, 0.6, new THREE.MeshStandardMaterial({ color: 0xa88a5c, roughness: 0.92 }), sd2 * 5.1, 0.46, cz));
+    streetScene.add(box(0.5, 0.4, 0.5, new THREE.MeshStandardMaterial({ color: 0x8d6f46, roughness: 0.92 }), sd2 * 5.1, 0.94, cz + 0.15));
+  }
+
+  /* عربيات واقفة */
+  [[3.05, 18, 0x8f9296], [-3.05, -4, 0x2f3b46], [3.05, -30, 0xb4b0a6]].forEach(function (p) {
+    var pc = buildCar(p[2]);
+    pc.position.set(p[0], 0, p[1]);
+    pc.rotation.y = p[0] > 0 ? Math.PI : 0;
+    streetScene.add(pc);
   });
-  var headMat = new THREE.MeshBasicMaterial({ color: 0xfff3d0 });
-  carGroup.add(box(0.34, 0.16, 0.06, headMat, -0.6, 0.66, 2.06));
-  carGroup.add(box(0.34, 0.16, 0.06, headMat, 0.6, 0.66, 2.06));
-  carGroup.add(box(0.3, 0.12, 0.06, new THREE.MeshBasicMaterial({ color: 0xff3b2a }), -0.62, 0.66, -2.06));
-  carGroup.add(box(0.3, 0.12, 0.06, new THREE.MeshBasicMaterial({ color: 0xff3b2a }), 0.62, 0.66, -2.06));
-  var beam = new THREE.PointLight(0xfff0c8, 8, 14, 2);
-  beam.position.set(0, 0.7, 2.4); carGroup.add(beam);
+
+  /* عربيات ماشية */
+  ST.traffic = [];
+  [[-2.15, -46, 11, 0x1f3d2a], [-2.15, -78, 12, 0x7a1f1f], [2.15, -22, -9, 0x2b2f36], [2.15, -58, -8, 0xa8a49a]].forEach(function (t) {
+    var tc = buildCar(t[3]);
+    tc.position.set(t[0], 0, t[1]);
+    tc.rotation.y = t[2] > 0 ? 0 : Math.PI;
+    streetScene.add(tc);
+    ST.traffic.push({ g: tc, z: t[1], v: t[2] });
+  });
+
+  /* المشاة */
+  ST.peds = [];
+  var PED_SPOTS = [{ i: 0, x: -5.5, z: 12, d: 1 }, { i: 2, x: 5.4, z: -2, d: -1 }, { i: 1, x: -5.4, z: -22, d: 1 }];
+  PED_SPOTS.forEach(function (sp) {
+    instantiate(sp.i, function (m) {
+      if (!m) return;
+      var root = new THREE.Group(); root.add(m.root); root.add(blobShadow(0.95));
+      root.position.set(sp.x, 0.18, sp.z);
+      root.rotation.y = sp.d > 0 ? 0 : Math.PI;
+      streetScene.add(root);
+      if (m.walk) m.walk.timeScale = 0.9;
+      ST.peds.push({ root: root, mixer: m.mixer, x: sp.x, z: sp.z, d: sp.d });
+    });
+  });
+
+  /* محل الطعمية في آخر الشارع */
+  buildShopFront();
+
+  /* العربية بتاعة اللاعب */
+  carGroup = buildCar(0x1e5f7a);
+  carGroup.rotation.y = Math.PI;
   streetScene.add(carGroup);
+  ST.ready = true;
+}
+
+function buildShopFront() {
+  var g = new THREE.Group();
+  var front = new THREE.MeshStandardMaterial({ map: facadeTex(1), roughness: 0.9 });
+  var bodyM = new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.92 });
+  var b = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 11), [bodyM, bodyM, bodyM, bodyM, front, bodyM]);
+  b.position.set(11, 6, -18); g.add(b);
+
+  var signTex = tex(512, 160, function (gg, w, h) {
+    gg.fillStyle = '#12251c'; gg.fillRect(0, 0, w, h);
+    gg.strokeStyle = '#e8c65a'; gg.lineWidth = 6; gg.strokeRect(8, 8, w - 16, h - 16);
+    gg.fillStyle = '#f5d97a'; gg.font = 'bold 66px Tahoma,Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle';
+    gg.fillText('ملك الطعمية', w / 2, 66);
+    gg.fillStyle = '#e6e0cd'; gg.font = 'bold 30px Tahoma,Arial';
+    gg.fillText('فول وطعمية على أصوله', w / 2, 122);
+  }, 1, 1);
+  var sign = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 4.8), [
+    new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, emissive: 0x554417, emissiveIntensity: 0.5 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f1a14, roughness: 0.7 })
+  ]);
+  sign.position.set(6.85, 3.9, -18); g.add(sign);
+  var plate2 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.44), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, emissive: 0x3a2f0c, emissiveIntensity: 0.35 }));
+  plate2.position.set(6.76, 3.9, -18); plate2.rotation.y = -Math.PI / 2; g.add(plate2);
+
+  /* مظلة */
+  var awnTex = tex(128, 64, function (gg, w, h) {
+    for (var i = 0; i < 8; i++) { gg.fillStyle = i % 2 ? '#e6ddc6' : '#8c3a30'; gg.fillRect(i * w / 8, 0, w / 8 + 1, h); }
+  }, 4, 1);
+  var awn = box(1.5, 0.08, 5.2, new THREE.MeshStandardMaterial({ map: awnTex, roughness: 0.85 }), 5.75, 3.0, -18);
+  awn.rotation.z = 0.18; g.add(awn);
+
+  /* فتحة المحل بنور دافي */
+  var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), new THREE.MeshBasicMaterial({ color: 0xffcf87 }));
+  doorGlow.position.set(6.94, 1.35, -18); doorGlow.rotation.y = -Math.PI / 2; g.add(doorGlow);
+  var doorLight = new THREE.PointLight(0xffc07a, 14, 12, 2);
+  doorLight.position.set(5.2, 1.6, -18); g.add(doorLight);
+
+  /* طربيزة وكراسي */
+  var plastic = new THREE.MeshStandardMaterial({ color: 0x9c3b2e, roughness: 0.7 });
+  var table = box(0.9, 0.06, 0.9, plastic, 4.6, 0.7, -15.6); g.add(table);
+  [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].forEach(function (l) {
+    g.add(box(0.06, 0.7, 0.06, plastic, 4.6 + l[0], 0.35, -15.6 + l[1]));
+  });
+  [[4.0, -15.6], [5.2, -15.6]].forEach(function (c) {
+    g.add(box(0.5, 0.06, 0.5, plastic, c[0], 0.46, c[1]));
+    g.add(box(0.5, 0.5, 0.06, plastic, c[0], 0.72, c[1] - 0.24));
+  });
+  streetScene.add(g);
+  ST.shopGlow = doorLight;
 }
 
 function startDrive() {
   buildStreet();
   homePanel.style.display = 'none';
   G.phase = 'drive';
-  driveZ = 14; driveT = 0;
+  driveZ = 34; driveT = 0; driveV = 0; ST.parkedT = 0; ST.done = false;
+  ST.camFrom = null; ST.camTo = null;
   carGroup.position.set(0, 0, driveZ);
   carGroup.rotation.y = Math.PI;
-  streetCam.position.set(0, 2.35, driveZ + 6.4);
-  streetCam.lookAt(0, 1.1, driveZ - 3);
+  streetCam.position.set(0, 2.35, driveZ + 7.4);
+  streetCam.lookAt(0, 1.05, driveZ - 6);
 }
+
 function updateDrive(dt) {
   if (!carGroup) return;
-  driveT += dt;
-  var target = -3.5;
-  driveZ += (target - driveZ) * Math.min(1, dt * 1.35);
-  carGroup.position.z = driveZ;
-  carGroup.position.y = Math.sin(driveT * 9) * 0.006;
-  streetCam.position.set(0, 2.35, driveZ + 6.4);
-  streetCam.lookAt(0, 1.05, driveZ - 3.2);
-  if (driveZ < target + 0.15) {
-    G.phase = 'parked';
-    G.energy = Math.max(0, G.energy - 3);
-    energyUI();
-    setTimeout(function () { openShop(); }, 650);
+  ST.t += dt;
+  var i, p;
+
+  /* عربيات الشارع */
+  for (i = 0; i < ST.traffic.length; i++) {
+    p = ST.traffic[i];
+    p.z += p.v * dt;
+    if (p.v > 0 && p.z > 70) p.z = -110;
+    if (p.v < 0 && p.z < -110) p.z = 70;
+    p.g.position.z = p.z;
+    var whs = p.g.userData.wheels || [];
+    for (var w = 0; w < whs.length; w++) whs[w].rotation.x -= p.v * dt / 0.35;
+  }
+  /* المشاة */
+  for (i = 0; i < ST.peds.length; i++) {
+    p = ST.peds[i];
+    p.z += p.d * 1.15 * dt;
+    if (p.z > 40) p.z = -50;
+    if (p.z < -50) p.z = 40;
+    p.root.position.z = p.z;
+    if (p.mixer) p.mixer.update(dt);
+  }
+
+  if (G.phase === 'drive') {
+    driveT += dt;
+    /* تعجيل ثم سرعة ثابتة ثم فرملة عند المحل */
+    var stopAt = -14.2;
+    var gap = driveZ - stopAt;
+    var want = gap > 9 ? 12.5 : Math.max(0, gap * 1.25);
+    if (driveT < 1.1) want = Math.min(want, driveT * 9);
+    driveV += (want - driveV) * Math.min(1, dt * (want > driveV ? 1.5 : 3.4));
+    driveZ -= driveV * dt;
+    carGroup.position.z = driveZ;
+    carGroup.position.y = Math.sin(driveT * 7.5) * 0.012 + Math.sin(driveT * 2.1) * 0.008;
+    var cw = carGroup.userData.wheels || [];
+    for (var k = 0; k < cw.length; k++) cw[k].rotation.x -= driveV * dt / 0.35;
+    /* الكاميرا ورا العربية بتهتز خفيف */
+    var camZ = driveZ + 7.2;
+    streetCam.position.set(Math.sin(driveT * 1.7) * 0.035, 2.34 + Math.sin(driveT * 3.1) * 0.018, camZ);
+    streetCam.lookAt(Math.sin(driveT * 0.9) * 0.15, 1.05, driveZ - 7);
+    if (gap < 0.5 && driveV < 0.7) {
+      G.phase = 'parked';
+      ST.parkedT = 0;
+      G.energy = Math.max(0, G.energy - 3);
+      energyUI();
+      ST.camFrom = { p: streetCam.position.clone(), l: new THREE.Vector3(0, 1.05, driveZ - 7) };
+      ST.camTo = { p: new THREE.Vector3(1.1, 2.15, driveZ + 5.2), l: new THREE.Vector3(6.7, 1.9, -18) };
+    }
+  } else if (G.phase === 'parked') {
+    ST.parkedT += dt;
+    var t = Math.min(1, ST.parkedT / 1.3);
+    var e = t * t * (3 - 2 * t);
+    if (ST.camFrom && ST.camTo) {
+      streetCam.position.lerpVectors(ST.camFrom.p, ST.camTo.p, e);
+      var lk = new THREE.Vector3().lerpVectors(ST.camFrom.l, ST.camTo.l, e);
+      streetCam.lookAt(lk);
+    }
+    if (ST.shopGlow) ST.shopGlow.intensity = 14 + Math.sin(ST.t * 3) * 1.2;
+    if (ST.parkedT > 2.05 && !ST.done) {
+      ST.done = true;
+      openShop();
+    }
   }
 }
 
