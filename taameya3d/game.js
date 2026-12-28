@@ -1998,7 +1998,7 @@ function tryCarModel(fallback, tries) {
     var size = bb.getSize(new THREE.Vector3());
     var longest = Math.max(size.x, size.z) || 1;
     holder.scale.setScalar(4.35 / longest);
-    if (size.x > size.z) holder.rotation.y = Math.PI / 2;
+    holder.rotation.y = (size.x > size.z ? Math.PI / 2 : 0) + Math.PI;
     bb.setFromObject(holder);
     var ctr = bb.getCenter(new THREE.Vector3());
     holder.position.x -= ctr.x;
@@ -2483,7 +2483,7 @@ $('#btnNext').addEventListener('click', function () {
 
 preloadCar();
 var crEl = document.getElementById('credit');
-if (crEl && crEl.textContent.indexOf('Car Concept') < 0) crEl.textContent += ' \u00b7 \u0639\u0631\u0628\u064a\u0629: Car Concept (CC-BY 4.0)';
+if (crEl && crEl.textContent.indexOf('Quaternius') < 0) crEl.textContent += ' \u00b7 \u0639\u0631\u0628\u064a\u0629: Quaternius (CC0)';
 
 window.__game = { G: G, STA: STA, scene: scene, camera: camera, renderer: renderer, car: function () { return carGroup; }, street: function () { return { sc: streetScene, cam: streetCam }; }, endDay: endDay, startDay: startDay,
   home: function () { return { scene: homeScene, cam: homeCam, lamp: homeLamp, glow: homeGlow }; } };
