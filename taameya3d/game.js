@@ -1896,6 +1896,7 @@ function buildStreet() {
   carGroup.rotation.y = 0;
   streetScene.add(carGroup);
   var fallback = buildCar(0x16374d);
+  carGroup.userData.fallback = fallback;
   carGroup.add(fallback);
   tryCarModel(fallback);
   ST.ready = true;
@@ -1964,12 +1965,16 @@ var CAR_GLB = null, CAR_WANTED = false;
 function preloadCar() {
   if (CAR_GLB || CAR_WANTED) return;
   CAR_WANTED = true;
-  fetch('car.glb').then(function (r) { return r.arrayBuffer(); }).then(function (b) { CAR_GLB = b; }).catch(function () {});
+  fetch('car.glb').then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+    CAR_GLB = b; CAR_WANTED = false;
+    if (carGroup && !carGroup.userData.model) tryCarModel(carGroup.userData.fallback);
+  }).catch(function () { CAR_WANTED = false; });
 }
-function tryCarModel(fallback) {
+function tryCarModel(fallback, tries) {
+  tries = tries || 0;
   if (!CAR_GLB) {
     preloadCar();
-    setTimeout(function () { if (CAR_GLB && carGroup) tryCarModel(fallback); }, 1200);
+    if (tries < 40) setTimeout(function () { if (carGroup) tryCarModel(fallback, tries + 1); }, 500);
     return;
   }
   gltfLoader.parse(CAR_GLB, '', function (gltf) {
