@@ -40,6 +40,15 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0d1117;colo
 #toolbar .btn span{font-size:11px}
 #topbar .btn{display:flex;align-items:center;gap:5px}
 #topbar .btn span{font-size:12px}
+#topbar .btn.mini{width:34px;min-width:34px;padding:0;justify-content:center}
+#topbar .btn[disabled]{opacity:.35}
+#sceneName{flex:1;min-width:120px;background:#12161c;border:1px solid #2b323c;border-radius:10px;color:#e7edf4;padding:9px 10px;font-size:12px;font-family:inherit}
+#sceneList{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+.sceneRow{display:flex;align-items:center;gap:6px;background:#1b2028;border:1px solid #2b323c;border-radius:10px;padding:6px 8px}
+.sceneRow b{flex:1;font-size:12px;font-weight:600;color:#dfe6ee}
+.sceneRow small{color:#8b95a3;font-size:10px}
+.sceneRow .btn{min-width:auto;padding:6px 9px;font-size:11px;flex:0 0 auto}
+#sceneList .empty{font-size:11px;color:#7d8794;margin:4px 0}
 #btnJump svg{display:block;margin:0 auto}
 .sheet{position:absolute;inset-inline:0;bottom:0;max-height:62%;overflow-y:auto;background:#161b23;
   border-top:1px solid #2c3542;border-radius:16px 16px 0 0;padding:12px;transform:translateY(105%);
@@ -95,6 +104,8 @@ body.playing #crosshair{display:block}
   <header id="topbar">
     <div id="brand">محرك MAZZIX<small>محرر 3D - مرحلة 2</small></div>
     <div id="spacer"></div>
+    <button class="btn mini" id="btnUndo" title="تراجع" aria-label="تراجع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 0 12h-1"/></svg></button>
+    <button class="btn mini" id="btnRedo" title="إعادة" aria-label="إعادة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5"/><path d="M20 12h-9a6 6 0 0 0 0 12h1"/></svg></button>
     <button class="btn" id="btnAdd"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></button>
     <button class="btn" id="btnDay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg><span id="dayLbl">نهار</span></button>
     <button class="btn" id="btnScene"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span>مشهد</span></button>
@@ -129,9 +140,10 @@ body.playing #crosshair{display:block}
     <div class="sheet" id="sheetScene">
       <h3>المشهد</h3>
       <div class="row">
-        <button class="btn" id="btnSave">حفظ على الجهاز</button>
-        <button class="btn" id="btnLoad">تحميل المحفوظ</button>
+        <input id="sceneName" placeholder="اسم المشهد" autocomplete="off">
+        <button class="btn" id="btnSaveScene">احفظ المشهد</button>
       </div>
+      <div id="sceneList"></div>
       <div class="row">
         <button class="btn" id="btnExport">تصدير JSON</button>
         <button class="btn" id="btnImport">استيراد JSON</button>
@@ -141,7 +153,7 @@ body.playing #crosshair{display:block}
       </div>
       <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
       <p style="font-size:11px;color:#7d8794;margin:8px 0 0;line-height:1.6">الملف اللي بيطلع من "تصدير" هو الأساس اللي أي لعبة تتبني عليه.</p>
-      <p style="font-size:10px;color:#5d6673;margin:6px 0 0;line-height:1.6">أصول المشهد: Poly Haven (HDRI + خامات) CC0 · شخصية CesiumMan من عينات Khronos بترخيص CC-BY 4.0.</p>
+      <p style="font-size:10px;color:#5d6673;margin:6px 0 0;line-height:1.6">أصول المشهد: Poly Haven (HDRI + خامات) CC0 · الشخصيات من grab3d.com بترخيص CC0.</p>
     </div>
     <div id="diag">{"ready":false}</div>
   </div>
@@ -5246,6 +5258,7 @@ canvas.addEventListener('pointerdown', function (e) {
   ptr.moved = 0;
   var hit = pickEntity(e);
   if (hit) {
+    if (mode !== 'select') ptr.undoSnap = snapshot();
     if (selected !== hit.entity) selectEntity(hit.entity);
     if (mode === 'rotate') {
       ptr.mode = 'rotate'; ptr.startRotY = hit.entity.obj.rotation.y;
@@ -5331,6 +5344,10 @@ function endPointer(e) {
   if (e.pointerId !== ptr.id) return;
   if (ptr.mode === 'orbit' && ptr.moved < 10) selectEntity(null);
   if (ptr.mode === 'tap' && ptr.moved < 10 && selected) updateSelInfo();
+  if (ptr.undoSnap) {
+    if (ptr.moved > 6) pushUndo(ptr.undoSnap);
+    ptr.undoSnap = null;
+  }
   ptr.mode = 'none'; ptr.id = null;
   diagFlush();
 }
@@ -5456,6 +5473,119 @@ function doJump() {
 }
 
 /* ---------- الحفظ والتحميل والتصدير ---------- */
+/* ---------- تراجع وإعادة ---------- */
+var undoStack = [], redoStack = [], UNDO_MAX = 40;
+function snapshot() { return JSON.stringify(serialize()); }
+function pushUndo(snap) {
+  undoStack.push(snap || snapshot());
+  if (undoStack.length > UNDO_MAX) undoStack.shift();
+  redoStack.length = 0;
+  updateUndoUI();
+}
+function restoreSnap(s) {
+  var d = null;
+  try { d = JSON.parse(s); } catch (err) { d = null; }
+  if (!d) { toast('الرجوع فشل'); return; }
+  if (!d.objects || !d.objects.length) { clearScene(); nextId = 1; }
+  else { try { deserialize(d); } catch (err) { toast('الرجوع فشل: ' + err.message); return; } }
+  diagFlush();
+}
+function doUndo() {
+  if (!undoStack.length) { toast('مفيش حاجة ترجع'); return; }
+  redoStack.push(snapshot());
+  restoreSnap(undoStack.pop());
+  updateUndoUI();
+  toast('رجعت خطوة');
+}
+function doRedo() {
+  if (!redoStack.length) { toast('مفيش حاجة تتكرر'); return; }
+  undoStack.push(snapshot());
+  restoreSnap(redoStack.pop());
+  updateUndoUI();
+  toast('كررت الخطوة');
+}
+function updateUndoUI() {
+  var u = $('#btnUndo'), r = $('#btnRedo');
+  if (u) u.disabled = undoStack.length === 0;
+  if (r) r.disabled = redoStack.length === 0;
+}
+/* ---------- مكتبة المشاهد ---------- */
+var LIB_KEY = 'mazzix_scenes_v2';
+function readLib() {
+  var lib = null;
+  try { var raw = localStorage.getItem(LIB_KEY); if (raw) lib = JSON.parse(raw); } catch (err) { lib = null; }
+  if (!lib || !lib.scenes) {
+    lib = { active: null, scenes: [] };
+    try {
+      var old = localStorage.getItem(STORE_KEY);
+      if (old) {
+        lib.scenes.push({ id: 's' + Date.now(), name: 'مشهد 1', data: JSON.parse(old), at: Date.now() });
+        lib.active = lib.scenes[0].id;
+        localStorage.setItem(LIB_KEY, JSON.stringify(lib));
+      }
+    } catch (err) {}
+  }
+  return lib;
+}
+function writeLib(lib) {
+  try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (err) { toast('مساحة الجهاز امتلت'); }
+}
+function sceneNameValue() {
+  var el = $('#sceneName');
+  var n = el && el.value ? el.value.trim() : '';
+  return n || 'مشهد من غير اسم';
+}
+function saveScene() {
+  var lib = readLib(), name = sceneNameValue(), data = serialize();
+  var hit = lib.scenes.filter(function (s) { return s.name === name; })[0];
+  if (hit) { hit.data = data; hit.at = Date.now(); }
+  else { hit = { id: 's' + Date.now(), name: name, data: data, at: Date.now() }; lib.scenes.push(hit); }
+  lib.active = hit.id;
+  writeLib(lib);
+  renderSceneList();
+  toast('اتحفظ: ' + name);
+}
+function openSceneById(id) {
+  var lib = readLib();
+  var sc = lib.scenes.filter(function (s) { return s.id === id; })[0];
+  if (!sc) return;
+  pushUndo();
+  restoreSnap(JSON.stringify(sc.data));
+  lib.active = id;
+  writeLib(lib);
+  renderSceneList();
+  var el = $('#sceneName'); if (el) el.value = sc.name;
+  toast('فتحت: ' + sc.name);
+}
+function deleteSceneById(id) {
+  var lib = readLib();
+  lib.scenes = lib.scenes.filter(function (s) { return s.id !== id; });
+  if (lib.active === id) lib.active = null;
+  writeLib(lib);
+  renderSceneList();
+  toast('المشهد اتمسح');
+}
+function renderSceneList() {
+  var el = $('#sceneList');
+  if (!el) return;
+  var lib = readLib();
+  el.innerHTML = '';
+  if (!lib.scenes.length) { el.innerHTML = '<p class="empty">مفيش مشاهد محفوظة. اكتب اسم واضغط احفظ.</p>'; return; }
+  lib.scenes.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).forEach(function (sc) {
+    var row = document.createElement('div'); row.className = 'sceneRow';
+    var t = document.createElement('b');
+    t.textContent = sc.id === lib.active ? sc.name + ' •' : sc.name;
+    var d = document.createElement('small');
+    d.textContent = (sc.data && sc.data.objects ? sc.data.objects.length : 0) + ' مجسم';
+    var b1 = document.createElement('button'); b1.className = 'btn'; b1.textContent = 'افتح';
+    b1.addEventListener('click', function () { openSceneById(sc.id); });
+    var b2 = document.createElement('button'); b2.className = 'btn danger'; b2.textContent = 'احذف';
+    b2.addEventListener('click', function () { deleteSceneById(sc.id); });
+    row.appendChild(t); row.appendChild(d); row.appendChild(b1); row.appendChild(b2);
+    el.appendChild(row);
+  });
+}
+
 var STORE_KEY = 'mazzix_engine_scene_v1';
 function serialize() {
   return {
@@ -5513,7 +5643,7 @@ function exportJSON() {
   diagFlush();
 }
 function importJSON(text) {
-  try { deserialize(JSON.parse(text)); toast('تم استيراد المشهد ✔'); }
+  try { pushUndo(); deserialize(JSON.parse(text)); toast('تم استيراد المشهد ✔'); }
   catch (err) { toast('الاستيراد فشل: ' + err.message); }
 }
 var toastTimer = null;
@@ -5541,6 +5671,7 @@ document.querySelectorAll('#toolbar [data-mode]').forEach(function (b) {
 });
 $('#btnDelete').addEventListener('click', function () {
   if (!selected) { toast('اختار مجسم الأول'); return; }
+  pushUndo();
   removeEntity(selected); toast('تم الحذف');
 });
 $('#btnCamReset').addEventListener('click', function () {
@@ -5562,8 +5693,12 @@ $('#btnDay').addEventListener('click', function () {
 });
 $('#btnExit').addEventListener('click', stopPlay);
 $('#btnJump').addEventListener('click', doJump);
-$('#btnSave').addEventListener('click', saveLocal);
-$('#btnLoad').addEventListener('click', loadLocal);
+$('#btnSaveScene').addEventListener('click', saveScene);
+$('#btnUndo').addEventListener('click', doUndo);
+$('#btnRedo').addEventListener('click', doRedo);
+$('#btnNew').addEventListener('click', function () {
+  pushUndo(); clearScene(); nextId = 1; diagFlush(); closeSheets(); toast('مشهد جديد فاضي');
+});
 $('#btnExport').addEventListener('click', exportJSON);
 $('#btnImport').addEventListener('click', function () { $('#fileImport').click(); });
 $('#fileImport').addEventListener('change', function (ev) {
@@ -5597,6 +5732,7 @@ function fillGrid(sel, list) {
     b.setAttribute('data-kind', it[0]);
     b.innerHTML = '<span class="ico">' + (ICON[it[0]] || '') + '</span>' + it[1];
     b.addEventListener('click', function () {
+      pushUndo();
       var e = addEntity(it[0]);
       e.obj.position.set(rnd(-1.2, 1.2), 0, rnd(-1.2, 1.2));
       selectEntity(e);
@@ -5702,7 +5838,13 @@ setMode('select');
 resize();
 DIAG.ready = true;
 loadAssets().then(function () {
-  defaultScene();
+  var lib = readLib();
+  var act = lib.active ? lib.scenes.filter(function (s) { return s.id === lib.active; })[0] : null;
+  if (act && act.data && act.data.objects && act.data.objects.length) {
+    try { deserialize(act.data); var nm = $('#sceneName'); if (nm) nm.value = act.name; }
+    catch (err) { defaultScene(); }
+  } else { defaultScene(); }
+  renderSceneList(); updateUndoUI();
   var lo = $('#loading');
   if (lo) lo.classList.add('hide');
 });
