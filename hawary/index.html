@@ -8545,11 +8545,13 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
   HW.skyTex = function () {
     var c = mk(16, 512), g = c.getContext('2d');
     var gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#2f6ea8');
-    gr.addColorStop(0.34, '#6f9ec4');
-    gr.addColorStop(0.58, '#a9c3d2');
-    gr.addColorStop(0.76, '#d9d3c2');
-    gr.addColorStop(1, '#efe3cc');
+    gr.addColorStop(0, '#1f5f9e');
+    gr.addColorStop(0.26, '#4b86b9');
+    gr.addColorStop(0.46, '#87aecb');
+    gr.addColorStop(0.60, '#b8cbd4');
+    gr.addColorStop(0.72, '#dcd6c6');
+    gr.addColorStop(0.86, '#efe4cf');
+    gr.addColorStop(1, '#f4ead6');
     g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
     return toTex(c, 1, 1);
   };
@@ -8629,14 +8631,16 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
   /* ---------- واجهة عمارة ---------- */
   /* variant: {wall, wallDark, floors, shops:[names], balcony, shutters} */
   var FACADE_VARIANTS = [
-    { wall: '#e6dcc6', dark: '#bcae92', floors: 3, shop: 0, balcony: 1 },
-    { wall: '#d3c6ab', dark: '#a89a7d', floors: 4, shop: 4, balcony: 0 },
-    { wall: '#cfd3d0', dark: '#a6aaa7', floors: 4, shop: 8, balcony: 1 },
-    { wall: '#dfc9ae', dark: '#b39b7c', floors: 5, shop: 12, balcony: 0 },
-    { wall: '#e8e2d4', dark: '#bfb9a8', floors: 3, shop: 16, balcony: 1 },
-    { wall: '#d8cec0', dark: '#ab9f8c', floors: 5, shop: 2, balcony: 0 },
-    { wall: '#cbb79c', dark: '#a08c72', floors: 4, shop: 6, balcony: 1 },
-    { wall: '#e3d6c2', dark: '#b5a68c', floors: 3, shop: 10, balcony: 0 }
+    { wall: '#d9cdb6', dark: '#b0a086', floors: 3, shop: 0, balcony: 1 },
+    { wall: '#b3ada2', dark: '#8b857a', floors: 4, shop: 4, balcony: 0 },
+    { wall: '#a9b0ad', dark: '#828a87', floors: 4, shop: 8, balcony: 1 },
+    { wall: '#c9a880', dark: '#a3825c', floors: 5, shop: 12, balcony: 0 },
+    { wall: '#d8d2c4', dark: '#aea89a', floors: 3, shop: 16, balcony: 1 },
+    { wall: '#b08a6c', dark: '#8a6a50', floors: 5, shop: 2, balcony: 0 },
+    { wall: '#c2ae90', dark: '#9a8468', floors: 4, shop: 6, balcony: 1 },
+    { wall: '#9fa8a0', dark: '#7b847c', floors: 3, shop: 10, balcony: 0 },
+    { wall: '#cfc4b0', dark: '#a69a86', floors: 4, shop: 14, balcony: 1 },
+    { wall: '#b9a894', dark: '#93826f', floors: 5, shop: 18, balcony: 0 }
   ];
   var FLOOR_H = 3.05, GROUND_H = 4.1;
   HW.facadeHeights = function () {
@@ -8688,14 +8692,15 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
           g.fillRect(x + ww + 14, y - 6, 6, wh + 26);
         }
         /* إطار */
-        g.fillStyle = 'rgba(252,250,242,.62)'; g.fillRect(x - 7, y - 7, ww + 14, wh + 14);
-        g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(x - 7, y + wh + 4, ww + 14, 5);
+        g.fillStyle = 'rgba(250,247,238,.78)'; g.fillRect(x - 8, y - 8, ww + 16, wh + 16);
+        g.fillStyle = 'rgba(24,20,16,.34)'; g.fillRect(x - 8, y + wh + 6, ww + 16, 8);
+        g.fillStyle = 'rgba(24,20,16,.22)'; g.fillRect(x - 8, y - 8, ww + 16, 5);
         /* زجاج */
         var lit = (f * 7 + k * 3 + v) % 6 === 0;
         var glass = g.createLinearGradient(x, y, x + ww, y + wh);
-        glass.addColorStop(0, lit ? '#6b5c42' : '#31424e');
-        glass.addColorStop(0.5, lit ? '#8d7c5c' : '#4d6473');
-        glass.addColorStop(1, lit ? '#4c4232' : '#1f2c34');
+        glass.addColorStop(0, lit ? '#5c4c34' : '#1a2530');
+        glass.addColorStop(0.45, lit ? '#8a7452' : '#33485a');
+        glass.addColorStop(1, lit ? '#3d3426' : '#121a22');
         g.fillStyle = glass; g.fillRect(x, y, ww, wh);
         g.strokeStyle = 'rgba(244,242,234,.55)'; g.lineWidth = 3;
         g.strokeRect(x, y, ww, wh);
@@ -8733,6 +8738,18 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
       g.fillStyle = 'rgba(120,116,108,.35)'; g.fillRect(12, fy, 5, fh);
     }
 
+    /* تعتيق رأسي: أغمق تحت */
+    var vg = g.createLinearGradient(0, 0, 0, H);
+    vg.addColorStop(0, 'rgba(60,52,40,.10)');
+    vg.addColorStop(0.5, 'rgba(60,52,40,0)');
+    vg.addColorStop(1, 'rgba(60,52,40,.16)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    /* بقع رطوبة تحت الشبابيك */
+    for (var st2 = 0; st2 < 26; st2++) {
+      var sx2 = Math.random() * W, sy2 = Math.random() * H;
+      g.fillStyle = 'rgba(58,50,40,' + (0.05 + Math.random() * 0.1) + ')';
+      g.beginPath(); g.ellipse(sx2, sy2, 6 + Math.random() * 26, 10 + Math.random() * 44, 0, 0, 6.3); g.fill();
+    }
     /* الدور الأرضي: محلات */
     g.fillStyle = '#9a9182'; g.fillRect(0, groundTop, W, H - groundTop);
     g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, groundTop, W, 9);
@@ -9752,7 +9769,7 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
         parkSpots.push({ x: x + seed() * 5, z: Z + side * (L.roadHalf - 1.4), rot: seed() < 0.5 ? Math.PI / 2 : -Math.PI / 2 });
       }
     });
-    this.parkSpots = parkSpots;
+    this.parkSpots = parkSpots.filter(function (sp, i) { return i % 3 !== 1; });
     /* ماشية في حلقة */
     var loop = this._loopPath();
     for (var i = 0; i < 5; i++) {
