@@ -1358,7 +1358,7 @@ function buildHomePanel() {
   f.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .4s;pointer-events:none;z-index:60';
   document.body.appendChild(f);
   document.getElementById('homeBtn').addEventListener('click', function () {
-    if (G.phase === 'home_morning') openShop();
+    if (G.phase === 'home_morning') startDrive();
     else if (G.phase === 'home_night') sleepNight();
   });
 }
@@ -1406,6 +1406,121 @@ function sleepNight() {
   G.phase = 'home_morning';
   writeSave();
   showHome(true);
+}
+
+/* ---------- الشارع والعربية ---------- */
+var streetScene = null, streetCam = null, carGroup = null, driveZ = 0, driveT = 0;
+function buildStreet() {
+  if (streetScene) return;
+  streetScene = new THREE.Scene();
+  streetScene.background = new THREE.Color(0x0a0f18);
+  streetScene.fog = new THREE.Fog(0x0a0f18, 22, 62);
+  streetCam = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 140);
+  streetScene.add(new THREE.HemisphereLight(0x9fb6d6, 0x241d16, 1.25));
+  var moon = new THREE.DirectionalLight(0xaecbe8, 1.05);
+  moon.position.set(-10, 16, 9); streetScene.add(moon);
+
+  var asphalt = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.96 });
+  var lineMat = new THREE.MeshStandardMaterial({ color: 0xd9d5c5, roughness: 0.85 });
+  var kerb = new THREE.MeshStandardMaterial({ color: 0x8b8678, roughness: 0.92 });
+  var winLit = new THREE.MeshBasicMaterial({ color: 0xffc06a });
+  var winOff = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.6 });
+
+  streetScene.add(box(7.4, 0.04, 96, asphalt, 0, 0, -22));
+  for (var z = 16; z > -56; z -= 6.5) streetScene.add(box(0.15, 0.012, 2.6, lineMat, 0, 0.03, z));
+  [-4.7, 4.7].forEach(function (x) { streetScene.add(box(2.3, 0.18, 96, kerb, x, 0.07, -22)); });
+
+  /* عمارات على الجانبين */
+  var bm = [MAT.wall, MAT.paint, new THREE.MeshStandardMaterial({ color: 0x6e6455, roughness: 0.95 })];
+  [-1, 1].forEach(function (side) {
+    for (var bz = 14; bz > -54; bz -= 9) {
+      var h = 4.5 + ((bz * 7 + side * 3) % 5);
+      var w = 6.2, d = 6;
+      var g = box(w, h, d, bm[Math.abs(Math.round(bz)) % 3], side * 8.2, h / 2, bz);
+      streetScene.add(g);
+      /* شبابيك مولعة على الوش اللي بيبص على الشارع */
+      for (var wy = 1.6; wy < h - 0.8; wy += 1.7) {
+        for (var wz = -2.2; wz <= 2.2; wz += 1.6) {
+          var lit = ((Math.round(bz) + Math.round(wy * 10) + Math.round(wz * 10)) % 3) !== 0;
+          streetScene.add(box(0.06, 0.75, 0.85, lit ? winLit : winOff, side * 5.06, wy, bz + wz));
+        }
+      }
+    }
+  });
+
+  /* نخل */
+  [-5.9, 5.9].forEach(function (x) {
+    for (var pz = 10; pz > -50; pz -= 15) {
+      streetScene.add(cyl(0.13, 0.19, 3.4, 8, MAT.wood, x, 1.7, pz));
+      for (var f = 0; f < 7; f++) {
+        var a = (f / 7) * Math.PI * 2;
+        var fr = box(0.14, 0.05, 1.5, new THREE.MeshStandardMaterial({ color: 0x2f4a22, roughness: 0.9 }), x + Math.cos(a) * 0.55, 3.5, pz + Math.sin(a) * 0.55);
+        fr.rotation.y = -a; fr.rotation.x = 0.42;
+        streetScene.add(fr);
+      }
+    }
+  });
+
+  /* أعمدة نور */
+  [-5.2, 5.2].forEach(function (x) {
+    for (var lz = 4; lz > -48; lz -= 18) {
+      streetScene.add(cyl(0.07, 0.09, 4.2, 8, MAT.steelDark, x, 2.1, lz));
+      streetScene.add(box(0.5, 0.08, 0.2, MAT.steelDark, x - Math.sign(x) * 0.24, 4.2, lz));
+      streetScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd79a })).translateX(x - Math.sign(x) * 0.42).translateY(4.12).translateZ(lz));
+    }
+  });
+  var lamp = new THREE.PointLight(0xffcf8a, 12, 16, 2);
+  lamp.position.set(0, 4.0, 0); streetScene.add(lamp);
+
+  /* العربية */
+  carGroup = new THREE.Group();
+  var bodyMat = new THREE.MeshStandardMaterial({ color: 0x2f6f8f, metalness: 0.55, roughness: 0.42 });
+  var glassMat = new THREE.MeshStandardMaterial({ color: 0x101820, metalness: 0.4, roughness: 0.18 });
+  carGroup.add(box(1.78, 0.5, 4.1, bodyMat, 0, 0.62, 0));
+  carGroup.add(box(1.6, 0.46, 2.0, glassMat, 0, 1.08, -0.15));
+  carGroup.add(box(1.62, 0.12, 2.0, bodyMat, 0, 1.32, -0.15));
+  carGroup.add(box(1.8, 0.14, 0.5, bodyMat, 0, 0.42, 2.0));
+  carGroup.add(box(1.8, 0.14, 0.5, bodyMat, 0, 0.42, -2.0));
+  var wheelMat = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.9 });
+  [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.35], [0.85, -1.35]].forEach(function (w) {
+    var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14), wheelMat);
+    wh.rotation.z = Math.PI / 2; wh.position.set(w[0], 0.33, w[1]); carGroup.add(wh);
+  });
+  var headMat = new THREE.MeshBasicMaterial({ color: 0xfff3d0 });
+  carGroup.add(box(0.34, 0.16, 0.06, headMat, -0.6, 0.66, 2.06));
+  carGroup.add(box(0.34, 0.16, 0.06, headMat, 0.6, 0.66, 2.06));
+  carGroup.add(box(0.3, 0.12, 0.06, new THREE.MeshBasicMaterial({ color: 0xff3b2a }), -0.62, 0.66, -2.06));
+  carGroup.add(box(0.3, 0.12, 0.06, new THREE.MeshBasicMaterial({ color: 0xff3b2a }), 0.62, 0.66, -2.06));
+  var beam = new THREE.PointLight(0xfff0c8, 8, 14, 2);
+  beam.position.set(0, 0.7, 2.4); carGroup.add(beam);
+  streetScene.add(carGroup);
+}
+
+function startDrive() {
+  buildStreet();
+  homePanel.style.display = 'none';
+  G.phase = 'drive';
+  driveZ = 14; driveT = 0;
+  carGroup.position.set(0, 0, driveZ);
+  carGroup.rotation.y = Math.PI;
+  streetCam.position.set(0, 2.35, driveZ + 6.4);
+  streetCam.lookAt(0, 1.1, driveZ - 3);
+}
+function updateDrive(dt) {
+  if (!carGroup) return;
+  driveT += dt;
+  var target = -3.5;
+  driveZ += (target - driveZ) * Math.min(1, dt * 1.35);
+  carGroup.position.z = driveZ;
+  carGroup.position.y = Math.sin(driveT * 9) * 0.006;
+  streetCam.position.set(0, 2.35, driveZ + 6.4);
+  streetCam.lookAt(0, 1.05, driveZ - 3.2);
+  if (driveZ < target + 0.15) {
+    G.phase = 'parked';
+    G.energy = Math.max(0, G.energy - 3);
+    energyUI();
+    setTimeout(function () { openShop(); }, 650);
+  }
 }
 
 /* ---------- أسماء التوابل فوق الصواني ---------- */
@@ -1691,7 +1806,8 @@ function loop() {
     updatePatienceUI();
     updateTrayLabels();
   }
-  if (G.phase === 'home_morning' || G.phase === 'home_night') renderer.render(homeScene, homeCam);
+  if (G.phase === 'drive' || G.phase === 'parked') { updateDrive(dt); renderer.render(streetScene, streetCam); }
+  else if (G.phase === 'home_morning' || G.phase === 'home_night') renderer.render(homeScene, homeCam);
   else renderer.render(scene, camera);
 }
 
