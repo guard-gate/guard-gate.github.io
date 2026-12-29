@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T11:09:47+02:00",
+ "updated_at": "2026-12-29T12:10:57+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -139,7 +139,7 @@
    "name": "توك توك — أسطى الشارع",
    "url": "https://yossefamr13amr9gmailcom.itch.io/tuktuk-assta-el-sharaa",
    "color": "#FF8A3D",
-   "views": 38,
+   "views": 39,
    "plays": 10,
    "downloads": 13,
    "rating": null,
@@ -155,7 +155,7 @@
     },
     {
      "name": "Google",
-     "count": 2
+     "count": 3
     }
    ],
    "comments": [],
@@ -168,7 +168,7 @@
    "name": "ميكروباص القاهرة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
    "color": "#3E9BFF",
-   "views": 129,
+   "views": 130,
    "plays": null,
    "downloads": 26,
    "rating": null,
@@ -176,7 +176,7 @@
    "referrers": [
     {
      "name": "itch.io",
-     "count": 95
+     "count": 96
     },
     {
      "name": "فيسبوك",
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-29T11:09:47+02:00",
+  "updated_at": "2026-12-29T12:10:57+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
