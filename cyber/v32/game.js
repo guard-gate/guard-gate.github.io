@@ -859,7 +859,7 @@ const PEOPLE_FILES = [
   let done = 0;
   const finish = () => { if (++done === PEOPLE_FILES.length) PERSON_READY = true; };
   PEOPLE_FILES.forEach((f) => {
-    loader.load('../v31/people/' + f, (gltf) => {
+    loader.load('../v31/' + f, (gltf) => {
       const root = gltf.scene;
       root.updateMatrixWorld(true);
       const bones = {};
