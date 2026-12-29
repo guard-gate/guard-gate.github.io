@@ -1317,60 +1317,6 @@ function clearCarry() {
 const SFX = (() => {
   let ac = null, master = null, amb = null, muted = false, ready = false;
   
-/* ---------- دمج الأشكال الثابتة: أقل draw calls ممكنة ---------- */
-function mergeStatic() {
-  try {
-    const keep = new Set();
-    if (FAN) keep.add(FAN);
-    if (NEON) keep.add(NEON);
-    CEIL_PANELS.forEach(p => keep.add(p));
-    const TEX_OK = new Set([T.brick, T.plaster, T.floor, T.street, T.wood]);
-    const buckets = new Map();
-    for (const o of scene.children.slice()) {
-      if (!o.isMesh || o.isSkinnedMesh) continue;
-      if (keep.has(o)) continue;
-      const m = o.material;
-      if (!m || m.transparent) continue;
-      if (m.map && !TEX_OK.has(m.map)) continue;
-      if (m.isMeshBasicMaterial && m.map) continue;
-      const key = m.type + '|' + (m.color ? m.color.getHexString() : '') + '|' + (m.map ? m.map.uuid : '') +
-        '|' + (m.emissive ? m.emissive.getHexString() : '') + '|' + (m.emissiveIntensity || 0);
-      if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [] });
-      buckets.get(key).geos.push(o);
-    }
-    let merged = 0;
-    for (const { mat, geos } of buckets.values()) {
-      if (geos.length < 2) continue;
-      const pos = [], nor = [], uv = [];
-      let ok = true;
-      for (const o of geos) {
-        o.updateMatrixWorld(true);
-        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        g.applyMatrix4(o.matrixWorld);
-        const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
-        if (!p || !u) { ok = false; g.dispose(); break; }
-        for (let i = 0; i < p.count; i++) {
-          pos.push(p.getX(i), p.getY(i), p.getZ(i));
-          if (n) nor.push(n.getX(i), n.getY(i), n.getZ(i)); else nor.push(0, 1, 0);
-          uv.push(u.getX(i), u.getY(i));
-        }
-        g.dispose();
-      }
-      if (!ok) continue;
-      const bg = new THREE.BufferGeometry();
-      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      bg.computeBoundingSphere();
-      const mesh = new THREE.Mesh(bg, mat);
-      scene.add(mesh);
-      for (const o of geos) scene.remove(o);
-      merged += geos.length - 1;
-    }
-    window.__merged = merged;
-  } catch (e) { window.__mergeErr = String(e); }
-}
-
 function init() {
     if (ready) return;
     try {
@@ -2985,4 +2931,58 @@ if (/[?&]fps=1/.test(location.search)) {
       requestAnimationFrame(collect);
     }, 2500);
   }, 400);
+}
+
+/* ---------- دمج الأشكال الثابتة: أقل draw calls ممكنة ---------- */
+function mergeStatic() {
+  try {
+    const keep = new Set();
+    if (FAN) keep.add(FAN);
+    if (NEON) keep.add(NEON);
+    CEIL_PANELS.forEach(p => keep.add(p));
+    const TEX_OK = new Set([T.brick, T.plaster, T.floor, T.street, T.wood]);
+    const buckets = new Map();
+    for (const o of scene.children.slice()) {
+      if (!o.isMesh || o.isSkinnedMesh) continue;
+      if (keep.has(o)) continue;
+      const m = o.material;
+      if (!m || m.transparent) continue;
+      if (m.map && !TEX_OK.has(m.map)) continue;
+      if (m.isMeshBasicMaterial && m.map) continue;
+      const key = m.type + '|' + (m.color ? m.color.getHexString() : '') + '|' + (m.map ? m.map.uuid : '') +
+        '|' + (m.emissive ? m.emissive.getHexString() : '') + '|' + (m.emissiveIntensity || 0);
+      if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [] });
+      buckets.get(key).geos.push(o);
+    }
+    let merged = 0;
+    for (const { mat, geos } of buckets.values()) {
+      if (geos.length < 2) continue;
+      const pos = [], nor = [], uv = [];
+      let ok = true;
+      for (const o of geos) {
+        o.updateMatrixWorld(true);
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        g.applyMatrix4(o.matrixWorld);
+        const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+        if (!p || !u) { ok = false; g.dispose(); break; }
+        for (let i = 0; i < p.count; i++) {
+          pos.push(p.getX(i), p.getY(i), p.getZ(i));
+          if (n) nor.push(n.getX(i), n.getY(i), n.getZ(i)); else nor.push(0, 1, 0);
+          uv.push(u.getX(i), u.getY(i));
+        }
+        g.dispose();
+      }
+      if (!ok) continue;
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      bg.computeBoundingSphere();
+      const mesh = new THREE.Mesh(bg, mat);
+      scene.add(mesh);
+      for (const o of geos) scene.remove(o);
+      merged += geos.length - 1;
+    }
+    window.__merged = merged;
+  } catch (e) { window.__mergeErr = String(e); }
 }
