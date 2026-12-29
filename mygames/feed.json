@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T15:12:41+02:00",
+ "updated_at": "2026-12-29T16:04:54+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -130,7 +130,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": 7,
+   "launches": 8,
    "launches_key": "sais",
    "in_channel": true
   },
@@ -247,7 +247,7 @@
    "color": "#C2410C",
    "views": null,
    "plays": null,
-   "downloads": 7,
+   "downloads": 8,
    "rating": null,
    "rating_count": 0,
    "referrers": null,
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-29T15:12:41+02:00",
+  "updated_at": "2026-12-29T16:04:54+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
