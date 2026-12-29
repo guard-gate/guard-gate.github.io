@@ -8791,9 +8791,9 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
         /* زجاج */
         var lit = (f * 7 + k * 3 + v) % 6 === 0;
         var glass = g.createLinearGradient(x, y, x + ww, y + wh);
-        glass.addColorStop(0, lit ? '#5c4c34' : '#1a2530');
-        glass.addColorStop(0.45, lit ? '#8a7452' : '#33485a');
-        glass.addColorStop(1, lit ? '#3d3426' : '#121a22');
+        glass.addColorStop(0, lit ? '#5c4c34' : '#2b3947');
+        glass.addColorStop(0.45, lit ? '#8a7452' : '#5d788e');
+        glass.addColorStop(1, lit ? '#3d3426' : '#1b2530');
         g.fillStyle = glass; g.fillRect(x, y, ww, wh);
         g.strokeStyle = 'rgba(244,242,234,.55)'; g.lineWidth = 3;
         g.strokeRect(x, y, ww, wh);
@@ -9084,6 +9084,7 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
   function planePart(w, h, x, y, z, ry, color) {
     return { geo: new THREE.PlaneGeometry(w, h), matrix: mat4(x, y, z, ry), color: color };
   }
+  var dishGeo = new THREE.CylinderGeometry(0.30, 0.34, 0.055, 12, 1, false);
   function cylPart(rt, rb, h, seg, x, y, z, color) {
     return { geo: new THREE.CylinderGeometry(rt, rb, h, seg), matrix: mat4(x, y, z, 0), color: color };
   }
@@ -9325,6 +9326,7 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
     this.steps.push(function () { this._shopFronts(); });
     this.steps.push(function () { this._palmsAndLamps(); });
     this.steps.push(function () { this._props(); });
+    this.steps.push(function () { this._wires(); });
     this.steps.push(function () { this._cars(); });
     this.steps.push(function () { this._minimapStatic(); });
   };
@@ -9581,7 +9583,7 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
     var geo = new THREE.PlaneGeometry(W, W);
-    var mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.4, depthWrite: false });
+    var mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.22, depthWrite: false });
     var mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = 0.17;
@@ -9717,8 +9719,13 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
           new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rot, 0)), new THREE.Vector3(1, 1, 1));
         var tint = 0.86 + rnd() * 0.22;
         var warm = 0.97 + rnd() * 0.06;
+        var fgeo = new THREE.PlaneGeometry(w, h);
+        /* مقاس شباك ثابت: نكرر صورة الواجهة كل ٩.٦ متر بدل ما تتمطّ */
+        var uvA = fgeo.attributes.uv;
+        var rep = Math.max(1, Math.round(w / 9.6));
+        for (var ui = 0; ui < uvA.count; ui++) uvA.setX(ui, uvA.getX(ui) * rep);
         st.facade[variant].push({
-          geo: new THREE.PlaneGeometry(w, h), matrix: fm,
+          geo: fgeo, matrix: fm,
           color: [tint * warm, tint, tint * (2 - warm) * 0.99]
         });
         /* شرفات ثلاثية الأبعاد */
@@ -9734,10 +9741,31 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
           if (row.axis === 'z') bz = cz + off; else bx = cx + off;
           var bw2 = row.axis === 'z' ? 0.9 : 2.3;
           var bd2 = row.axis === 'z' ? 2.3 : 0.9;
-          st.balconies.push(boxPart(bw2, 0.14, bd2, bx, fy, bz, 0, [0.78, 0.75, 0.69]));
+          st.balconies.push(boxPart(bw2, 0.10, bd2, bx, fy, bz, 0, [0.78, 0.75, 0.69]));
           st.balconies.push(boxPart(row.axis === 'z' ? 0.1 : 2.3, 0.62, row.axis === 'z' ? 2.3 : 0.1,
             bx + nx * 0.42, fy + 0.36, bz + nz * 0.42, 0, [0.36, 0.34, 0.31]));
+          /* طبق دش على الشرفة */
+          if (rnd() < 0.5) {
+            var dm = new THREE.Matrix4();
+            dm.compose(new THREE.Vector3(bx + nx * 0.5, fy + 0.75, bz + nz * 0.5),
+              new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, rot + (rnd() - 0.5) * 0.6, 0)),
+              new THREE.Vector3(1, 1, 1));
+            st.balconies.push({ geo: dishGeo, matrix: dm, color: [0.78, 0.77, 0.73] });
+          }
         }
+        /* مكيفات على الواجهة */
+        var acN = 1 + Math.floor(rnd() * 3);
+        for (var ac = 0; ac < acN; ac++) {
+          var acy = 4.6 + Math.floor(rnd() * Math.max(1, floors)) * 3.05 + 0.9;
+          var acoff = (rnd() - 0.5) * (w - 1.6);
+          var acx = row.axis === 'z' ? fx + nx * 0.24 : cx + acoff;
+          var acz = row.axis === 'x' ? fz + nz * 0.24 : cz + acoff;
+          st.balconies.push(boxPart(row.axis === 'z' ? 0.34 : 0.72, 0.5, row.axis === 'z' ? 0.72 : 0.34,
+            acx, acy, acz, 0, [0.72, 0.71, 0.66]));
+          st.balconies.push(boxPart(row.axis === 'z' ? 0.06 : 0.6, 0.34, row.axis === 'z' ? 0.6 : 0.06,
+            acx + nx * 0.16, acy - 0.02, acz + nz * 0.16, 0, [0.34, 0.35, 0.33]));
+        }
+
         /* فترينة محل مضاءة في الدور الأرضي */
         if (rnd() < 0.72) {
           var ww2 = Math.min(w * 0.62, 4.4);
@@ -9772,7 +9800,9 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
     for (var v in st.facade) {
       if (!st.facade[v] || !st.facade[v].length) continue;
       var g = mergeParts(st.facade[v]);
-      var mat = new THREE.MeshStandardMaterial({ map: HW.facadeTex(v | 0), roughness: 0.92, metalness: 0.02, vertexColors: true });
+      var ftex = HW.facadeTex(v | 0);
+      ftex.wrapS = THREE.RepeatWrapping;
+      var mat = new THREE.MeshStandardMaterial({ map: ftex, roughness: 0.92, metalness: 0.02, vertexColors: true });
       var mesh = new THREE.Mesh(g, mat);
       mesh.castShadow = true; mesh.receiveShadow = true;
       this.scene.add(mesh);
@@ -9951,6 +9981,40 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
     });
     poles.castShadow = true;
     this.scene.add(poles); this.scene.add(heads);
+  };
+
+  /* ---------- أسلاك كهربا بين البيوت ---------- */
+  World.prototype._wires = function () {
+    var pts = [], H = L.half, R = L.roadHalf, W = L.walk;
+    function span(x1, z1, x2, z2, y, sag) {
+      var N = 8;
+      for (var i = 0; i < N; i++) {
+        var t0 = i / N, t1 = (i + 1) / N;
+        var s0 = Math.sin(Math.PI * t0), s1 = Math.sin(Math.PI * t1);
+        pts.push(x1 + (x2 - x1) * t0, y - sag * s0, z1 + (z2 - z1) * t0);
+        pts.push(x1 + (x2 - x1) * t1, y - sag * s1, z1 + (z2 - z1) * t1);
+      }
+    }
+    var seed = this._rnd;
+    L.sx.forEach(function (X) {
+      for (var i = 0; i < 7; i++) {
+        var z = -H + 12 + seed() * (2 * H - 24);
+        var y = 6.4 + seed() * 1.6;
+        span(X - R - W, z, X + R + W, z + (seed() - 0.5) * 1.2, y, 0.5 + seed() * 0.5);
+        if (seed() < 0.6) span(X - R - W, z + 0.35, X + R + W, z + 0.4, y - 0.25, 0.45);
+      }
+    });
+    L.sz.forEach(function (Z) {
+      for (var i = 0; i < 7; i++) {
+        var x = -H + 12 + seed() * (2 * H - 24);
+        var y = 6.6 + seed() * 1.5;
+        span(x, Z - R - W, x + (seed() - 0.5) * 1.2, Z + R + W, y, 0.5 + seed() * 0.5);
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    var m = new THREE.LineBasicMaterial({ color: 0x24262a, transparent: true, opacity: 0.85 });
+    this.scene.add(new THREE.LineSegments(g, m));
   };
 
   /* ---------- صناديق وأشياء على الرصيف ---------- */
@@ -10256,6 +10320,10 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
             o.material = o.material.clone();
             o.material.envMapIntensity = 0.5;
             if (o.material.metalness !== undefined && o.material.metalness > 0.6) o.material.metalness = 0.2;
+            if (o.material.color) {
+              o.material.color.offsetHSL((Math.random() - 0.5) * 0.10,
+                (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.14);
+            }
           }
         }
       });
@@ -10267,7 +10335,7 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
       if (act) { act.play(); act.time = Math.random() * 1.5; act.timeScale = 0.9 + Math.random() * 0.25; }
       var holder = new THREE.Group();
       var hgt = HW.measureHeight(root);
-      var sc = hgt > 0.2 ? 1.74 / hgt : 1;
+      var sc = (hgt > 0.2 ? 1.74 / hgt : 1) * (0.94 + Math.random() * 0.12);
       root.scale.setScalar(sc);
       root.position.y = 0;
       holder.add(root);
@@ -11182,12 +11250,13 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
-    renderer.shadowMap.enabled = false;
+    renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0xc9cdc6);
-    scene.fog = new THREE.Fog(0xd6d0c0, 52, 138);
+    scene.fog = new THREE.Fog(0xd9d2c0, 44, 132);
     camera = new THREE.PerspectiveCamera(64, 1, 0.08, 240);
     camera.position.set(0, 3.4, 54);
 
@@ -11195,9 +11264,17 @@ window.addEventListener('unhandledrejection',function(e){window.__errs.push('pro
       new THREE.MeshBasicMaterial({ map: HW.skyTex(), side: THREE.BackSide, fog: false }));
     scene.add(sky);
 
-    scene.add(new THREE.HemisphereLight(0xd8e6f2, 0x6b6252, 0.72));
-    sun = new THREE.DirectionalLight(0xfff0d2, 2.0);
+    scene.add(new THREE.HemisphereLight(0xd8e6f2, 0x6b6252, 0.68));
+    sun = new THREE.DirectionalLight(0xfff0d2, 2.05);
     sun.position.set(45, 85, 28);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -36; sun.shadow.camera.right = 36;
+    sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
+    sun.shadow.camera.near = 1; sun.shadow.camera.far = 220;
+    sun.shadow.bias = -0.0009;
+    sun.shadow.normalBias = 0.06;
+    sun.shadow.radius = 2.2;
     scene.add(sun);
     scene.add(sun.target);
     var fill = new THREE.DirectionalLight(0xbfd6ea, 0.42);
