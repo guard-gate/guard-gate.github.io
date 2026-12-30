@@ -573,7 +573,7 @@ function buildCafe() {
     { x: -4.0, txt: 'Tonight’s match', sub: 'Ahly vs Zamalek', bg: '#0c2416', fg: '#8dffb8' },
     { x: -3.0, txt: 'FIFA league', sub: 'Friday 10pm', bg: '#1a1030', fg: '#c084fc' },
     { x: 2.72, txt: 'PUBG tournament', sub: 'Tonight 9pm', bg: '#132a3a', fg: '#e8b34a' },
-    { x: 3.92, txt: 'Price per hour', sub: '10 EGP', bg: '#101a22', fg: '#7fd8ff' }
+    { x: 3.92, txt: 'Price per hour', sub: '$10', bg: '#101a22', fg: '#7fd8ff' }
   ];
   for (const pp of northPosters) {
     box(0.92, 1.08, 0.035, new THREE.MeshStandardMaterial({ color: 0x1b232a, roughness: 0.9 }), pp.x, 1.85, -6.845);
@@ -1482,7 +1482,7 @@ function payCustomer(c) {
 }
 
 function floatMoney(x, z, amt) {
-  toast('+' + amt + ' $');
+  toast('+$' + amt);
 }
 
 /* ---------- طلبات الزباين (Tea / Cold drink / Chips) ---------- */
@@ -1564,7 +1564,7 @@ function deliverTo(c) {
   if (c.orderSprite) c.orderSprite.visible = false;
   setMood(c, fast ? 'happy' : 'wait');
   clearCarry();
-  toast(fast ? 'Deliverت ' + def.nm + ' — tip ' + tip + ' $' : 'Deliverت ' + def.nm + ' (a bit late)');
+  toast(fast ? 'Delivered ' + def.nm + ' — tip $' + tip : 'Delivered ' + def.nm + ' (a bit late)');
   updateHUD();
   saveGame();
 }
@@ -2558,13 +2558,13 @@ function pawnSell() {
   d.scr.material.map = tex(64, 40, g => { g.fillStyle = '#0a0f14'; g.fillRect(0, 0, 64, 40); });
   d.scr.material.needsUpdate = true;
   SFX.play('cash');
-  toast('PC sold for ' + val + ' $');
+  toast('PC sold for $' + val);
   updateHUD(); saveGame(); refreshPanel();
 }
 
 function pawnBuy() {
   const cost = 1300;
-  if (G.cash < cost) { toast('You don’t have ' + cost + ' $'); return; }
+  if (G.cash < cost) { toast('You don’t have $' + cost); return; }
   if (BOXES.length >= 3) { toast('You have crates waiting to be unpacked'); return; }
   G.cash -= cost;
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.45), new THREE.MeshLambertMaterial({ color: 0x6b5a3f }));
@@ -2584,16 +2584,16 @@ function pawnPanel() {
   const val = sell ? Math.round((TIER_PRICE[sell.tier] || 900) * 0.4) : 0;
   openPanel('Second-hand shop', `
     <div class="item" style="background:#0a1620"><div class="meta">
-      <div class="nm">أجهزة مركّبة عندك: ${DESKOBJ.filter(x => x.tier > 0).length}</div>
-      <div class="ds">الفلوس: ${Math.round(G.cash)} $</div></div></div>
+      <div class="nm">PCs installed: ${DESKOBJ.filter(x => x.tier > 0).length}</div>
+      <div class="ds">Cash: $${Math.round(G.cash)}</div></div></div>
     <div class="item"><div class="ic">💸</div><div class="meta">
       <div class="nm">بيع جهاز</div>
-      <div class="ds">${sell ? 'They’ll take your best PC for ' + val + ' $' : 'No PC to sell'}</div>
+      <div class="ds">${sell ? 'They’ll take your best PC for $' + val : 'No PC to sell'}</div>
     </div><button class="buy" ${sell ? '' : 'disabled'} onclick="pawnSell()">Sell ${val || ''}</button></div>
     <div class="item"><div class="ic">♻️</div><div class="meta">
       <div class="nm">شراء جهاز Used (جيمنج)</div>
       <div class="ds">1300 $ — ييجي كرتونة وتركّبه زي الجديد</div>
-    </div><button class="buy" ${G.cash >= 1300 ? '' : 'disabled'} onclick="pawnBuy()">1300 $</button></div>
+    </div><button class="buy" ${G.cash >= 1300 ? '' : 'disabled'} onclick="pawnBuy()">$1300</button></div>
   `);
 }
 
@@ -2627,18 +2627,18 @@ function gamesPanel() {
   const owned = G.games || [];
   openPanel('Games', `
     <div class="item" style="background:#0a1620"><div class="meta">
-      <div class="nm">ألعاب عندك: ${owned.length} / ${GAMES.length}</div>
+      <div class="nm">Games owned: ${owned.length} / ${GAMES.length}</div>
       <div class="ds">كل لعبة بتخلّي الCustomer يدفع أكتر — دلوقتي +${Math.round(gamesMult() * 100)}٪</div>
     </div></div>` +
     GAMES.map(g => `<div class="item"><div class="ic">${g.em}</div><div class="meta">
       <div class="nm">${g.nm}</div><div class="ds">${g.ds} — +${Math.round(g.mult * 100)}٪ على الحساب</div></div>
       ${owned.includes(g.id)
         ? `<button class="buy" onclick="playMini('${g.id}')">العب</button>`
-        : `<button class="buy" ${G.cash >= g.price ? '' : 'disabled'} onclick="buyGame('${g.id}')">${g.price} $</button>`}
+        : `<button class="buy" ${G.cash >= g.price ? '' : 'disabled'} onclick="buyGame('${g.id}')">$${g.price}</button>`}
     </div>`).join(''));
 }
 
-/* لعبة صغيرة تتلعب من Desktop */
+/* Mini game played from Desktop */
 let miniT = null, miniScore = 0, miniLeft = 0;
 function playMini(id) {
   const g = GAMES.find(x => x.id === id);
@@ -2677,7 +2677,7 @@ function playMini(id) {
       SFX.play('cash');
       area.innerHTML = `<div style="display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#cfe9f7">
         <div style="font-size:34px">🏆</div><div style="font-size:16px">خلصت! نقطتك ${miniScore}</div>
-        <div style="font-size:14px;color:#e8b34a">كسبت ${prize} $</div></div>`;
+        <div style="font-size:14px;color:#e8b34a">You won $${prize}</div></div>`;
       const sc = document.getElementById('mScore'); if (sc) sc.textContent = miniScore;
     } else if (Math.random() < 0.35) spawn();
   }, 1000);
@@ -2777,12 +2777,12 @@ function stars(n) {
 function openShopPanel() {
   lastPanel = openShopPanel;
   const free = DESKOBJ.filter(d => d.tier === 0).length;
-  const html = `<div class="item" style="background:#0a1620"><div class="meta"><div class="nm">الفلوس: ${Math.round(G.cash)} $</div>
+  const html = `<div class="item" style="background:#0a1620"><div class="meta"><div class="nm">Cash: $${Math.round(G.cash)}</div>
     <div class="ds">ترابيزات فاضية: ${free}</div></div></div>` + invList() +
     CATALOG.map(it => `<div class="item">
       <div class="ic">${it.worker ? '👷' : it.tier ? '🖥️' : it.up === 'ac' ? '❄️' : '🪑'}</div>
       <div class="meta"><div class="nm">${it.nm} ${stars(it.stars)}</div><div class="ds">${it.ds}</div></div>
-      <button class="buy" ${G.cash >= it.price ? '' : 'disabled'} onclick="buyItem('${it.id}')">${it.price} $</button>
+      <button class="buy" ${G.cash >= it.price ? '' : 'disabled'} onclick="buyItem('${it.id}')">$${it.price}</button>
     </div>`).join('');
   openPanel('Shop', html);
 }
@@ -2801,7 +2801,7 @@ function openPricePanel() {
   lastPanel = openPricePanel;
   openPanel('Price per hour', `
     <div class="item" style="display:block">
-      <div class="nm">Price per hour: <span id="pv">${G.price}</span> $</div>
+      <div class="nm">Price per hour: $<span id="pv">${G.price}</span></div>
       <div class="ds">كل ما ترفع السعر الCustomer يدفع أكتر بس ممكن ميجيش</div>
       <input type="range" min="5" max="40" step="1" value="${G.price}" oninput="G.price=+this.value;document.getElementById('pv').textContent=this.value;updateHUD()"/>
     </div>`);
@@ -2815,11 +2815,11 @@ function openStatsPanel() {
   const avg = G.served ? Math.round(G.income / G.served) : 0;
   const clean = Math.round(dirtLevel() * 100);
   openPanel('Cafe', `
-    <div class="item"><div class="ic">💰</div><div class="meta"><div class="nm">${Math.round(G.income)} $</div><div class="ds">إجمالي الدخل</div></div></div>
-    <div class="item"><div class="ic">🧍</div><div class="meta"><div class="nm">${G.served} Customer</div><div class="ds">متوسط الفاتورة: ${avg} $</div></div></div>
+    <div class="item"><div class="ic">💰</div><div class="meta"><div class="nm">$${Math.round(G.income)}</div><div class="ds">Total income</div></div></div>
+    <div class="item"><div class="ic">🧍</div><div class="meta"><div class="nm">${G.served} Customer</div><div class="ds">Average bill: $${avg}</div></div></div>
     <div class="item"><div class="ic">🖥️</div><div class="meta"><div class="nm">${on} on · of ${built} desks</div><div class="ds">${broken ? 'There is ' + broken + ' broken PC' : 'No faults'}</div></div></div>
     <div class="item"><div class="ic">💧</div><div class="meta"><div class="nm">Cafe cleaning ${clean}%</div><div class="ds">${clean > 75 ? 'The cafe is clean' : 'The cafe needs cleaning'}</div></div></div>
-    <div class="item"><div class="ic">👷</div><div class="meta"><div class="nm">${G.workers} staff</div><div class="ds">أجرهم في Day ${G.workers * WAGE} $</div></div></div>
+    <div class="item"><div class="ic">👷</div><div class="meta"><div class="nm">${G.workers} staff</div><div class="ds">Wages per day: $${G.workers * WAGE}</div></div></div>
     <div class="item"><div class="ic">📅</div><div class="meta"><div class="nm">Day ${G.day}</div><div class="ds">${Math.round(G.dayT / DAYLEN * 100)}٪ من Work day خلص</div></div></div>`);
 }
 
@@ -2862,7 +2862,7 @@ function openSettingsPanel() {
   openPanel('Settings', `
     <div class="item" style="display:block">
       <div class="nm">Cafe name</div>
-      <div class="ds">الاسم اللي على اللافتة وعلى Messages</div>
+      <div class="ds">The name on the signة وعلى Messages</div>
       <input id="setName" maxlength="16" value="${(G.name || '').replace(/"/g, '&quot;')}" dir="rtl"
         style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #2b3c49;background:#0a1218;color:#eaf2f8;font-family:inherit;font-size:16px;text-align:center;outline:none"/>
       <button class="buy" style="width:100%;margin-top:8px" onclick="renameCafe()">حفظ الاسم</button>
@@ -2886,7 +2886,7 @@ function updateHUD() {
   const ec = document.getElementById('elecChip');
   if (ec) {
     const v = Math.max(0, Math.round(G.elec));
-    ec.textContent = (POWER_OUT ? '⚡ Cut' : '⚡ ' + v + ' $');
+    ec.textContent = (POWER_OUT ? '⚡ Cut' : '⚡ $' + v);
     ec.classList.toggle('low', G.elec <= 30);
   }
   document.getElementById('moneyV').textContent = '$' + Math.round(G.cash).toLocaleString('en-US');
@@ -2898,7 +2898,7 @@ function updateHUD() {
     ef.style.width = Math.max(5, Math.round(G.energy)) + '%';
     ef.style.background = G.energy > 60 ? 'linear-gradient(90deg,#2b7fb8,#7fd8ff)' : G.energy > 30 ? 'linear-gradient(90deg,#c99a1e,#ffd257)' : 'linear-gradient(90deg,#a3301f,#ff6a4d)';
   }
-  document.getElementById('rateChip').textContent = 'Hour: ' + G.price + ' $';
+  document.getElementById('rateChip').textContent = 'Hour: $' + G.price;
   document.getElementById('osClock').textContent = clockStr();
 }
 function clockStr() {
@@ -3197,7 +3197,7 @@ function updateElectricity() {
 
 function topUpElec() {
   const cost = 50;
-  if (G.cash < cost) { toast('You don’t have ' + cost + ' $'); return; }
+  if (G.cash < cost) { toast('You don’t have $' + cost); return; }
   G.cash -= cost;
   G.elec = Math.min(300, G.elec + 50);
   POWER_OUT = false; ELEC_WARNED = false;
@@ -3205,7 +3205,7 @@ function topUpElec() {
   CEIL_PANELS.forEach(p => p.material.color.setHex(0xffe6bd));
   if (NEON) NEON.material.color.setHex(0xffffff);
   SFX.play('buy');
-  toast('Topped up $50 of power — balance ' + Math.round(G.elec) + ' $');
+  toast('Topped up $50 of power — balance $' + Math.round(G.elec));
   updateHUD(); saveGame();
 }
 
@@ -3258,14 +3258,14 @@ function endDay() {
   G.cash += net;
   const box = document.getElementById('daysum');
   document.getElementById('dsDay').textContent = G.day;
-  document.getElementById('dsInc').textContent = '+' + Math.round(st.income) + ' $';
-  document.getElementById('dsElec').textContent = '-' + elec + ' $';
-  document.getElementById('dsOrd').textContent = '-' + Math.round(st.orders) + ' $';
-  document.getElementById('dsWage').textContent = '-' + wages + ' $';
+  document.getElementById('dsInc').textContent = '+$' + Math.round(st.income);
+  document.getElementById('dsElec').textContent = '-$' + elec;
+  document.getElementById('dsOrd').textContent = '-$' + Math.round(st.orders);
+  document.getElementById('dsWage').textContent = '-$' + wages;
   const netEl = document.getElementById('dsNet');
-  netEl.textContent = (net >= 0 ? '+' : '') + Math.round(net) + ' $';
+  netEl.textContent = (net >= 0 ? '+$' : '-$') + Math.abs(Math.round(net));
   netEl.className = net >= 0 ? 'up' : 'down';
-  document.getElementById('dsCash').textContent = Math.round(G.cash).toLocaleString('en-US') + ' $';
+  document.getElementById('dsCash').textContent = '$' + Math.round(G.cash).toLocaleString('en-US');
   box.classList.add('on');
   SFX.play('cash');
   updateHUD(); saveGame();
