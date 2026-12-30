@@ -388,8 +388,9 @@ function buildStation() {
   /* ---- platform edges ---- */
   [S.trench, -S.trench].forEach(function (x) {
     var sgn = x > 0 ? 1 : -1;
-    var tac = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, S.platZ1 - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.tactile, 1, 42), roughness: 0.8 }));
-    tac.position.set(x - sgn * 0.34, 0.02, (S.zFar + S.platZ1) / 2); scene.add(tac);
+    var tacLen = S.platZ1 - S.zFar;
+    var tac = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, tacLen), new THREE.MeshStandardMaterial({ map: rep(TX.tactile, 1, Math.max(8, Math.round(tacLen / 1.6))), roughness: 0.8 }));
+    tac.position.set(x - sgn * 0.34, 0.03, (S.zFar + S.platZ1) / 2); scene.add(tac);
     var lip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, S.platZ1 - S.zFar), M.white);
     lip.position.set(x - sgn * 0.02, 0.0, (S.zFar + S.platZ1) / 2); scene.add(lip);
     /* stop the player from stepping onto the tracks */
@@ -452,8 +453,13 @@ function buildStation() {
 
   /* ---- hanging signs ---- */
   function hangSign(mat, w, h, x, y, z, ry) {
-    var s = plane(w, h, mat, x, y, z, 0, ry || 0, 0);
-    s.material.side = THREE.DoubleSide;
+    var mFront = mat.clone(); mFront.side = THREE.FrontSide; mFront.needsUpdate = true;
+    var mBack = mat.clone(); mBack.side = THREE.FrontSide; mBack.needsUpdate = true;
+    var s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mFront);
+    s.position.set(x, y, z); s.rotation.y = ry || 0; scene.add(s);
+    var back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mBack);
+    back.position.set(x - Math.sin(ry || 0) * 0.02, y, z - Math.cos(ry || 0) * 0.02);
+    back.rotation.y = (ry || 0) + Math.PI; scene.add(back);
     var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, S.ceil - y - h / 2, 6), M.darkSteel);
     rod.position.set(x, y + h / 2 + (S.ceil - y - h / 2) / 2, z); scene.add(rod);
     return s;
@@ -492,18 +498,7 @@ function buildStation() {
   var fascia = new THREE.Mesh(new THREE.BoxGeometry(S.trench * 2 + 1.2, 0.7, 0.4), M.conc);
   fascia.position.set(0, S.ceil - 0.35, S.bridgeZ0 + 0.2); scene.add(fascia);
 
-  /* ---- bridge railings ---- */
-  [S.trench, -S.trench].forEach(function (x) {
-    var sgn = x > 0 ? 1 : -1;
-    var rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, S.hallZ0 - S.bridgeZ0), M.steel);
-    rail.position.set(x - sgn * 0.5, 1.05, (S.bridgeZ0 + S.hallZ0) / 2); scene.add(rail);
-    for (var z = S.bridgeZ0 + 0.6; z < S.hallZ0; z += 1.4) {
-      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 6), M.steel);
-      post.position.set(x - sgn * 0.5, 0.52, z); scene.add(post);
-    }
-    var glass = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.78, S.hallZ0 - S.bridgeZ0), M.glass);
-    glass.position.set(x - sgn * 0.5, 0.62, (S.bridgeZ0 + S.hallZ0) / 2); scene.add(glass);
-  });
+  /* ---- no railing across the platform (stairs keep theirs) ---- */
 
   /* ---- ticket machines (hall, right wall) ---- */
   window.MACHINES = [];
@@ -726,6 +721,7 @@ function cloneSkinned(source) {
 var SKIN_TINT = null;
 /* per-person looks: hue/brightness variants of the model texture, skin pixels preserved */
 var LOOKS = [];
+var PALETTE = [0.58, 0.03, 0.32, 0.11, 0.75, 0.45]; /* blue, red, purple, orange, green, teal */
 var LOOK_CACHE = {};
 function rgb2hsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
@@ -762,7 +758,10 @@ function lookTexture(baseMap, look) {
     /* skip skin: warm, light, low-contrast pixels stay as they are */
     var skin = hsl[0] > 0.02 && hsl[0] < 0.11 && hsl[2] > 0.28 && hsl[1] > 0.12 && hsl[1] < 0.62;
     if (skin) continue;
-    var out = hsl2rgb((hsl[0] + hue) % 1, Math.min(1, hsl[1] * sat), Math.min(1, hsl[2] * bri));
+    var hh = (hsl[0] + hue) % 1, ss = Math.min(1, hsl[1] * sat);
+    /* grey / washed pixels (like the player's grey tee) get a real colour instead */
+    if (ss < 0.28) { hh = (PALETTE[look % PALETTE.length] + (hsl[0] - 0.5) * 0.02 + 1) % 1; ss = 0.42 + 0.22 * hsl[2]; }
+    var out = hsl2rgb(hh, ss, Math.min(1, hsl[2] * bri));
     px[i] = out[0]; px[i + 1] = out[1]; px[i + 2] = out[2];
   }
   cx.putImageData(data, 0, 0);
@@ -2861,6 +2860,7 @@ var autoTimer = setInterval(function () {
     if (Q.tun) TUNNEL.visible = true;
     if (Q.selftest) { var r = __MT.selftest(); var d = document.getElementById('loadTxt'); d.textContent = 'TEST ' + r; d.style.display='block'; }
     if (Q.cab) { __MT.forceCab(); if (Q.drive) __MT.drive(+Q.drive, true, false); if (Q.brake) __MT.drive(+Q.brake, false, true); }
+    if (Q.crowd) __MT.crowd(+Q.crowd);
     if (Q.play) setTimeout(runPlay, 300);
     if (Q.dbg) setInterval(function () { var d = document.getElementById('loadTxt'); if (d) d.textContent = 'DBG ' + JSON.stringify(__MT.state()); }, 400);
   }
