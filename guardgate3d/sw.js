@@ -1,10 +1,10 @@
 /* حارس البوابة 3D — offline shell + fresh code */
-const V = 'gg3d-v3';
+const V = 'gg3d-v4';
 const SHELL = ['./','index.html','game.js','three.js','man2tee.glb','woman2.glb','woman2sweat.glb',
   'assets/ped1.glb','assets/ped2.glb','assets/ped3.glb','assets/env_small.hdr',
   'assets/asp_d.jpg','assets/asp_n.jpg','assets/asp_r_s.jpg','assets/con_d_s.jpg','assets/con_r_s.jpg',
   'assets/met_d_s.jpg','assets/met_n_s.jpg','assets/met_r_s.jpg',
-  'manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+  'gg-theme.css','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
