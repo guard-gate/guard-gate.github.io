@@ -2082,9 +2082,9 @@ function takeCrate(c) {
   CRATE = { kind: 'street', c };
   c.g.visible = false;
   const i = INTERACTS.indexOf(c.it); if (i >= 0) INTERACTS.splice(i, 1);
-  CRATE_OBJ = crateMesh(0.52);
-  CRATE_OBJ.position.set(0.20, -0.44, -0.62);
-  CRATE_OBJ.rotation.set(0.05, 0.25, 0);
+  CRATE_OBJ = crateMesh(0.34);
+  CRATE_OBJ.position.set(0.30, -0.46, -0.72);
+  CRATE_OBJ.rotation.set(0.05, 0.35, 0);
   camera.add(CRATE_OBJ);
   SFX.play('click');
   toast('شلت الكرتونة — دوس «افتح» في أي مكان');
@@ -2115,9 +2115,9 @@ function takeBox(o) {
   CRATE = { kind, box: o, tier: o.tier || 0, up: o.up, nm: o.nm };
   if (o.mesh) o.mesh.visible = false;
   const i = INTERACTS.findIndex(x => x.box === o); if (i >= 0) INTERACTS.splice(i, 1);
-  CRATE_OBJ = crateMesh(0.52);
-  CRATE_OBJ.position.set(0.20, -0.44, -0.62);
-  CRATE_OBJ.rotation.set(0.05, 0.25, 0);
+  CRATE_OBJ = crateMesh(0.34);
+  CRATE_OBJ.position.set(0.30, -0.46, -0.72);
+  CRATE_OBJ.rotation.set(0.05, 0.35, 0);
   camera.add(CRATE_OBJ);
   SFX.play('click');
   toast('شلت الكرتونة — دوس «افتح» في أي مكان');
