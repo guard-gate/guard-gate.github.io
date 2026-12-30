@@ -33,7 +33,7 @@ scene.background = new THREE.Color(0x0a0d11);
 scene.fog = new THREE.Fog(0x0c1015, 26, 62);
 
 var camera = new THREE.PerspectiveCamera(62, 1, 0.08, 120);
-var CAM = { yaw: 0, dist: 4.6, height: 2.35, pos: new THREE.Vector3(), look: new THREE.Vector3() };
+var CAM = { yaw: 0, dist: 3.9, height: 1.95, pos: new THREE.Vector3(), look: new THREE.Vector3() };
 
 /* ================= textures ================= */
 function tex(w, h, draw, rx, ry, srgb) {
@@ -563,6 +563,25 @@ function buildStation() {
   var gs = plane(1.1, 0.16, new THREE.MeshStandardMaterial({ color: 0x0d2b1c, emissive: 0x2fd67a, emissiveIntensity: 1.1, roughness: 0.4 }), 0, 1.28, S.hallZ0 + 6.5, 0, Math.PI, 0);
   gs.material.side = THREE.DoubleSide;
 
+  /* ---- gate area dressing ---- */
+  var gateSign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.55), new THREE.MeshStandardMaterial({ map: textBoard(512, 160, '#0f3f75', '#ffffff', ['البوابات — التذاكر']), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }));
+  gateSign.position.set(0, 3.55, S.hallZ0 + 7.6); scene.add(gateSign);
+  /* posters on the hall walls near the gates */
+  [M.ad[0], M.ad[3]].forEach(function (mm, i) {
+    var pp = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.6), mm);
+    pp.position.set(-10.3, 2.0, S.hallZ0 + 9.5 + i * 3.4); pp.rotation.y = Math.PI / 2; scene.add(pp);
+    var pq = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.6), M.ad[(i + 2) % M.ad.length]);
+    pq.position.set(10.3, 2.0, S.hallZ0 + 9.5 + i * 3.4); pq.rotation.y = -Math.PI / 2; scene.add(pq);
+  });
+  /* floor sign + queue barrier near the gates */
+  var aFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.08), new THREE.MeshStandardMaterial({ color: 0xf0c53a, roughness: 0.7 }));
+  aFrame.position.set(-2.6, 0.45, S.hallZ0 + 5.2); aFrame.rotation.x = -0.16; scene.add(aFrame);
+  var qb = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.06, 0.05), new THREE.MeshStandardMaterial({ color: 0x8a2b22, roughness: 0.8 }));
+  qb.position.set(-3.6, 0.95, S.hallZ0 + 4.6); scene.add(qb);
+  [-5.1, -2.1].forEach(function (qx) {
+    var qp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 8), M.steel);
+    qp.position.set(qx, 0.48, S.hallZ0 + 4.6); scene.add(qp);
+  });
   /* ---- benches, bins ---- */
   for (var bz = S.hallZ0 + 3; bz < S.zBack - 3; bz += 5) {
     [-8.6, 8.6].forEach(function (x) {
@@ -878,7 +897,7 @@ function updatePlayer(dt) {
 /* ================= camera ================= */
 var _camTarget = new THREE.Vector3();
 function updateCamera(dt, snap) {
-  _camTarget.set(player.pos.x, player.pos.y + 1.28, player.pos.z);
+  _camTarget.set(player.pos.x, player.pos.y + 1.22, player.pos.z);
   var cx = _camTarget.x + Math.sin(CAM.yaw) * CAM.dist;
   var cz = _camTarget.z + Math.cos(CAM.yaw) * CAM.dist;
   var cy = _camTarget.y + CAM.height;
