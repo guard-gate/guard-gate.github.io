@@ -1341,7 +1341,7 @@ var Snd = {
 
 /* ================= emergencies ================= */
 var EM = { active: null, next: 50, rep: 100 };
-var EM_ON = false;   /* phase 1: emergencies ship in the next build */
+var EM_ON = true;
 TX.icAlert = iconTex('⚠️', '#ff4438');
 var EM_TYPES = [
   { k: 'fire', icon: '🔥', name: 'مكنة تذاكر ولعت', reward: 50, dur: 1 },
