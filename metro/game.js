@@ -1034,7 +1034,7 @@ var SAVE_KEY = 'metro_worker_v1';
 
 /* ================= passengers ================= */
 var NPCS = [];
-var NPC_MAX = 5;
+var NPC_MAX = 7;
 var DOOR_Z = [-10.25, -3.55, 3.55, 10.25];
 
 function spawnNPC(o) {
@@ -1051,9 +1051,15 @@ function spawnNPC(o) {
     task: null
   };
   NPCS.push(n);
+  /* perf: keep the crowd small — drop standing people first, then walkers */
   var over = NPCS.length - NPC_MAX;
-  for (var i = 0; i < NPCS.length && over > 0; i++) {
-    if (NPCS[i].kind !== 'help' && NPCS[i].kind !== 'emp') { scene.remove(NPCS[i].group); NPCS.splice(i, 1); over--; i--; }
+  for (var pass = 0; pass < 2 && over > 0; pass++) {
+    for (var i = 0; i < NPCS.length && over > 0; i++) {
+      var cand = NPCS[i];
+      if (cand.kind === 'help' || cand.kind === 'emp') continue;
+      if (pass === 0 && cand.state !== 'stand') continue;
+      scene.remove(cand.group); NPCS.splice(i, 1); over--; i--;
+    }
   }
   return n;
 }
