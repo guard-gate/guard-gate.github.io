@@ -18,7 +18,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.72;
+renderer.toneMappingExposure = 0.6;
 renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
@@ -148,15 +148,15 @@ TEX.windows = tex(128, 128, function (g, w, h) {
 }, 3, 3);
 
 var MAT = {};
-MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.62, metalness: 0.12, color: 0x8f959d });
-MAT.pave = new THREE.MeshStandardMaterial({ map: TEX.pave, roughness: 0.9, metalness: 0.02, color: 0xa8a59e });
-MAT.curb = new THREE.MeshStandardMaterial({ color: 0x8d8b84, roughness: 0.9 });
-MAT.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.94, metalness: 0.0, color: 0x595349 });
-MAT.stone = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.88, color: 0x5c564d });
+MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.62, metalness: 0.12, color: 0x4a4f56 });
+MAT.pave = new THREE.MeshStandardMaterial({ map: TEX.pave, roughness: 0.9, metalness: 0.02, color: 0x55534e });
+MAT.curb = new THREE.MeshStandardMaterial({ color: 0x4c4a45, roughness: 0.9 });
+MAT.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.94, metalness: 0.0, color: 0x332f29 });
+MAT.stone = new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.88, color: 0x363128 });
 MAT.metal = new THREE.MeshStandardMaterial({ map: TEX.metal, roughness: 0.5, metalness: 0.65, color: 0x9aa3ab });
 MAT.darkMetal = new THREE.MeshStandardMaterial({ color: 0x22282e, roughness: 0.55, metalness: 0.5 });
 MAT.gateGreen = new THREE.MeshStandardMaterial({ color: 0x1d3a2c, roughness: 0.5, metalness: 0.45 });
-MAT.white = new THREE.MeshStandardMaterial({ color: 0xdedad2, roughness: 0.6 });
+MAT.white = new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: 0.6 });
 MAT.red = new THREE.MeshStandardMaterial({ color: 0xb6382c, roughness: 0.55 });
 MAT.bulb = new THREE.MeshStandardMaterial({ color: 0xfff0cf, emissive: 0xffd28a, emissiveIntensity: 3.2, roughness: 0.4 });
 MAT.sign = new THREE.MeshStandardMaterial({ map: TEX.compoundSign, roughness: 0.6, metalness: 0.1, emissive: 0xffffff, emissiveMap: TEX.compoundSign, emissiveIntensity: 0.45 });
@@ -267,7 +267,7 @@ var moon = new THREE.DirectionalLight(0x8fa6c8, 0.045); moon.position.set(-6, 12
 /* لمبة الصوديوم فوق البوابة — المصدر الأساسي */
 var gateLamp = new THREE.PointLight(0xffc078, 18, 18, 2);
 gateLamp.position.set(0.95, 4.3, 4.7); scene.add(gateLamp);
-var gateSpot = new THREE.SpotLight(0xffd9a8, 96, 18, 0.46, 0.5, 1.5);
+var gateSpot = new THREE.SpotLight(0xffd9a8, 78, 13, 0.4, 0.55, 1.6);
 gateSpot.position.set(0.95, 4.25, 4.65);
 gateSpot.target.position.set(0.05, 1.0, 3.2);
 scene.add(gateSpot); scene.add(gateSpot.target);
