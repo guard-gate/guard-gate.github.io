@@ -779,17 +779,17 @@ function lookTexture(baseMap, look) {
   var cx = cv.getContext('2d');
   cx.drawImage(img, 0, 0);
   var data = cx.getImageData(0, 0, cv.width, cv.height), px = data.data;
-  var hue = (look % 6) * 0.11, sat = [1.45, 1.8, 1.25, 1.6, 1.7, 1.3][look % 6], bri = [1.06, 0.96, 1.12, 1.0, 1.08, 1.02][look % 6];
+  var hue = (look % 6) * 0.06, sat = [0.95, 1.08, 0.85, 1.0, 1.02, 0.9][look % 6], bri = [1.0, 0.9, 1.05, 0.95, 1.0, 0.97][look % 6];
   for (var i = 0; i < px.length; i += 4) {
     var r = px[i], g = px[i + 1], b = px[i + 2];
     var hsl = rgb2hsl(r, g, b);
     /* skip skin: warm, light, low-contrast pixels stay as they are */
     var skin = hsl[0] > 0.02 && hsl[0] < 0.11 && hsl[2] > 0.28 && hsl[1] > 0.12 && hsl[1] < 0.62;
     if (skin) continue;
-    var hh = (hsl[0] + hue) % 1, ss = Math.min(1, hsl[1] * sat);
+    var hh = (hsl[0] + hue) % 1, ss = Math.min(0.55, hsl[1] * sat);
     /* grey / washed pixels (like the player's grey tee) get a real colour instead */
-    if (ss < 0.28) { hh = (PALETTE[look % PALETTE.length] + (hsl[0] - 0.5) * 0.02 + 1) % 1; ss = 0.42 + 0.22 * hsl[2]; }
-    var out = hsl2rgb(hh, ss, Math.min(1, hsl[2] * bri));
+    if (ss < 0.16) { hh = (PALETTE[look % PALETTE.length] + (hsl[0] - 0.5) * 0.02 + 1) % 1; ss = 0.28 + 0.16 * hsl[2]; }
+    var out = hsl2rgb(hh, ss, Math.min(0.7, hsl[2] * bri));
     px[i] = out[0]; px[i + 1] = out[1]; px[i + 2] = out[2];
   }
   cx.putImageData(data, 0, 0);
