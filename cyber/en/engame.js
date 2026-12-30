@@ -46,10 +46,11 @@ function applyOrientation() {
 }
 
 // فول سكرين + قفل أفقي على أول لمسة (زي أي لعبة موبايل)
-let FS_TRIED = false;
+let FS_TRIED = false, FS_TRIES = 0;
 function goLandscape() {
   if (FS_TRIED) return;
-  FS_TRIED = true;
+  FS_TRIES++;
+  if (FS_TRIES > 10) return;
   const el = document.getElementById('stage') || document.documentElement;
   const lock = () => {
     try {
@@ -67,8 +68,10 @@ function goLandscape() {
   setTimeout(applyOrientation, 320);
   setTimeout(applyOrientation, 900);
 }
-addEventListener('pointerdown', goLandscape, { once: true });
-addEventListener('touchstart', goLandscape, { once: true, passive: true });
+addEventListener('pointerdown', goLandscape, true);
+addEventListener('touchstart', goLandscape, { passive: true, capture: true });
+addEventListener('click', goLandscape, true);
+addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(applyOrientation, 200); });
 applyOrientation();
 
 addEventListener('resize', applyOrientation);
@@ -1515,13 +1518,15 @@ function orderTex(kind) {
 function showOrderBubble(c, kind) {
   if (!c.orderSprite) {
     c.orderSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: orderTex(kind), depthTest: false, transparent: true }));
-    c.orderSprite.scale.set(0.92, 0.40, 1);
+    c.orderSprite.scale.set(0.52, 0.23, 1);
     c.g.add(c.orderSprite);
   }
   c.orderSprite.material.map = orderTex(kind);
   c.orderSprite.material.needsUpdate = true;
-  c.orderSprite.position.set(0, 1.85, 0);
+  c.orderSprite.position.set(0, 2.18, 0);
   c.orderSprite.visible = true;
+  clearTimeout(c._orderHideT);
+  c._orderHideT = setTimeout(function () { if (c.orderSprite) c.orderSprite.visible = false; }, 2000);
 }
 
 function startOrder(c) {
@@ -2166,7 +2171,7 @@ function buildCrates() {
   }
   CRATES.length = 0;
   const alreadyIn = CRATES_IN;
-  const spots = [[-3.7, 5.5], [-2.75, 5.5], [3.9, 5.7]];
+  const spots = [[-2.6, 3.15], [-1.55, 3.15], [2.35, 3.15]];
   spots.forEach(([x, z], si) => {
     if (si < alreadyIn) return;   // الكرتونة اللي اتشالت ما ترجعش تاني
     const g = crateMesh(0.62);
