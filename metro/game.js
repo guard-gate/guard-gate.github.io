@@ -749,10 +749,19 @@ function makeChar(idx, height, tint) {
   return { root: root, mixer: mixer, walk: walkA, run: runA, height: height || 1.75, runB: 0 };
 }
 function setCharSpeed(c, speed) {
+  var still = speed < 0.18;
   var runB = clamp((speed - 2.6) / 1.6, 0, 1);
   c.runB = runB;
-  if (c.walk) { c.walk.weight = 1 - runB; c.walk.timeScale = clamp(speed / 1.5, 0.10, 1.5); }
-  if (c.run) { c.run.weight = runB; c.run.timeScale = clamp(speed / 4.1, 0.6, 1.35); }
+  if (c.walk) {
+    c.walk.weight = 1 - runB;
+    c.walk.timeScale = still ? 1 : clamp(speed / 1.55, 0.55, 1.45);
+    c.walk.paused = still;            /* freeze the walk cycle when not moving */
+  }
+  if (c.run) {
+    c.run.weight = runB;
+    c.run.timeScale = clamp(speed / 4.1, 0.7, 1.35);
+    c.run.paused = still;
+  }
 }
 var SHADOW_TEX = tex(64, 64, function (g, w, h) {
   var grd = g.createRadialGradient(32, 32, 2, 32, 32, 30);
@@ -1123,7 +1132,7 @@ function updateNPCs(dt) {
     } else {
       n.speed = lerp(n.speed, 0, 1 - Math.pow(0.02, dt));
       n.timer += dt;
-      n.yaw += Math.sin(n.timer * 0.4 + i) * 0.0006;
+
     }
     n.group.position.copy(n.pos);
     n.group.rotation.y = n.yaw;
@@ -2279,7 +2288,7 @@ window.__MT = {
     return { money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
       pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)], ready: !!player.char, char: cs,
       chars: CHAR.map(function (c) { return c ? +c.scale.toFixed(4) : null; }),
-      machines: window.MACHINES.length, lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+      machines: window.MACHINES.length, clipNames: CHAR.map(function (c) { return c ? Object.keys(c.clips) : null; }), lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   },
   teleport: function (x, z, yaw) { player.pos.set(x, 0, z); if (yaw !== undefined) CAM.yaw = yaw; updateCamera(0, true); },
   setHour: function (h) { G.hour = h; updateLighting(); hud(); },
