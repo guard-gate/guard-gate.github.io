@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T19:04:56+02:00",
+ "updated_at": "2026-12-30T20:10:27+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -10,7 +10,7 @@
    "name": "حارس البوابة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
    "color": "#F5C518",
-   "views": 1133,
+   "views": 1134,
    "plays": 161,
    "downloads": 570,
    "rating": null,
@@ -22,7 +22,7 @@
     },
     {
      "name": "itch.io",
-     "count": 169
+     "count": 170
     },
     {
      "name": "Bing",
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-30T19:04:56+02:00",
+  "updated_at": "2026-12-30T20:10:27+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
