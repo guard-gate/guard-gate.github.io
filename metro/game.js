@@ -22,17 +22,18 @@ var S = {
 
 /* ================= renderer ================= */
 var canvas = document.getElementById('view');
-var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.98;
+renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0d11);
 scene.fog = new THREE.Fog(0x0c1015, 26, 62);
 
-var camera = new THREE.PerspectiveCamera(62, 1, 0.08, 120);
+var camera = new THREE.PerspectiveCamera(70, 1, 0.08, 120);
 var CAM = { yaw: 0, dist: 3.9, height: 1.95, pos: new THREE.Vector3(), look: new THREE.Vector3() };
 
 /* ================= textures ================= */
@@ -457,12 +458,12 @@ function buildStation() {
     rod.position.set(x, y + h / 2 + (S.ceil - y - h / 2) / 2, z); scene.add(rod);
     return s;
   }
-  hangSign(M.signBoard, 3.4, 1.06, 7.0, 3.0, -6, Math.PI / 2);
-  hangSign(M.signBoard, 3.4, 1.06, -7.0, 3.0, -6, -Math.PI / 2);
-  hangSign(M.platSign, 2.2, 0.82, 6.6, 2.95, 6, Math.PI / 2);
-  hangSign(M.platSign, 2.2, 0.82, -6.6, 2.95, 6, -Math.PI / 2);
-  hangSign(M.exit, 1.7, 0.66, 0, 2.9, S.hallZ0 + 1.5, 0);
-  hangSign(M.ticketSign, 1.9, 0.7, -4.0, 2.9, S.hallZ0 + 6, 0);
+  hangSign(M.signBoard, 2.3, 0.74, 7.0, 3.05, -6, Math.PI / 2);
+  hangSign(M.signBoard, 2.3, 0.74, -7.0, 3.05, -6, -Math.PI / 2);
+  hangSign(M.platSign, 1.6, 0.6, 6.6, 2.95, 6, Math.PI / 2);
+  hangSign(M.platSign, 1.6, 0.6, -6.6, 2.95, 6, -Math.PI / 2);
+  hangSign(M.exit, 1.3, 0.5, 0, 2.95, S.hallZ0 + 1.5, 0);
+  hangSign(M.ticketSign, 1.45, 0.54, -4.0, 2.95, S.hallZ0 + 6, 0);
 
   /* ---- ad frames on the side walls ---- */
   function ad(x, z, ry, i) {
@@ -564,8 +565,6 @@ function buildStation() {
   gs.material.side = THREE.DoubleSide;
 
   /* ---- gate area dressing ---- */
-  var gateSign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.55), new THREE.MeshStandardMaterial({ map: textBoard(512, 160, '#0f3f75', '#ffffff', ['البوابات — التذاكر']), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }));
-  gateSign.position.set(0, 3.55, S.hallZ0 + 7.6); scene.add(gateSign);
   /* posters on the hall walls near the gates */
   [M.ad[0], M.ad[3]].forEach(function (mm, i) {
     var pp = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.6), mm);
@@ -642,11 +641,11 @@ function buildStation() {
   cctv.rotation.x = 0.4;
 
   /* ---- lights ---- */
-  var amb = new THREE.AmbientLight(0x9fb0c0, 0.13); scene.add(amb); LIGHTS.amb = amb;
-  var hemi = new THREE.HemisphereLight(0xcfdcea, 0x2e2e28, 0.18); scene.add(hemi); LIGHTS.hemi = hemi;
+  var amb = new THREE.AmbientLight(0xc0a88c, 0.17); scene.add(amb); LIGHTS.amb = amb;
+  var hemi = new THREE.HemisphereLight(0xefdcc0, 0x3a332a, 0.22); scene.add(hemi); LIGHTS.hemi = hemi;
   LIGHTS.p = [];
-  for (var lz = S.zFar + 6; lz < S.zBack; lz += 9) {
-    var l = new THREE.PointLight(0xffcf9a, 1.9, 22, 1.25);
+  for (var lz = S.zFar + 10; lz < S.zBack; lz += 24) {
+    var l = new THREE.PointLight(0xffbb7d, 2.25, 26, 1.2);
     l.position.set(0, 3.9, lz); scene.add(l); LIGHTS.p.push(l);
   }
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
@@ -1035,7 +1034,7 @@ var SAVE_KEY = 'metro_worker_v1';
 
 /* ================= passengers ================= */
 var NPCS = [];
-var NPC_MAX = 9;
+var NPC_MAX = 5;
 var DOOR_Z = [-10.25, -3.55, 3.55, 10.25];
 
 function spawnNPC(o) {
@@ -1122,7 +1121,11 @@ function updateNPCs(dt) {
     }
     n.group.position.copy(n.pos);
     n.group.rotation.y = n.yaw;
-    if (n.char) {
+    /* perf: hide + skip animation for anyone far from the player */
+    var ndist = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z);
+    var nvis = ndist < 24;
+    n.group.visible = nvis;
+    if (n.char && nvis) {
       n.char.root.rotation.y = MODEL_FLIP;
       setCharSpeed(n.char, n.speed);
       n.char.mixer.update(dt);
@@ -1592,7 +1595,7 @@ function travelTo(i) {
 var REST = null;
 function buildRestRoom() {
   var g = new THREE.Group();
-  var wallM = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 4, 2), roughness: 0.7, color: 0x8f8c82 });
+  var wallM = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 4, 2), roughness: 0.7, color: 0xa78a6b });
   var x0 = -S.xWall + 0.1, x1 = -7.3, z0 = S.hallZ0 + 0.4, z1 = S.hallZ0 + 4.6;
   var wA = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.0, z1 - z0), wallM);
   wA.position.set(x1, 1.5, (z0 + z1) / 2); g.add(wA);
@@ -1619,8 +1622,20 @@ function buildRestRoom() {
   leg.position.set(x0 + 1.9, 0.37, z1 - 0.7); g.add(leg);
   var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }));
   plate.position.set(x0 + 1.9, 0.8, z1 - 0.7); g.add(plate);
-  var lamp = new THREE.PointLight(0xffe0b0, 1.6, 7, 1.4);
-  lamp.position.set((x0 + x1) / 2, 2.7, (z0 + z1) / 2); g.add(lamp);
+  var lamp = new THREE.PointLight(0xffc98d, 2.6, 8, 1.3);
+  lamp.position.set((x0 + x1) / 2, 2.6, (z0 + z1) / 2); g.add(lamp);
+  /* rug */
+  var rug = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), new THREE.MeshStandardMaterial({ color: 0x7d3f38, roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(x0 + 1.5, 0.012, z0 + 1.6); g.add(rug);
+  /* poster + shelf + sconce */
+  var poster = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.62), new THREE.MeshStandardMaterial({ map: textBoard(256, 176, '#123a5c', '#d8ecff', ['مترو القاهرة', 'استراحة العمال']), emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.8 }));
+  poster.position.set(x0 + 0.06, 1.95, z0 + 1.9); poster.rotation.y = Math.PI / 2; g.add(poster);
+  var shelf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 1.1), new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.8 }));
+  shelf.position.set(x0 + 0.16, 1.45, z0 + 2.6); g.add(shelf);
+  var jar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0x2f5f4a, roughness: 0.5 }));
+  jar.position.set(x0 + 0.16, 1.58, z0 + 2.3); g.add(jar);
+  var sconce = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe9c4, emissive: 0xffcf8a, emissiveIntensity: 1.1, roughness: 0.6 }));
+  sconce.position.set(x0 + 0.12, 2.2, z0 + 1.9); g.add(sconce);
   scene.add(g);
   solid(x1 - 0.15, x1 + 0.15, z0, z1 - 1.55);
   solid(x0, x1, z1 - 0.1, z1 + 0.1);
@@ -2173,6 +2188,77 @@ $('#dlgClose').addEventListener('click', function () { $('#dlg').classList.remov
 })();
 
 /* ---- debug / screenshot hooks ---- */
+
+/* ================= real-input play harness (mobile 390x844) ================= */
+function runPlay() {
+  var out = [];
+  var log = function (k, v) { out.push(k + '=' + v); var d = document.getElementById('loadTxt'); if (d) { d.style.display = 'block'; d.textContent = 'PLAY ' + out.join(' | '); } };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var pe = function (el, type, x, y, id) {
+    var r = (el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 });
+    var cx = x === undefined ? r.left + r.width / 2 : x, cy = y === undefined ? r.top + r.height / 2 : y;
+    el.dispatchEvent(new PointerEvent(type, { pointerId: id || 3, clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }));
+  };
+  (async function () {
+    await sleep(1500);
+    var st = document.getElementById('btnStart');
+    st.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await sleep(1200);
+    log('started', !!G.running);
+
+    /* joystick: push up (forward) — real pointer events, frames advanced by the clock */
+    var stick = document.getElementById('stick');
+    var r0 = stick.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    var p0 = [player.pos.x, player.pos.z];
+    pe(stick, 'pointerdown', cx, cy, 11);
+    pe(window, 'pointermove', cx, cy - 46, 11);
+    __MT.ff(1.0);
+    pe(window, 'pointerup', cx, cy - 46, 11);
+    var moved = Math.hypot(player.pos.x - p0[0], player.pos.z - p0[1]);
+    log('joystick_moved', moved.toFixed(2));
+
+    /* run button */
+    var rb = document.getElementById('btnRun');
+    pe(rb, 'pointerdown'); log('run_on', IN.run); pe(rb, 'pointerup'); log('run_off', IN.run);
+
+    /* interact with a real task (hold) */
+    var t = TASKS.filter(function (q) { return q.type === 'dirt'; })[0];
+    if (t) {
+      player.pos.set(t.x, 0, t.z + 0.9); updateCamera(0, true);
+      var m0 = G.money;
+      var ab = document.getElementById('btnAct');
+      pe(ab, 'pointerdown');
+      __MT.ff(6);
+      pe(ab, 'pointerup');
+      __MT.ff(0.4);
+      log('task_paid', G.money - m0);
+    } else log('task_paid', 'no-task');
+
+    /* phone shop open + buy broom (real clicks on the real UI) */
+    document.getElementById('btnPhone').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    log('shop_open', document.getElementById('shop').classList.contains('on'));
+    G.money = 400; hud();
+    var row = document.querySelector('#shopList button[data-key="broom"]') || document.querySelectorAll('#shopList button')[0];
+    if (row) row.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    log('broom_bought', G.broom);
+    document.getElementById('shopClose').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    log('shop_closed', !document.getElementById('shop').classList.contains('on'));
+
+    /* walk to the rest room bed and sleep through the real interact */
+    player.pos.set(REST.bed.x + 0.7, 0, REST.bed.z); updateCamera(0, true);
+    pe(document.getElementById('btnAct'), 'pointerdown');
+    __MT.ff(2.5);
+    pe(document.getElementById('btnAct'), 'pointerup');
+    __MT.ff(1.0);
+    log('sleep_end_screen', document.getElementById('scrEnd').classList.contains('on'));
+    document.getElementById('btnNext').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    __MT.ff(1.0);
+    log('next_day', G.day);
+    log('saved_day', JSON.parse(localStorage.getItem(SAVE_KEY) || '{}').day);
+    log('fps', FPS.val);
+  })();
+}
+
 window.__MT = {
   start: function () { startGame(); },
   state: function () {
@@ -2187,7 +2273,7 @@ window.__MT = {
     return { money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
       pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)], ready: !!player.char, char: cs,
       chars: CHAR.map(function (c) { return c ? +c.scale.toFixed(4) : null; }),
-      machines: window.MACHINES.length, fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+      machines: window.MACHINES.length, lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   },
   teleport: function (x, z, yaw) { player.pos.set(x, 0, z); if (yaw !== undefined) CAM.yaw = yaw; updateCamera(0, true); },
   setHour: function (h) { G.hour = h; updateLighting(); hud(); },
@@ -2195,6 +2281,7 @@ window.__MT = {
   ff: function (sec) { var n = Math.min(1200, Math.round(sec / 0.033)); for (var i = 0; i < n; i++) step(0.033); renderer.render(scene, camera); },
   money: function (n) { G.money = n; hud(); },
   save: function () { saveGame(); return true; },
+  play: function () { runPlay(); },
   load: function () { return loadGame(); },
   spawn: function (type) { if (type === 'dirt') return addDirt(); if (type === 'fix') return addFix(); return addHelp(); },
   train: function (side) { var t = TRAINS[side < 0 ? 0 : 1]; t.state = 'arriving'; t.group.visible = true; t.z = side < 0 ? -30 : 30; },
@@ -2384,8 +2471,8 @@ function buildTunnel() {
   var tac = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, Math.abs(pz1 - pz0)), new THREE.MeshStandardMaterial({ map: rep(TX.tactile, 1, 18), roughness: 0.8 }));
   tac.position.set(-3.95, 0.02, (pz0 + pz1) / 2); TUNNEL.add(tac);
   /* platform lights */
-  for (var pzz = pz0 + 5; pzz < pz1; pzz += 9) {
-    var pl2 = new THREE.PointLight(0xfff1dc, 5.0, 26, 1.15);
+  for (var pzz = pz0 + 8; pzz < pz1; pzz += 30) {
+    var pl2 = new THREE.PointLight(0xfff1dc, 5.0, 30, 1.15);
     pl2.position.set(-6.2, 3.2, pzz); TUNNEL.add(pl2); TUN_LIGHTS.push(pl2);
     var st2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.4), stripMat);
     st2.position.set(-6.2, 3.35, pzz); TUNNEL.add(st2);
@@ -2655,6 +2742,7 @@ var autoTimer = setInterval(function () {
     if (Q.tun) TUNNEL.visible = true;
     if (Q.selftest) { var r = __MT.selftest(); var d = document.getElementById('loadTxt'); d.textContent = 'TEST ' + r; d.style.display='block'; }
     if (Q.cab) { __MT.forceCab(); if (Q.drive) __MT.drive(+Q.drive, true, false); if (Q.brake) __MT.drive(+Q.brake, false, true); }
+    if (Q.play) setTimeout(runPlay, 300);
     if (Q.dbg) setInterval(function () { var d = document.getElementById('loadTxt'); if (d) d.textContent = 'DBG ' + JSON.stringify(__MT.state()); }, 400);
   }
 }, 150);
