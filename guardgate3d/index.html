@@ -203,12 +203,30 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
 #bubble .arr{color:#8A8272;font-size:11px;font-weight:700;margin-top:6px}
 #top{gap:3px;padding-left:5px;padding-right:5px}
 #top .pill{font-size:11px;padding:4px 5px}
+
+/* ---------- إحساس إنك جوه كشك الحراسة: شباك + حرف مكتب ---------- */
+#booth{position:absolute;inset:0;z-index:5;pointer-events:none}
+#booth .bl,#booth .br{position:absolute;top:0;bottom:0;width:22px;
+  background:linear-gradient(90deg,#07070a 0%,#12121a 55%,rgba(18,18,26,0) 100%)}
+#booth .bl{left:0}
+#booth .br{right:0;transform:scaleX(-1)}
+#booth .bt{position:absolute;left:0;right:0;top:0;height:16px;
+  background:linear-gradient(180deg,#07070a 0%,rgba(12,12,16,.75) 70%,rgba(12,12,16,0) 100%)}
+#booth .desk{position:absolute;left:0;right:0;bottom:0;height:104px;
+  background:linear-gradient(180deg,rgba(8,8,10,0) 0%,rgba(14,12,14,.72) 26%,#191317 62%,#221a1e 100%);
+  border-top:2px solid rgba(120,96,64,.55);
+  box-shadow:0 -10px 26px rgba(0,0,0,.6) inset}
+#grade{background:
+  radial-gradient(120% 62% at 50% 34%,rgba(255,196,120,.07) 0%,rgba(255,196,120,0) 55%),
+  radial-gradient(100% 100% at 50% 45%,rgba(0,0,0,0) 32%,rgba(0,0,0,.72) 100%),
+  linear-gradient(180deg,rgba(2,4,8,.72) 0%,rgba(2,4,8,0) 30%,rgba(1,2,5,.6) 100%)}
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="view"></canvas>
   <div id="grade"></div>
+  <div id="booth"><span class="bl"></span><span class="br"></span><span class="bt"></span><span class="desk"></span></div>
 
   <div id="top">
     <div class="pill"><small>شيفت</small><b id="shiftNum">1</b></div>

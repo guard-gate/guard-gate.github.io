@@ -18,12 +18,12 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+renderer.toneMappingExposure = 0.72;
 renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060a10);
-scene.fog = new THREE.Fog(0x0a1119, 10, 40);
+scene.background = new THREE.Color(0x04070b);
+scene.fog = new THREE.Fog(0x05080d, 5.5, 24);
 
 var camera = new THREE.PerspectiveCamera(74, 1, 0.05, 120);
 var CAM = { pos: new THREE.Vector3(0, 1.60, 0), look: new THREE.Vector3(0.0, 1.42, 2.60) };
@@ -245,7 +245,7 @@ function applyRealMaterials() {
     MAT.metal.needsUpdate = true;
   }
   [MAT.asphalt, MAT.concrete, MAT.stone, MAT.metal, MAT.carBody, MAT.gateGreen, MAT.darkMetal].forEach(function (m) {
-    if (m) m.envMapIntensity = 0.55;
+    if (m) m.envMapIntensity = 0.3;
   });
 }
 
@@ -261,26 +261,26 @@ function cyl(rt, rb, h, seg, m, x, y, z) {
 }
 
 /* ---------- إضاءة ليلية ---------- */
-var hemi = new THREE.HemisphereLight(0x7d97ba, 0x0c1014, 0.09); scene.add(hemi);
-var moon = new THREE.DirectionalLight(0x9fb4d8, 0.07); moon.position.set(-6, 12, -4); scene.add(moon);
+var hemi = new THREE.HemisphereLight(0x5d7096, 0x080a0d, 0.05); scene.add(hemi);
+var moon = new THREE.DirectionalLight(0x8fa6c8, 0.045); moon.position.set(-6, 12, -4); scene.add(moon);
 
 /* لمبة الصوديوم فوق البوابة — المصدر الأساسي */
 var gateLamp = new THREE.PointLight(0xffc078, 18, 18, 2);
 gateLamp.position.set(0.95, 4.3, 4.7); scene.add(gateLamp);
-var gateSpot = new THREE.SpotLight(0xffcf9a, 62, 18, 0.54, 0.62, 1.4);
+var gateSpot = new THREE.SpotLight(0xffd9a8, 96, 18, 0.46, 0.5, 1.5);
 gateSpot.position.set(0.95, 4.25, 4.65);
 gateSpot.target.position.set(0.05, 1.0, 3.2);
 scene.add(gateSpot); scene.add(gateSpot.target);
-var spill = new THREE.PointLight(0xffc08a, 7, 9, 2);
+var spill = new THREE.PointLight(0xffc08a, 5, 9, 2);
 spill.position.set(0.4, 0.35, 3.6); scene.add(spill);
 /* ملء خفيف على وش الزائر عشان تقرا وشه */
-var faceFill = new THREE.PointLight(0xffe3c4, 3.4, 6.5, 2);
+var faceFill = new THREE.PointLight(0xffe3c4, 4.6, 6.5, 2);
 faceFill.position.set(0.6, 2.15, 4.2); scene.add(faceFill);
 /* نور بارد من الشارع ورا الزائر بيفصله عن الخلفية */
-var rimLight = new THREE.PointLight(0x7fa6d8, 7, 13, 2);
+var rimLight = new THREE.PointLight(0x7fa6d8, 4, 12, 2);
 rimLight.position.set(-1.6, 3.0, 7.4); scene.add(rimLight);
 /* نور بارد من كشك الأمن جوه الكومباوند */
-var boothLight = new THREE.PointLight(0xcfe4ff, 6, 9, 2);
+var boothLight = new THREE.PointLight(0xffdca8, 5, 8, 2);
 boothLight.position.set(-1.75, 2.45, 1.6); scene.add(boothLight);
 /* نور دافئ من البقالة عبر الشارع */
 var shopLight = new THREE.PointLight(0xffd08a, 12, 14, 2);
@@ -635,7 +635,7 @@ var PURPOSES = ['زيارة', 'توصيل', 'صيانة', 'أهل', 'بريد', 
 var BANNED = ['عصام الشامي', 'بلال عبد الغني', 'سيد القط'];
 
 var G = {
-  shift: 1, money: 0, hearts: 3, running: false, waiting: null, leaving: [],
+  shift: 1, money: 0, hearts: 5, running: false, waiting: null, leaving: [],
   leftInShift: 0, ok: 0, bad: 0, dayOk: 0, dayBad: 0, dayMoney: 0,
   spawnTimer: 0, hintTimer: 0, gateT: 0, gateOpen: false, sheetOpen: false, busy: false
 };
@@ -696,7 +696,7 @@ function instantiate(i, cb) {
         o.frustumCulled = false;
         if (o.material) {
           o.material = o.material.clone();
-          o.material.envMapIntensity = 0.5;
+          o.material.envMapIntensity = 0.35;
           if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding;
         }
       }
@@ -946,7 +946,13 @@ function hud() {
   var cel = $('#clock'); if (cel) cel.textContent = h12 + ':' + (mm < 10 ? '0' : '') + mm;
   var ap = $('#ampm'); if (ap) ap.textContent = hh >= 12 ? 'م' : 'ص';
   $('#money').textContent = G.money;
-  $('#hearts').textContent = G.hearts;
+  var _hp = document.getElementById('hearts');
+  if (_hp) {
+    var _h = '';
+    for (var _i = 0; _i < 5; _i++) _h += '<i style="font-style:normal;opacity:' + (_i < G.hearts ? 1 : 0.22) + '">❤️</i>';
+    _hp.innerHTML = _h;
+    _hp.style.display = 'flex'; _hp.style.gap = '1px';
+  }
   $('#left').textContent = G.leftInShift;
 }
 var hintEl = $('#hint');
@@ -1126,7 +1132,7 @@ function gateSound() {
 /* ---------- الشيفت: بداية ونهاية ---------- */
 function startShift() {
   var cfg = shiftConfig(G.shift);
-  G.running = true; G.hearts = 3; G.ok = G.ok || 0; G.dayOk = 0; G.dayBad = 0; G.dayMoney = 0;
+  G.running = true; G.hearts = 5; G.ok = G.ok || 0; G.dayOk = 0; G.dayBad = 0; G.dayMoney = 0;
   G.leftInShift = cfg.visitors; G.shiftTotal = cfg.visitors;
   G.waiting = null; G.busy = false; STREAK = 0;
   VISITORS.forEach(function (v) { scene.remove(v.root); });
