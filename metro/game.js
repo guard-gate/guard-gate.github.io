@@ -26,7 +26,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.86;
+renderer.toneMappingExposure = 1.02;
 
 var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0d11);
@@ -272,7 +272,7 @@ M.wall.map.repeat.set(8, 2);
 M.ceil = new THREE.MeshStandardMaterial({ map: TX.ceil, roughness: 0.85, metalness: 0.02, color: 0xb6bcc2 });
 M.ceil.map.repeat.set(10, 30);
 M.conc = new THREE.MeshStandardMaterial({ map: TX.conc, roughness: 0.9, metalness: 0.02, color: 0x8a8880 });
-M.steel = new THREE.MeshStandardMaterial({ color: 0x6e757d, roughness: 0.34, metalness: 0.85 });
+M.steel = new THREE.MeshStandardMaterial({ color: 0x6b727a, roughness: 0.48, metalness: 0.55 });
 M.darkSteel = new THREE.MeshStandardMaterial({ color: 0x3b434c, roughness: 0.45, metalness: 0.7 });
 M.rail = new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.18, metalness: 0.95 });
 M.rust = new THREE.MeshStandardMaterial({ color: 0x5a463a, roughness: 0.85, metalness: 0.3 });
@@ -280,7 +280,7 @@ M.glass = new THREE.MeshStandardMaterial({ color: 0xaecfe0, roughness: 0.06, met
 M.black = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.8 });
 M.yellow = new THREE.MeshStandardMaterial({ map: TX.tactile, roughness: 0.75, color: 0xffffff });
 M.white = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: 0.6 });
-M.lightPanel = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4de, emissiveIntensity: 1.15, roughness: 0.4 });
+M.lightPanel = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4de, emissiveIntensity: 0.95, roughness: 0.4 });
 M.signBoard = new THREE.MeshStandardMaterial({ map: TX.stationSign, emissive: 0xffffff, emissiveMap: TX.stationSign, emissiveIntensity: 0.35, roughness: 0.6 });
 M.exit = new THREE.MeshStandardMaterial({ map: TX.exitSign, emissive: 0xffffff, emissiveMap: TX.exitSign, emissiveIntensity: 0.5, roughness: 0.6 });
 M.ticketSign = new THREE.MeshStandardMaterial({ map: TX.ticketSign, emissive: 0xffffff, emissiveMap: TX.ticketSign, emissiveIntensity: 0.4, roughness: 0.6 });
@@ -327,8 +327,8 @@ function buildStation() {
     scene.add(f);
     return f;
   }
-  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughness: 0.44, metalness: 0.10, color: 0x8b8981 });
-  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughness: 0.42, metalness: 0.12, color: 0x918f87 });
+  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughness: 0.40, metalness: 0.14, color: 0x7d7b74 });
+  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughness: 0.38, metalness: 0.16, color: 0x84827b });
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
   slab(-S.xWall, S.xWall, S.bridgeZ0, S.hallZ0, hallMat);   /* bridge */
@@ -386,8 +386,10 @@ function buildStation() {
     scene.add(w);
     solid(x + (x > 0 ? 0 : -0.5), x + (x > 0 ? 0.5 : 0), S.zFar, S.zBack);
     /* blue band */
-    var band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x1d4f8f, roughness: 0.5 }));
-    band.position.set(x - (x > 0 ? 0.22 : -0.22), 1.9, (S.zFar + S.zBack) / 2); scene.add(band);
+    var band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x14487f, roughness: 0.45 }));
+    band.position.set(x - (x > 0 ? 0.22 : -0.22), 2.15, (S.zFar + S.zBack) / 2); scene.add(band);
+    var skirt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.7 }));
+    skirt.position.set(x - (x > 0 ? 0.22 : -0.22), 0.35, (S.zFar + S.zBack) / 2); scene.add(skirt);
   }
   sideWall(S.xWall); sideWall(-S.xWall);
 
@@ -397,10 +399,10 @@ function buildStation() {
   solid(-S.xWall, S.xWall, S.zBack, S.zBack + 0.6);
 
   /* ---- ceiling ---- */
-  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 12, 34), roughness: 0.9, color: 0x9aa1a8 }));
+  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 12, 34), roughness: 0.92, color: 0x7c838a }));
   ceil.position.set(0, S.ceil, (S.zFar + S.zBack) / 2); scene.add(ceil);
   /* light strips */
-  var stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.3, roughness: 0.5 });
+  var stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.05, roughness: 0.5 });
   for (var zz = S.zFar + 4; zz < S.zBack - 2; zz += 6) {
     [-7.4, -5.2, 5.2, 7.4].forEach(function (x) {
       var s = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.5), stripMat);
@@ -514,8 +516,12 @@ function buildStation() {
     var gx = -5.0 + gi * 2.0;
     var ped = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.06, 1.5), M.steel);
     ped.position.set(gx, 0.53, S.hallZ0 + 6.5); scene.add(ped);
-    var cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 1.54), M.darkSteel);
-    cap.position.set(gx, 1.1, S.hallZ0 + 6.5); scene.add(cap);
+    var cap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.10, 1.56), new THREE.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.95 }));
+    cap.position.set(gx, 1.11, S.hallZ0 + 6.5); scene.add(cap);
+    var stripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.05, 0.16), new THREE.MeshStandardMaterial({ color: 0xffc861, roughness: 0.6 }));
+    stripe.position.set(gx, 1.05, S.hallZ0 + 5.9); scene.add(stripe);
+    var plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x39414a, roughness: 0.5, metalness: 0.4 }));
+    plate.position.set(gx + 0.26, 0.6, S.hallZ0 + 6.5); scene.add(plate);
     var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2fa36b, emissive: 0x2fa36b, emissiveIntensity: 1.6 }));
     lamp.position.set(gx, 1.15, S.hallZ0 + 5.8); scene.add(lamp);
     solid(gx - 0.3, gx + 0.3, S.hallZ0 + 5.75, S.hallZ0 + 7.25);
@@ -597,11 +603,11 @@ function buildStation() {
   cctv.rotation.x = 0.4;
 
   /* ---- lights ---- */
-  var amb = new THREE.AmbientLight(0xb8c4d0, 0.30); scene.add(amb); LIGHTS.amb = amb;
-  var hemi = new THREE.HemisphereLight(0xdfeaf5, 0x3a3a34, 0.38); scene.add(hemi); LIGHTS.hemi = hemi;
+  var amb = new THREE.AmbientLight(0x9fb0c0, 0.13); scene.add(amb); LIGHTS.amb = amb;
+  var hemi = new THREE.HemisphereLight(0xcfdcea, 0x2e2e28, 0.18); scene.add(hemi); LIGHTS.hemi = hemi;
   LIGHTS.p = [];
   for (var lz = S.zFar + 6; lz < S.zBack; lz += 9) {
-    var l = new THREE.PointLight(0xffe8c8, 3.4, 26, 1.25);
+    var l = new THREE.PointLight(0xffcf9a, 1.9, 22, 1.25);
     l.position.set(0, 3.9, lz); scene.add(l); LIGHTS.p.push(l);
   }
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
@@ -1377,14 +1383,14 @@ function updateLighting() {
   var h = G.hour;
   var dayK = clamp((h - 5.8) / 1.6, 0, 1) * clamp((20.4 - h) / 1.8, 0, 1);
   var duskK = clamp((h - 18) / 2, 0, 1) * clamp((21 - h) / 1.5, 0, 1);
-  LIGHTS.amb.intensity = 0.18 + dayK * 0.20;
-  LIGHTS.hemi.intensity = 0.20 + dayK * 0.22;
+  LIGHTS.amb.intensity = 0.10 + dayK * 0.16;
+  LIGHTS.hemi.intensity = 0.12 + dayK * 0.18;
   LIGHTS.day.intensity = 0.04 + dayK * 0.6;
   var c = new THREE.Color(0xcfe4f7).lerp(new THREE.Color(0xff9d55), duskK * 0.85);
   c.lerp(new THREE.Color(0x18222e), 1 - dayK - duskK * 0.4);
   LIGHTS.dayPanel.material.color.copy(c);
   LIGHTS.day.color.copy(c);
-  for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 3.0 + (1 - dayK) * 1.8;
+  for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 1.8 + (1 - dayK) * 1.1;
 }
 
 /* ================= shop ================= */
@@ -1634,6 +1640,13 @@ function boot() {
   ])
     .then(function () {
       applyClothes();
+      /* keep the daylight HDRI from washing the station out */
+      scene.traverse(function (o) {
+        if (o.material && o.material.isMeshStandardMaterial) {
+          if (o.material.metalness > 0.5) o.material.envMapIntensity = 0.55;
+          else o.material.envMapIntensity = 0.22;
+        }
+      });
       updateCamera(0, true);
       updateLighting();
       hud();
