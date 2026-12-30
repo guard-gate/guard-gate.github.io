@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T02:11:22+02:00",
+ "updated_at": "2026-12-30T03:04:19+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -261,14 +261,14 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-30T02:11:22+02:00",
+  "updated_at": "2026-12-30T03:04:19+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
   {
    "slug": "telegram",
    "name": "قناة التلجرام",
-   "members": 58,
+   "members": 57,
    "url": "https://t.me/+DFeByCXtdDxmNGU0",
    "public_url": "https://t.me/MazzikaGames"
   }
