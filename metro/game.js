@@ -1013,7 +1013,7 @@ function spawnNPC(o) {
   NPCS.push(n);
   var over = NPCS.length - NPC_MAX;
   for (var i = 0; i < NPCS.length && over > 0; i++) {
-    if (NPCS[i].kind !== 'help') { scene.remove(NPCS[i].group); NPCS.splice(i, 1); over--; i--; }
+    if (NPCS[i].kind !== 'help' && NPCS[i].kind !== 'emp') { scene.remove(NPCS[i].group); NPCS.splice(i, 1); over--; i--; }
   }
   return n;
 }
@@ -1503,6 +1503,104 @@ function updateLighting() {
   for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 1.8 + (1 - dayK) * 1.1;
 }
 
+
+/* ================= employees ================= */
+var EMP = { cleaner: 0, clerk: 0, tech: 0 };
+var EMPS = [];
+var EMP_DEFS = [
+  { k: 'cleaner', icon: '🧹', name: 'عامل نضافة', wage: 30, desc: 'بينضف الأرضية لوحده' },
+  { k: 'clerk', icon: '🎫', name: 'موظف شباك', wage: 45, desc: 'بيبيع تذاكر ويجيب فلوس كل شوية' },
+  { k: 'tech', icon: '🔧', name: 'فني تصليح', wage: 55, desc: 'بيصلح مكن التذاكر اللي تعطل' }
+];
+function spawnEmployee(kind) {
+  var npc = spawnNPC({ x: kind === 'clerk' ? -5.6 : 1.5, z: kind === 'clerk' ? 31.5 : 22, kind: 'emp', side: 0, model: ri(0, 2) });
+  if (!npc) return null;
+  var e = { kind: kind, npc: npc, target: null, timer: 0, work: 0, pay: 0 };
+  npc.emp = e;
+  EMPS.push(e);
+  return e;
+}
+function empTarget(e) {
+  if (e.kind === 'clerk') return null;
+  var want = e.kind === 'cleaner' ? 'dirt' : 'fix';
+  var best = null, bd = 1e9;
+  for (var i = 0; i < TASKS.length; i++) {
+    var t = TASKS[i];
+    if (t.type !== want) continue;
+    var d = Math.hypot(t.x - e.npc.pos.x, t.z - e.npc.pos.z);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+function updateEmployees(dt) {
+  for (var i = 0; i < EMPS.length; i++) {
+    var e = EMPS[i], n = e.npc;
+    if (!n || n.state === 'gone') continue;
+    if (e.kind === 'clerk') {
+      e.timer += dt;
+      if (e.timer > 18) {
+        e.timer = 0;
+        G.money += 6; G.earned += 6;
+        hud(); saveGame();
+      }
+      continue;
+    }
+    if (!e.target || TASKS.indexOf(e.target) < 0) { e.target = empTarget(e); e.work = 0; }
+    if (!e.target) {
+      n.path = []; n.state = 'stand';
+      continue;
+    }
+    var dx = e.target.x - n.pos.x, dz = e.target.z - n.pos.z;
+    var d = Math.hypot(dx, dz);
+    if (d > 1.1) {
+      n.state = 'walk';
+      n.path = [{ x: e.target.x, z: e.target.z }];
+      n.walkSpeed = 1.15;
+    } else {
+      n.state = 'stand'; n.path = [];
+      n.speed = 0;
+      e.work += dt;
+      if (e.work > (e.kind === 'cleaner' ? 7 : 10)) {
+        e.work = 0;
+        var pay = e.target.reward;
+        removeTask(e.target);
+        e.target = null;
+        G.money += Math.round(pay * 0.7); G.earned += Math.round(pay * 0.7);
+        hud(); saveGame();
+      }
+    }
+  }
+}
+function hireEmployee(kind) {
+  if (EMP[kind]) { toast('عندك واحد بالوظيفة دي بالفعل', '#ffb0a6'); return; }
+  EMP[kind] = 1;
+  spawnEmployee(kind);
+  toast('اتوظف ' + (kind === 'cleaner' ? 'عامل نضافة' : kind === 'clerk' ? 'موظف شباك' : 'فني تصليح'), '#7ee0a3');
+  Snd.coin(); hud(); saveGame();
+}
+function fireEmployee(kind) {
+  EMP[kind] = 0;
+  for (var i = EMPS.length - 1; i >= 0; i--) {
+    if (EMPS[i].kind === kind) {
+      scene.remove(EMPS[i].npc.group);
+      var ix = NPCS.indexOf(EMPS[i].npc);
+      if (ix >= 0) NPCS.splice(ix, 1);
+      EMPS.splice(i, 1);
+    }
+  }
+  toast('اتفصل', '#ffd98a'); hud(); saveGame();
+}
+function payroll() {
+  var total = 0;
+  for (var i = 0; i < EMP_DEFS.length; i++) total += EMP[EMP_DEFS[i].k] ? EMP_DEFS[i].wage : 0;
+  if (!total) return 0;
+  var paid = Math.min(G.money, total);
+  G.money -= paid;
+  hud(); saveGame();
+  toast(paid < total ? 'المرتبات ' + total + ' ج والمتاح ' + paid + ' بس' : 'اتخصم المرتبات ' + total + ' ج', paid < total ? '#ffb0a6' : '#ffd98a');
+  return total;
+}
+
 /* ================= shop ================= */
 var SHOP = [
   { key: 'broom', icon: '🧹', name: 'مكنسة أسرع', desc: 'بتخلّص تنضيف الأرضية بسرعة', prices: [40, 90, 160] },
@@ -1511,6 +1609,15 @@ var SHOP = [
 ];
 function shopHtml() {
   var html = '';
+  html += '<div class="ovHead" style="margin:4px 2px 6px"><h2 style="font-size:14px">👷 موظفين</h2></div>';
+  EMP_DEFS.forEach(function (d) {
+    var hired = !!EMP[d.k];
+    html += '<div class="card"><div class="ic">' + d.icon + '</div><div class="txt"><b>' + d.name + '</b>' +
+      '<small>' + d.desc + ' — مرتبه ' + d.wage + ' ج/يوم</small></div>' +
+      '<button class="buy" data-emp="' + d.k + '" style="' + (hired ? 'background:#7a2a22;color:#ffd9d4' : '') + '">' +
+      (hired ? 'افصل' : 'وظّف') + '</button></div>';
+  });
+  html += '<div class="ovHead" style="margin:12px 2px 6px"><h2 style="font-size:14px">🛠 التجهيزات</h2></div>';
   SHOP.forEach(function (s) {
     var lvl = G[s.key];
     var max = s.prices.length;
@@ -1530,9 +1637,18 @@ function openShop() {
   $('#shopList').innerHTML = shopHtml();
   $('#shop').classList.add('on');
   window.PAUSED = true;
+  bindShopButtons();
+}
+function bindShopButtons() {
   var btns = $('#shopList').querySelectorAll('.buy');
   for (var i = 0; i < btns.length; i++) {
-    btns[i].addEventListener('click', function () { buy(this.getAttribute('data-key')); });
+    (function (b) {
+      b.addEventListener('click', function () {
+        var ek = b.getAttribute('data-emp');
+        if (ek) { if (EMP[ek]) fireEmployee(ek); else hireEmployee(ek); openShop(); return; }
+        buy(b.getAttribute('data-key'));
+      });
+    })(btns[i]);
   }
 }
 function buy(key) {
@@ -1550,10 +1666,7 @@ function buy(key) {
   if (key === 'clothes') applyClothes();
   hud(); saveGame();
   $('#shopList').innerHTML = shopHtml();
-  var btns = $('#shopList').querySelectorAll('.buy');
-  for (var j = 0; j < btns.length; j++) {
-    btns[j].addEventListener('click', function () { buy(this.getAttribute('data-key')); });
-  }
+  bindShopButtons();
 }
 function applyClothes() {
   var variants = [[0, null], [1, null], [2, null], [1, new THREE.Color(0xffb066)]];
@@ -1566,7 +1679,7 @@ function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       day: G.day, money: G.money, hour: G.hour, broom: G.broom, kit: G.kit,
-      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0, rep: EM.rep
+      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0, rep: EM.rep, emp: { cleaner: EMP.cleaner, clerk: EMP.clerk, tech: EMP.tech }
     }));
   } catch (e) {}
 }
@@ -1589,6 +1702,7 @@ function updateClock(dt) {
   updateLighting();
 }
 function endDay() {
+  payroll();
   G.running = false;
   window.PAUSED = true;
   $('#endTitle').textContent = 'خلص يوم ' + G.day;
@@ -1693,6 +1807,7 @@ function step(dt) {
     updateTrains(dt);
     updateNPCs(dt);
     updateTasks(dt);
+    updateEmployees(dt);
     updateEmergency(dt);
     updateAction(dt);
     updateClock(dt);
@@ -1745,6 +1860,7 @@ function boot() {
     G.day = sv.day; G.money = sv.money || 0; G.hour = sv.hour || 6;
     G.broom = sv.broom || 0; G.kit = sv.kit || 0; G.clothes = sv.clothes || 0;
     G.tasksDone = sv.tasksDone || 0; G.trips = sv.trips || 0; if (typeof sv.rep === 'number') EM.rep = sv.rep;
+    if (sv.emp) { EMP.cleaner = sv.emp.cleaner ? 1 : 0; EMP.clerk = sv.emp.clerk ? 1 : 0; EMP.tech = sv.emp.tech ? 1 : 0; }
     $('#btnStart').textContent = 'كمّل من يوم ' + G.day;
   }
   setLoad(0.1, 'بنحمّل المحطة…');
@@ -1754,6 +1870,9 @@ function boot() {
   ])
     .then(function () {
       applyClothes();
+      if (EMP.cleaner) spawnEmployee('cleaner');
+      if (EMP.clerk) spawnEmployee('clerk');
+      if (EMP.tech) spawnEmployee('tech');
       /* keep the daylight HDRI from washing the station out */
       scene.traverse(function (o) {
         if (o.material && o.material.isMeshStandardMaterial) {
