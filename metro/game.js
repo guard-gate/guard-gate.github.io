@@ -141,6 +141,19 @@ function textBoard(w, h, bg, fg, lines, sub) {
   }, 1, 1);
 }
 /* station name board */
+function makeStationSign(name, sub) {
+  return tex(1024, 320, function (g, w, h) {
+    g.fillStyle = '#0f3f75'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
+    g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff'; g.font = '800 108px system-ui,Tahoma,Arial';
+    g.fillText(name, w / 2 + 60, h / 2 - 6);
+    g.font = '700 36px system-ui,Tahoma,Arial'; g.fillStyle = '#bcd4ee';
+    g.fillText(sub || '', w / 2 + 60, h / 2 + 84);
+    g.fillStyle = '#d33a2c'; g.beginPath(); g.arc(150, h / 2, 74, 0, 6.283); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 92px system-ui,Tahoma,Arial'; g.fillText('1', 150, h / 2 + 4);
+  }, 1, 1);
+}
 TX.stationSign = tex(1024, 320, function (g, w, h) {
   g.fillStyle = '#0f3f75'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
@@ -299,6 +312,7 @@ M.paper = new THREE.MeshBasicMaterial({ map: TX.paper, transparent: true, depthW
 
 /* ================= helpers ================= */
 var SOLIDS = [];
+var SKIN = { wall: [], floor: [], ceil: [] };
 function solid(x0, x1, z0, z1) { SOLIDS.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) }); }
 function box(w, h, d, m, x, y, z, ry) {
   var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -328,7 +342,9 @@ function buildStation() {
     return f;
   }
   var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughness: 0.40, metalness: 0.14, color: 0x7d7b74 });
+  SKIN.floor.push(floorMat);
   var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughness: 0.38, metalness: 0.16, color: 0x84827b });
+  SKIN.floor.push(hallMat);
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
   slab(-S.xWall, S.xWall, S.bridgeZ0, S.hallZ0, hallMat);   /* bridge */
@@ -381,7 +397,9 @@ function buildStation() {
 
   /* ---- side walls ---- */
   function sideWall(x) {
-    var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 18, 2), roughness: 0.65, color: 0x94918a }));
+    var wm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 18, 2), roughness: 0.65, color: 0x94918a });
+    SKIN.wall.push(wm);
+    var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), wm);
     w.position.set(x + (x > 0 ? 0.2 : -0.2), (S.ceil) / 2, (S.zFar + S.zBack) / 2);
     scene.add(w);
     solid(x + (x > 0 ? 0 : -0.5), x + (x > 0 ? 0.5 : 0), S.zFar, S.zBack);
@@ -394,7 +412,9 @@ function buildStation() {
   sideWall(S.xWall); sideWall(-S.xWall);
 
   /* ---- back wall of the hall (ticket windows) ---- */
-  var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 20, 2), roughness: 0.65, color: 0x94918a }));
+  var bwm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 20, 2), roughness: 0.65, color: 0x94918a });
+  SKIN.wall.push(bwm);
+  var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), bwm);
   bw.position.set(0, S.ceil / 2, S.zBack + 0.2); scene.add(bw);
   solid(-S.xWall, S.xWall, S.zBack, S.zBack + 0.6);
 
@@ -831,7 +851,8 @@ var _dir = new THREE.Vector3();
 function updatePlayer(dt) {
   var mag = Math.min(1, Math.hypot(IN.jx, IN.jy));
   var running = IN.run && mag > 0.15;
-  var maxSpeed = running ? 4.7 : 2.35;
+  var tired = G.energy < 25 ? 0.65 : G.energy < 55 ? 0.85 : 1;
+  var maxSpeed = (running ? 4.7 : 2.35) * tired;
   var target = mag * maxSpeed;
   player.speed = lerp(player.speed, target, 1 - Math.pow(0.0006, dt));
   if (mag > 0.06) {
@@ -988,7 +1009,8 @@ function updateTrains(dt) {
 /* ================= state ================= */
 var G = {
   money: 0, day: 1, hour: 6.0, dayStartMoney: 0, tasksDone: 0, dayTasks: 0,
-  broom: 0, kit: 0, clothes: 0, earned: 0, running: false, started: false
+  broom: 0, kit: 0, clothes: 0, earned: 0, running: false, started: false,
+  station: 0, unlocked: [1, 0, 0, 0], owned: {}, energy: 100
 };
 var SAVE_KEY = 'metro_worker_v1';
 
@@ -1023,7 +1045,7 @@ function stairPath(x, z) {
 }
 
 function spawnAlighting(t) {
-  var n = ri(4, 6);
+  var n = Math.max(2, Math.round(ri(4, 6) * STATIONS[G.station].crowd));
   for (var i = 0; i < n; i++) {
     var dz = pick(DOOR_Z) + rnd(-0.7, 0.7);
     var px = t.side < 0 ? -4.5 : 4.5;
@@ -1216,6 +1238,11 @@ function tryInteract() {
   if (act.task) return;
   if ($('#dlg').classList.contains('on')) return;
   if (MODE === 'cab') return;
+  if (REST) {
+    if (Math.hypot(REST.bed.x - player.pos.x, REST.bed.z - player.pos.z) < 2.0) { sleepInBed(); return; }
+    if (Math.hypot(REST.wardrobe.x - player.pos.x, REST.wardrobe.z - player.pos.z) < 1.8) { openShop(); return; }
+    if (Math.hypot(REST.food.x - player.pos.x, REST.food.z - player.pos.z) < 1.8) { eatFood(); return; }
+  }
   var ct = cabAvailable();
   if (ct) {
     var cp2 = cabPos(ct);
@@ -1440,6 +1467,7 @@ function updateEmergency(dt) {
 
 /* ================= hud ================= */
 function earn(n) {
+  n = Math.round(n * STATIONS[G.station].pay);
   G.money += n; G.earned += n; G.tasksDone++; G.dayTasks++;
   hud(); saveGame();
 }
@@ -1503,6 +1531,149 @@ function updateLighting() {
   for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 1.8 + (1 - dayK) * 1.1;
 }
 
+
+
+/* ================= stations, rest room, expansion ================= */
+var STATIONS = [
+  { id: 'sadat', name: 'السادات', sub: 'Sadat', price: 0, wall: 0x94918a, floor: 0x7d7b74, crowd: 1.0, pay: 1.0 },
+  { id: 'souq', name: 'السوق', sub: 'El Souq', price: 150, wall: 0xa89078, floor: 0x877f72, crowd: 1.4, pay: 1.2 },
+  { id: 'univ', name: 'الجامعة', sub: 'University', price: 300, wall: 0x8f9ea8, floor: 0x7b8088, crowd: 1.7, pay: 1.35 },
+  { id: 'airport', name: 'المطار', sub: 'Airport', price: 600, wall: 0xa9a4b6, floor: 0x8b8790, crowd: 2.0, pay: 1.5 }
+];
+var EXPANSION = [
+  { k: 'food', icon: '🍽', name: 'محل أكل', price: 250, income: 25 },
+  { k: 'kiosk', icon: '📰', name: 'كشك جرايد', price: 120, income: 12 },
+  { k: 'wc', icon: '🚻', name: 'حمامات', price: 90, income: 6 },
+  { k: 'platform', icon: '🚉', name: 'رصيف جديد', price: 400, income: 0 }
+];
+function applyStation(i) {
+  G.station = i;
+  var st = STATIONS[i];
+  for (var a = 0; a < SKIN.wall.length; a++) SKIN.wall[a].color.setHex(st.wall);
+  for (var b = 0; b < SKIN.floor.length; b++) SKIN.floor[b].color.setHex(st.floor);
+  var tx = makeStationSign(st.name, st.sub);
+  M.signBoard.map = tx; M.signBoard.emissiveMap = tx; M.signBoard.needsUpdate = true;
+  hud(); saveGame();
+}
+function travelTo(i) {
+  if (!G.unlocked[i]) return;
+  applyStation(i);
+  player.pos.set(0, 0, 27); player.speed = 0;
+  updateCamera(0, true);
+  clearTasks(); emClear();
+  for (var t = 0; t < Math.min(4, taskTarget()); t++) {
+    var r = Math.random();
+    if (r < 0.5) addDirt(); else if (r < 0.8) addFix(); else addHelp();
+  }
+  toast('وصلت محطة ' + STATIONS[i].name, '#9fd0ff');
+  Snd.coin();
+}
+
+/* ---- rest room ---- */
+var REST = null;
+function buildRestRoom() {
+  var g = new THREE.Group();
+  var wallM = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 4, 2), roughness: 0.7, color: 0x8f8c82 });
+  var x0 = -S.xWall + 0.1, x1 = -7.3, z0 = S.hallZ0 + 0.4, z1 = S.hallZ0 + 4.6;
+  var wA = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.0, z1 - z0), wallM);
+  wA.position.set(x1, 1.5, (z0 + z1) / 2); g.add(wA);
+  var wB = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.0, 0.2), wallM);
+  wB.position.set((x0 + x1) / 2, 1.5, z1); g.add(wB);
+  var doorGap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.0, 1.3), wallM);
+  doorGap.position.set(x1, 1.5, z1 - 0.9); g.add(doorGap);
+  var ceil = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.15, z1 - z0), new THREE.MeshStandardMaterial({ color: 0x6b7076, roughness: 0.9 }));
+  ceil.position.set((x0 + x1) / 2, 2.9, (z0 + z1) / 2); g.add(ceil);
+  /* bed */
+  var bed = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.42, 2.0), new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.8 }));
+  bed.position.set(x0 + 0.8, 0.21, z0 + 1.3); g.add(bed);
+  var mat = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 1.9), new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.9 }));
+  mat.position.set(x0 + 0.8, 0.48, z0 + 1.3); g.add(mat);
+  var pil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.34), new THREE.MeshStandardMaterial({ color: 0xf0f2f4, roughness: 0.9 }));
+  pil.position.set(x0 + 0.8, 0.56, z0 + 0.55); g.add(pil);
+  /* wardrobe */
+  var wr = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.55), new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.75 }));
+  wr.position.set(x0 + 0.7, 1.0, z1 - 0.5); g.add(wr);
+  /* table + food */
+  var tb = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0x8a6b45, roughness: 0.7 }));
+  tb.position.set(x0 + 1.9, 0.75, z1 - 0.7); g.add(tb);
+  var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), M.darkSteel);
+  leg.position.set(x0 + 1.9, 0.37, z1 - 0.7); g.add(leg);
+  var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }));
+  plate.position.set(x0 + 1.9, 0.8, z1 - 0.7); g.add(plate);
+  var lamp = new THREE.PointLight(0xffe0b0, 1.6, 7, 1.4);
+  lamp.position.set((x0 + x1) / 2, 2.7, (z0 + z1) / 2); g.add(lamp);
+  scene.add(g);
+  solid(x1 - 0.15, x1 + 0.15, z0, z1 - 1.55);
+  solid(x0, x1, z1 - 0.1, z1 + 0.1);
+  REST = { bed: { x: x0 + 0.8, z: z0 + 1.3 }, wardrobe: { x: x0 + 0.7, z: z1 - 0.9 }, food: { x: x0 + 1.9, z: z1 - 0.7 } };
+}
+
+/* ---- expansion props ---- */
+function buildExpansion(kind) {
+  if (kind === 'food') {
+    var c = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.05, 1.0), new THREE.MeshStandardMaterial({ color: 0x8a4a2a, roughness: 0.7 }));
+    c.position.set(9.0, 0.52, 27.5); scene.add(c);
+    var aw = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0xd9a12a, roughness: 0.8 }));
+    aw.position.set(9.0, 2.35, 27.5); scene.add(aw);
+    var sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6), new THREE.MeshStandardMaterial({ map: textBoard(512, 140, '#7a3a12', '#ffe0a0', ['محل أكل']), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }));
+    sg.position.set(9.0, 2.75, 27.5); sg.rotation.y = -Math.PI / 2; scene.add(sg);
+    solid(8.4, 9.9, 26.9, 28.1);
+  } else if (kind === 'kiosk') {
+    var k = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.1, 1.2), new THREE.MeshStandardMaterial({ color: 0x2f5d7a, roughness: 0.6 }));
+    k.position.set(-9.4, 1.05, 27.0); scene.add(k);
+    var ks = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.45), new THREE.MeshStandardMaterial({ map: textBoard(512, 150, '#123a63', '#ffd27a', ['كشك جرايد']), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }));
+    ks.position.set(-8.58, 1.85, 27.0); ks.rotation.y = Math.PI / 2; scene.add(ks);
+    solid(-10.2, -8.6, 26.3, 27.7);
+  } else if (kind === 'wc') {
+    var d = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 1.1), new THREE.MeshStandardMaterial({ color: 0x3a4a5a, roughness: 0.6 }));
+    d.position.set(-10.3, 1.1, 23.5); scene.add(d);
+    var ws = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.4), new THREE.MeshStandardMaterial({ map: textBoard(512, 180, '#123a63', '#ffffff', ['حمامات']), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 }));
+    ws.position.set(-10.22, 2.1, 23.5); ws.rotation.y = Math.PI / 2; scene.add(ws);
+  } else if (kind === 'platform') {
+    var deck = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.25, 4.2), new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 2), roughness: 0.45, color: 0x8a8880 }));
+    deck.position.set(5.5, 0.12, 31.6); scene.add(deck);
+    var edge = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.06, 0.5), new THREE.MeshStandardMaterial({ map: rep(TX.tactile, 6, 1), roughness: 0.8 }));
+    edge.position.set(5.5, 0.26, 29.6); scene.add(edge);
+    var ps = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshStandardMaterial({ map: textBoard(512, 170, '#12253a', '#ffd27a', ['رصيف 3']), emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.6 }));
+    ps.position.set(5.5, 2.3, 29.4); ps.rotation.y = Math.PI; scene.add(ps);
+    for (var b = 0; b < 3; b++) {
+      var bn = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x5c6b78, roughness: 0.6 }));
+      bn.position.set(4.2 + b * 2.2, 0.65, 33.2); scene.add(bn);
+    }
+  }
+}
+function buyExpansion(k) {
+  var d = null;
+  for (var i = 0; i < EXPANSION.length; i++) if (EXPANSION[i].k === k) d = EXPANSION[i];
+  if (!d || G.owned[k]) return;
+  if (G.money < d.price) { toast('معاكش فلوس كفاية', '#ffb0a6'); Snd.bad(); return; }
+  G.money -= d.price; G.owned[k] = 1;
+  buildExpansion(k);
+  toast('اتفتح ' + d.name, '#7ee0a3'); Snd.coin();
+  hud(); saveGame();
+}
+
+/* ---- energy ---- */
+function updateEnergy(dt) {
+  if (!G.running) return;
+  var drain = (player.speed > 0.2 ? 0.11 : 0.02) * dt * 10;
+  G.energy = clamp(G.energy - drain, 0, 100);
+  var eb = $('#energyBar');
+  if (eb) {
+    eb.style.width = G.energy + '%';
+    eb.style.background = G.energy > 55 ? 'linear-gradient(90deg,#7ee0a3,#39b96f)' : G.energy > 25 ? 'linear-gradient(90deg,#ffd071,#e5a52c)' : 'linear-gradient(90deg,#ff8a7a,#d0453a)';
+  }
+}
+function sleepInBed() {
+  G.energy = 100;
+  toast('نمات شوية… اليوم خلص', '#9fd0ff');
+  endDay();
+}
+function eatFood() {
+  if (G.money < 15) { toast('معاكش ١٥ جنيه', '#ffb0a6'); return; }
+  G.money -= 15; G.energy = Math.min(100, G.energy + 40);
+  toast('أكلت — طاقتك رجعت', '#7ee0a3'); Snd.coin(); hud(); saveGame();
+}
 
 /* ================= employees ================= */
 var EMP = { cleaner: 0, clerk: 0, tech: 0 };
@@ -1618,6 +1789,24 @@ function shopHtml() {
       (hired ? 'افصل' : 'وظّف') + '</button></div>';
   });
   html += '<div class="ovHead" style="margin:12px 2px 6px"><h2 style="font-size:14px">🛠 التجهيزات</h2></div>';
+  html += '<div class="ovHead" style="margin:12px 2px 6px"><h2 style="font-size:14px">🚉 المحطات</h2></div>';
+  STATIONS.forEach(function (st, idx) {
+    var un = G.unlocked[idx];
+    var here = G.station === idx;
+    html += '<div class="card"><div class="ic">🚉</div><div class="txt"><b>' + st.name + '</b>' +
+      '<small>' + (un ? (here ? 'إنت واقف فيها دلوقتي' : 'مفتوحة — فلوس ×' + st.pay + ' وزحمة ×' + st.crowd) : 'مقفولة — ' + st.price + ' جنيه') + '</small></div>' +
+      '<button class="buy" data-st="' + idx + '" ' + (here ? 'disabled' : '') + '>' +
+      (un ? (here ? 'هنا' : 'روح') : st.price + ' ج') + '</button></div>';
+  });
+  html += '<div class="ovHead" style="margin:12px 2px 6px"><h2 style="font-size:14px">🏗 توسيع المحطة</h2></div>';
+  EXPANSION.forEach(function (d) {
+    var own = !!G.owned[d.k];
+    html += '<div class="card"><div class="ic">' + d.icon + '</div><div class="txt"><b>' + d.name + '</b>' +
+      '<small>' + (own ? 'متبني' : (d.income ? 'بيجيب ' + d.income + ' ج كل يوم' : 'قطر زيادة وناس أكتر')) + '</small></div>' +
+      '<button class="buy" data-exp="' + d.k + '" ' + (own || G.money < d.price ? 'disabled' : '') + '>' +
+      (own ? 'متبني' : d.price + ' ج') + '</button></div>';
+  });
+  html += '<div class="ovHead" style="margin:12px 2px 6px"><h2 style="font-size:14px">🛠 التجهيزات</h2></div>';
   SHOP.forEach(function (s) {
     var lvl = G[s.key];
     var max = s.prices.length;
@@ -1646,6 +1835,18 @@ function bindShopButtons() {
       b.addEventListener('click', function () {
         var ek = b.getAttribute('data-emp');
         if (ek) { if (EMP[ek]) fireEmployee(ek); else hireEmployee(ek); openShop(); return; }
+        var sti = b.getAttribute('data-st');
+        if (sti !== null) {
+          var idx = +sti;
+          if (!G.unlocked[idx]) {
+            if (G.money < STATIONS[idx].price) { toast('معاكش فلوس كفاية', '#ffb0a6'); Snd.bad(); return; }
+            G.money -= STATIONS[idx].price; G.unlocked[idx] = 1; Snd.coin();
+            toast('اتفتحت محطة ' + STATIONS[idx].name, '#7ee0a3'); saveGame(); openShop(); return;
+          }
+          travelTo(idx); $('#shop').classList.remove('on'); window.PAUSED = false; return;
+        }
+        var exk = b.getAttribute('data-exp');
+        if (exk) { buyExpansion(exk); openShop(); return; }
         buy(b.getAttribute('data-key'));
       });
     })(btns[i]);
@@ -1679,7 +1880,8 @@ function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       day: G.day, money: G.money, hour: G.hour, broom: G.broom, kit: G.kit,
-      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0, rep: EM.rep, emp: { cleaner: EMP.cleaner, clerk: EMP.clerk, tech: EMP.tech }
+      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0, rep: EM.rep, emp: { cleaner: EMP.cleaner, clerk: EMP.clerk, tech: EMP.tech },
+      station: G.station, unlocked: G.unlocked, owned: G.owned, energy: G.energy
     }));
   } catch (e) {}
 }
@@ -1703,6 +1905,9 @@ function updateClock(dt) {
 }
 function endDay() {
   payroll();
+  var inc = 0;
+  for (var q = 0; q < EXPANSION.length; q++) if (G.owned[EXPANSION[q].k]) inc += EXPANSION[q].income;
+  if (inc) { G.money += inc; G.earned += inc; toast('المحل والكشك جابوا ' + inc + ' ج النهارده', '#7ee0a3'); }
   G.running = false;
   window.PAUSED = true;
   $('#endTitle').textContent = 'خلص يوم ' + G.day;
@@ -1745,6 +1950,17 @@ function cabMarkerPos() {
 }
 function updatePrompt() {
   if (MODE === 'cab') { $('#prompt').style.opacity = 0; return; }
+  if (REST && MODE === 'station') {
+    var rr = [[REST.bed, '🛏 نام (يخلّص اليوم)'], [REST.wardrobe, '👕 غيّر لبسك'], [REST.food, '🍽 كل (15 ج)']];
+    for (var ri2 = 0; ri2 < rr.length; ri2++) {
+      if (Math.hypot(rr[ri2][0].x - player.pos.x, rr[ri2][0].z - player.pos.z) < 2.0) {
+        $('#prompt').textContent = rr[ri2][1];
+        $('#prompt').style.opacity = 1;
+        $('#btnAct').classList.add('on');
+        return;
+      }
+    }
+  }
   var cp = cabMarkerPos();
   if (cp) {
     if (!CAB_MARK) {
@@ -1796,6 +2012,7 @@ function step(dt) {
       updateNPCs(dt);
       updateTasks(dt);
       updateEmergency(dt);
+      updateEnergy(dt);
       updateClock(dt);
     }
     hudTick += dt;
@@ -1809,6 +2026,7 @@ function step(dt) {
     updateTasks(dt);
     updateEmployees(dt);
     updateEmergency(dt);
+    updateEnergy(dt);
     updateAction(dt);
     updateClock(dt);
   }
@@ -1851,6 +2069,7 @@ function startGame() {
 function boot() {
   resize();
   buildStation();
+  buildRestRoom();
   buildTrain(-1); buildTrain(1);
   buildTunnel();
   for (var ci = 0; ci < TRAINS.length; ci++) buildCabInterior(TRAINS[ci]);
@@ -1860,6 +2079,10 @@ function boot() {
     G.day = sv.day; G.money = sv.money || 0; G.hour = sv.hour || 6;
     G.broom = sv.broom || 0; G.kit = sv.kit || 0; G.clothes = sv.clothes || 0;
     G.tasksDone = sv.tasksDone || 0; G.trips = sv.trips || 0; if (typeof sv.rep === 'number') EM.rep = sv.rep;
+    if (typeof sv.station === 'number') G.station = sv.station;
+    if (sv.unlocked) G.unlocked = sv.unlocked;
+    if (sv.owned) G.owned = sv.owned;
+    if (typeof sv.energy === 'number') G.energy = sv.energy;
     if (sv.emp) { EMP.cleaner = sv.emp.cleaner ? 1 : 0; EMP.clerk = sv.emp.clerk ? 1 : 0; EMP.tech = sv.emp.tech ? 1 : 0; }
     $('#btnStart').textContent = 'كمّل من يوم ' + G.day;
   }
@@ -1870,6 +2093,8 @@ function boot() {
   ])
     .then(function () {
       applyClothes();
+      for (var ek2 = 0; ek2 < EXPANSION.length; ek2++) if (G.owned[EXPANSION[ek2].k]) buildExpansion(EXPANSION[ek2].k);
+      applyStation(G.station);
       if (EMP.cleaner) spawnEmployee('cleaner');
       if (EMP.clerk) spawnEmployee('clerk');
       if (EMP.tech) spawnEmployee('tech');
@@ -2384,6 +2609,8 @@ var autoTimer = setInterval(function () {
     if (Q.shop) __MT.shop();
     if (Q.dlg) __MT.dialog();
     if (Q.em) { __MT.em(); if (Q.emff) __MT.ff(+Q.emff); }
+    if (Q.own) Q.own.split(',').forEach(function (k) { G.owned[k] = 1; buildExpansion(k); });
+    if (Q.stat) { travelTo(+Q.stat); }
     if (Q.tun) TUNNEL.visible = true;
     if (Q.selftest) { var r = __MT.selftest(); var d = document.getElementById('loadTxt'); d.textContent = 'TEST ' + r; d.style.display='block'; }
     if (Q.cab) { __MT.forceCab(); if (Q.drive) __MT.drive(+Q.drive, true, false); if (Q.brake) __MT.drive(+Q.brake, false, true); }

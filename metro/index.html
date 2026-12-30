@@ -154,6 +154,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#080a0d;color:#eef1f4;
 #cabMsg.on{opacity:1}
 
 
+
+#energyWrap{position:absolute;top:calc(env(safe-area-inset-top) + 40px);right:8px;width:96px;height:7px;
+  border-radius:5px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.16);overflow:hidden;z-index:6}
+#energyBar{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee0a3,#39b96f)}
+
 /* ---------------- emergency ---------------- */
 #repPill b{color:#7fd6ff}
 #emBar{position:absolute;top:calc(env(safe-area-inset-top) + 78px);left:50%;transform:translateX(-50%);
@@ -207,6 +212,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#080a0d;color:#eef1f4;
     <div class="pill" id="tasksPill"><small>مهام</small><b id="taskNum">0</b></div>
     <div class="pill" id="repPill"><small>سمعة</small><b id="repNum">100</b></div>
   </div>
+  <div id="energyWrap"><i id="energyBar"></i></div>
   <div id="emBar"><span class="ic" id="emIcon">⚠️</span><span class="tx" id="emTxt">—</span><span class="tm" id="emTime">0</span><span class="pr"><i id="emProg"></i></span></div>
   <div id="compass"><i id="compArrow">▲</i><span id="compTxt">أقرب مهمة <b>—</b></span></div>
   <button id="btnPhone">📱<span class="badge" id="phoneBadge">!</span></button>
