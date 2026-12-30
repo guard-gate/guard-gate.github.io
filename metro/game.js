@@ -2194,6 +2194,8 @@ window.__MT = {
   cam: function (yaw, dist, height) { if (yaw !== undefined) CAM.yaw = yaw; if (dist) CAM.dist = dist; if (height) CAM.height = height; updateCamera(0, true); },
   ff: function (sec) { var n = Math.min(1200, Math.round(sec / 0.033)); for (var i = 0; i < n; i++) step(0.033); renderer.render(scene, camera); },
   money: function (n) { G.money = n; hud(); },
+  save: function () { saveGame(); return true; },
+  load: function () { return loadGame(); },
   spawn: function (type) { if (type === 'dirt') return addDirt(); if (type === 'fix') return addFix(); return addHelp(); },
   train: function (side) { var t = TRAINS[side < 0 ? 0 : 1]; t.state = 'arriving'; t.group.visible = true; t.z = side < 0 ? -30 : 30; },
   dialog: function () { var k = TASKS.filter(function (t) { return t.type === 'help'; })[0]; if (k) openDialog(k); return !!k; },
@@ -2273,6 +2275,26 @@ window.__MT = {
       var sv = loadGame();
       log('save_day', sv && sv.day === G.day);
       log('save_money', sv && sv.money === G.money);
+      /* employees */
+      G.money = 500; hud();
+      hireEmployee('cleaner');
+      log('emp_hired', EMP.cleaner + '/' + EMPS.length);
+      var d2 = addDirt();
+      d2.x = EMPS[0].npc.pos.x + 0.5; d2.z = EMPS[0].npc.pos.z + 0.5;
+      var m1 = G.money;
+      for (var q1 = 0; q1 < 900; q1++) updateEmployees(0.033);
+      log('emp_worked', (G.money - m1) > 0 && TASKS.indexOf(d2) < 0);
+      /* expansion */
+      buyExpansion('kiosk');
+      log('exp_owned', !!G.owned.kiosk);
+      /* stations */
+      G.unlocked[1] = 1; travelTo(1);
+      log('station', G.station + '/' + STATIONS[G.station].name);
+      /* rest */
+      G.energy = 20; eatFood();
+      log('eat_energy', G.energy);
+      G.hour = 12; sleepInBed();
+      log('sleep_endday', $('#scrEnd').classList.contains('on'));
     } catch (e) { log('ERROR', e.message); }
     return out.join(' | ');
   },
