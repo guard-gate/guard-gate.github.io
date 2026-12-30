@@ -18,7 +18,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.54;
+renderer.toneMappingExposure = 0.5;
 renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
@@ -148,7 +148,7 @@ TEX.windows = tex(128, 128, function (g, w, h) {
 }, 3, 3);
 
 var MAT = {};
-MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.62, metalness: 0.12, color: 0x4a4f56 });
+MAT.asphalt = new THREE.MeshStandardMaterial({ map: TEX.asphalt, roughness: 0.62, metalness: 0.12, color: 0x353a40 });
 MAT.pave = new THREE.MeshStandardMaterial({ map: TEX.pave, roughness: 0.9, metalness: 0.02, color: 0x403e3a });
 MAT.curb = new THREE.MeshStandardMaterial({ color: 0x4c4a45, roughness: 0.9 });
 MAT.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.94, metalness: 0.0, color: 0x332f29 });
@@ -267,7 +267,7 @@ var moon = new THREE.DirectionalLight(0x8fa6c8, 0.045); moon.position.set(-6, 12
 /* لمبة الصوديوم فوق البوابة — المصدر الأساسي */
 var gateLamp = new THREE.PointLight(0xffc078, 18, 18, 2);
 gateLamp.position.set(0.95, 4.3, 4.7); scene.add(gateLamp);
-var gateSpot = new THREE.SpotLight(0xffd9a8, 72, 12, 0.34, 0.58, 1.7);
+var gateSpot = new THREE.SpotLight(0xffd9a8, 60, 11, 0.3, 0.6, 1.8);
 gateSpot.position.set(0.95, 4.25, 4.65);
 gateSpot.target.position.set(0.05, 1.0, 3.2);
 scene.add(gateSpot); scene.add(gateSpot.target);
