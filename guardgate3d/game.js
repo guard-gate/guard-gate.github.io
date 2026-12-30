@@ -1186,6 +1186,8 @@ function step(dt) {
     $('#bName').textContent = v.data.name;
     $('#bClaim').textContent = 'ساكن في شقة ' + v.data.claimFlat;
     $('#bWhy').textContent = 'السبب: ' + v.data.purpose;
+    var bt = document.getElementById('bTime');
+    if (bt) bt.textContent = 'وصل ' + $('#clock').textContent + ' ' + $('#ampm').textContent;
     $('#bubble').style.display = 'block';
     $('#patience').style.display = 'block';
     setButtons(true);

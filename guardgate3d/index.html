@@ -40,9 +40,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eef1f4;
 
 /* ---------- فقاعة الزائر ---------- */
 #bubble{position:absolute;left:50%;transform:translateX(-50%) translateY(-100%);z-index:6;
-  background:rgba(10,14,20,.9);border:1px solid #2f3a4b;border-radius:15px;padding:8px 12px 9px;
-  min-width:180px;max-width:90%;text-align:center;display:none;
-  box-shadow:0 8px 26px rgba(0,0,0,.55);backdrop-filter:blur(5px)}
+  background:#FDF9F0;border:1px solid #E4DCC6;border-radius:14px;padding:9px 13px 10px;
+  min-width:190px;max-width:90%;text-align:right;display:none;
+  box-shadow:0 10px 28px rgba(0,0,0,.55)}
+#bubble .who{color:#8A8272;font-size:10.5px;font-weight:700}
+#bubble .name{color:#12120F;font-size:18px;font-weight:900;margin:1px 0 2px}
+#bubble .claim{color:#3A3630;font-size:13px;font-weight:700}
+#bubble .why{display:inline-block;margin-top:5px;background:#FFD21E;color:#12120F;border-radius:999px;
+  padding:2px 9px;font-size:11px;font-weight:900}
+#bubble .arr{color:#8A8272;font-size:11px;font-weight:700;margin-top:5px}
 #bubble:after{content:"";position:absolute;bottom:-7px;left:50%;transform:translateX(-50%) rotate(45deg);
   width:12px;height:12px;background:rgba(10,14,20,.9);border-right:1px solid #2f3a4b;border-bottom:1px solid #2f3a4b}
 #bubble .who{font-size:10px;color:#8e99a8;margin-bottom:2px;letter-spacing:.2px}
@@ -150,8 +156,8 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
 #hint{background:rgba(10,10,12,.92);border:1px solid var(--g-line);color:#F2E9C6;border-radius:12px;font-weight:700}
 #btnSheet{background:var(--g-panel);border:1px solid var(--g-line);color:var(--g-y);border-radius:12px;font-weight:800;font-family:inherit}
 #bar button{border-radius:14px;font-weight:900;font-size:17px;font-family:inherit;height:56px}
-#btnOpen{background:var(--g-y);color:var(--g-ink);border:0;box-shadow:0 4px 0 #C79A00}
-#btnRefuse{background:#1A1113;color:var(--g-red);border:1px solid #4A2226}
+#btnOpen{background:#26976F;color:#fff;border:0;box-shadow:0 4px 0 #166B4C}
+#btnRefuse{background:#D8453F;color:#fff;border:0;box-shadow:0 4px 0 #9B2C27}
 #sheet{background:rgba(10,10,12,.97)}
 #sheetHead h2{color:var(--g-y);font-weight:900}
 #sheetHead .sub{color:var(--g-dim)}
@@ -186,7 +192,7 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
 .gcard .note{color:var(--g-dim);font-size:12.5px;text-align:center;margin:10px 0 0;line-height:1.6}
 #scrLoad h1{color:var(--g-y);font-weight:900}
 #scrLoad h2,#scrLoad #loadTxt{color:var(--g-dim)}
-#credit{color:#4d4d57}
+#credit{display:none}
 </style>
 </head>
 <body>
@@ -208,6 +214,7 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
     <div class="name" id="bName">—</div>
     <div class="claim" id="bClaim">—</div>
     <div class="why" id="bWhy">زيارة</div>
+    <div class="arr" id="bTime">وصل —</div>
   </div>
 
   <div id="patience"><div id="patienceFill"></div></div>
@@ -216,8 +223,8 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
   <button id="btnSheet"><span class="dot"></span> ورقة السكان</button>
 
   <div id="bar">
-    <button id="btnRefuse" disabled>ارفض</button>
-    <button id="btnOpen" disabled>افتح البوابة</button>
+    <button id="btnRefuse" disabled>ارفض ✗</button>
+    <button id="btnOpen" disabled>افتح البوابة ✓</button>
   </div>
 
   <div id="flash"></div>
