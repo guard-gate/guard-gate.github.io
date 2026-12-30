@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T03:04:19+02:00",
+ "updated_at": "2026-12-30T03:12:26+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -10,8 +10,8 @@
    "name": "حارس البوابة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/guard-gate",
    "color": "#F5C518",
-   "views": 1131,
-   "plays": 160,
+   "views": 1132,
+   "plays": 161,
    "downloads": 570,
    "rating": null,
    "rating_count": 0,
@@ -22,7 +22,7 @@
     },
     {
      "name": "itch.io",
-     "count": 167
+     "count": 168
     },
     {
      "name": "Bing",
@@ -168,7 +168,7 @@
    "name": "ميكروباص القاهرة",
    "url": "https://yossefamr13amr9gmailcom.itch.io/soaaq-microbus",
    "color": "#3E9BFF",
-   "views": 134,
+   "views": 135,
    "plays": null,
    "downloads": 26,
    "rating": null,
@@ -176,7 +176,7 @@
    "referrers": [
     {
      "name": "itch.io",
-     "count": 99
+     "count": 100
     },
     {
      "name": "فيسبوك",
@@ -252,7 +252,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": 29,
+   "launches": 30,
    "launches_key": "taameya3d",
    "in_channel": true
   }
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2026-12-30T03:04:19+02:00",
+  "updated_at": "2026-12-30T03:12:26+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
