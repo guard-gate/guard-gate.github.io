@@ -724,7 +724,54 @@ function cloneSkinned(source) {
 }
 
 var SKIN_TINT = null;
-function makeChar(idx, height, tint) {
+/* per-person looks: hue/brightness variants of the model texture, skin pixels preserved */
+var LOOKS = [];
+var LOOK_CACHE = {};
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2;
+  var d = mx - mn;
+  if (d) {
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (mx === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, s, l];
+}
+function hsl2rgb(h, s, l) {
+  if (s === 0) return [l * 255, l * 255, l * 255];
+  var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  var f = function (t) { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+}
+function lookTexture(baseMap, look) {
+  var key = baseMap.uuid + '|' + look;
+  if (LOOK_CACHE[key]) return LOOK_CACHE[key];
+  var img = baseMap.image;
+  if (!img || !img.width) return baseMap;
+  var cv = document.createElement('canvas');
+  cv.width = img.width; cv.height = img.height;
+  var cx = cv.getContext('2d');
+  cx.drawImage(img, 0, 0);
+  var data = cx.getImageData(0, 0, cv.width, cv.height), px = data.data;
+  var hue = (look % 6) * 0.11, sat = [1.45, 1.8, 1.25, 1.6, 1.7, 1.3][look % 6], bri = [1.06, 0.96, 1.12, 1.0, 1.08, 1.02][look % 6];
+  for (var i = 0; i < px.length; i += 4) {
+    var r = px[i], g = px[i + 1], b = px[i + 2];
+    var hsl = rgb2hsl(r, g, b);
+    /* skip skin: warm, light, low-contrast pixels stay as they are */
+    var skin = hsl[0] > 0.02 && hsl[0] < 0.11 && hsl[2] > 0.28 && hsl[1] > 0.12 && hsl[1] < 0.62;
+    if (skin) continue;
+    var out = hsl2rgb((hsl[0] + hue) % 1, Math.min(1, hsl[1] * sat), Math.min(1, hsl[2] * bri));
+    px[i] = out[0]; px[i + 1] = out[1]; px[i + 2] = out[2];
+  }
+  cx.putImageData(data, 0, 0);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.flipY = baseMap.flipY; tex.encoding = baseMap.encoding;
+  LOOK_CACHE[key] = tex;
+  return tex;
+}
+function makeChar(idx, height, tint, look) {
   var tpl = CHAR[idx % CHAR.length];
   if (!tpl) return null;
   var root = cloneSkinned(tpl.root);
@@ -736,6 +783,10 @@ function makeChar(idx, height, tint) {
       o.frustumCulled = false;
       if (o.material) {
         o.material = o.material.clone();
+        if (look !== undefined && look !== null && o.material.map) {
+          var lt = lookTexture(o.material.map, look);
+          if (lt !== o.material.map) { o.material.map = lt; o.material.needsUpdate = true; }
+        }
         o.material.envMapIntensity = 0.55;
         if (o.material.map) o.material.map.encoding = THREE.sRGBEncoding;
         if (tint) o.material.color.multiply(tint);
@@ -829,8 +880,14 @@ function bindStick() {
     if (stickTouch !== e.pointerId) return;
     var r = rect(); stickSet(r.left + r.width / 2, r.top + r.height / 2, e.clientX, e.clientY);
   });
-  window.addEventListener('pointerup', function (e) { if (stickTouch === e.pointerId) stickReset(); });
-  window.addEventListener('pointercancel', function (e) { if (stickTouch === e.pointerId) stickReset(); });
+  window.addEventListener('pointerup', function (e) { if (stickTouch === e.pointerId || stickTouch === null) stickReset(); });
+  window.addEventListener('pointercancel', function (e) { if (stickTouch === e.pointerId || stickTouch === null) stickReset(); });
+  /* extra safety for mobile browsers that drop the pointerup */
+  window.addEventListener('touchend', function () { stickReset(); }, { passive: true });
+  window.addEventListener('touchcancel', function () { stickReset(); }, { passive: true });
+  window.addEventListener('mouseup', function () { stickReset(); });
+  window.addEventListener('blur', function () { stickReset(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stickReset(); });
 }
 function bindButtons() {
   var run = $('#btnRun');
@@ -886,12 +943,14 @@ function collide(pos, radius) {
 /* ================= player update ================= */
 var _dir = new THREE.Vector3();
 function updatePlayer(dt) {
+  /* safety: no finger on the stick means no input at all */
+  if (stickTouch === null) { IN.jx = 0; IN.jy = 0; }
   var mag = Math.min(1, Math.hypot(IN.jx, IN.jy));
   var running = IN.run && mag > 0.15;
   var tired = G.energy < 25 ? 0.65 : G.energy < 55 ? 0.85 : 1;
   var maxSpeed = (running ? 4.7 : 2.35) * tired;
   var target = mag * maxSpeed;
-  player.speed = lerp(player.speed, target, 1 - Math.pow(0.0006, dt));
+  player.speed = mag < 0.06 ? 0 : lerp(player.speed, target, 1 - Math.pow(0.0006, dt));
   if (mag > 0.06) {
     var fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw);
     var rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw);
@@ -1053,11 +1112,34 @@ var SAVE_KEY = 'metro_worker_v1';
 
 /* ================= passengers ================= */
 var NPCS = [];
-var NPC_MAX = 7;
+var NPC_MAX = 5;
 var DOOR_Z = [-10.25, -3.55, 3.55, 10.25];
 
+var LAST_LOOKS = [];
+function pickLook(model, x, z) {
+  var taken = {};
+  LAST_LOOKS.forEach(function (l) { taken[l] = 1; });
+  for (var i = 0; i < NPCS.length; i++) {
+    var n = NPCS[i];
+    if (n.look === undefined) continue;
+    if (Math.abs(n.pos.x - x) < 3.2 && Math.abs(n.pos.z - z) < 3.2) taken[n.look] = 1;
+  }
+  var free = [];
+  for (var k = 0; k < 6; k++) if (!taken[k]) free.push(k);
+  var look = free.length ? free[ri(0, free.length - 1)] : ri(0, 5);
+  LAST_LOOKS.push(look);
+  if (LAST_LOOKS.length > 3) LAST_LOOKS.shift();
+  return look;
+}
 function spawnNPC(o) {
-  var c = makeChar(o.model === undefined ? ri(0, 2) : o.model, o.kid ? 1.18 : rnd(1.62, 1.86), null);
+  var model = o.model === undefined ? ri(0, 2) : o.model;
+  var look = pickLook(model, o.x, o.z);
+  var c = makeChar(model, o.kid ? 1.18 : rnd(1.55, 1.9), null, look);
+  if (c) {
+    /* different builds: some slimmer, some broader */
+    var w = [1.0, 0.9, 1.08, 0.95, 1.04, 0.92][look];
+    c.root.scale.x *= w; c.root.scale.z *= w;
+  }
   if (!c) return null;
   var g = new THREE.Group();
   g.add(c.root); g.add(blobShadow(1.25));
@@ -1067,7 +1149,7 @@ function spawnNPC(o) {
     char: c, group: g, pos: new THREE.Vector3(o.x, 0, o.z), yaw: rnd(0, 6.28), speed: 0,
     path: o.path || [], state: o.path && o.path.length ? 'walk' : 'stand', timer: 0,
     kind: o.kind || 'pax', side: o.side || 0, standAt: o.standAt !== false, walkSpeed: o.speed || 1.25,
-    task: null
+    task: null, look: look
   };
   NPCS.push(n);
   /* perf: keep the crowd small — drop standing people first, then walkers */
@@ -2302,7 +2384,7 @@ window.__MT = {
     return { money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
       pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)], ready: !!player.char, char: cs,
       chars: CHAR.map(function (c) { return c ? +c.scale.toFixed(4) : null; }),
-      machines: window.MACHINES.length, clipNames: CHAR.map(function (c) { return c ? Object.keys(c.clips) : null; }), lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+      machines: window.MACHINES.length, anim: player.char && player.char.walk ? { paused: player.char.walk.paused, t: +player.char.walk.time.toFixed(2), sp: +player.speed.toFixed(2), jx: +IN.jx.toFixed(2) } : null, parts: (function () { var a = []; if (CHAR[0]) CHAR[0].root.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) a.push((o.name || '?') + '|' + ((o.material && o.material.name) || '?') + '|' + (o.material && o.material.color ? o.material.color.getHexString() : '-')); }); return a; })(), clipNames: CHAR.map(function (c) { return c ? Object.keys(c.clips) : null; }), lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   },
   teleport: function (x, z, yaw) { player.pos.set(x, 0, z); if (yaw !== undefined) CAM.yaw = yaw; updateCamera(0, true); },
   setHour: function (h) { G.hour = h; updateLighting(); hud(); },
