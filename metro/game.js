@@ -56,10 +56,10 @@ function noise(g, w, h, n, a, light) {
 var TX = {};
 /* polished granite floor */
 TX.floor = tex(512, 512, function (g, w, h) {
-  g.fillStyle = '#8d8b84'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#6b6963'; g.fillRect(0, 0, w, h);
   for (var i = 0; i < 2600; i++) {
     var x = Math.random() * w, y = Math.random() * h;
-    var c = ['#9b998f', '#7e7c75', '#a8a69c', '#6f6d67', '#b3b1a7'][ri(0, 4)];
+    var c = ['#7b7972', '#5f5d57', '#8a887e', '#4f4d48', '#918f85'][ri(0, 4)];
     g.fillStyle = c; g.globalAlpha = 0.5;
     g.beginPath(); g.arc(x, y, Math.random() * 2.6 + 0.4, 0, 6.283); g.fill();
   }
@@ -70,10 +70,10 @@ TX.floor = tex(512, 512, function (g, w, h) {
 }, 1, 1);
 /* wall tiles */
 TX.wall = tex(512, 512, function (g, w, h) {
-  g.fillStyle = '#b8b4a8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#a29e92'; g.fillRect(0, 0, w, h);
   var n = 4, s = w / n;
   for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
-    var v = 186 + ri(-12, 12);
+    var v = 172 + ri(-14, 14);
     g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 16) + ')';
     g.fillRect(x * s + 2, y * s + 2, s - 4, s - 4);
     g.fillStyle = 'rgba(255,255,255,.16)';
@@ -1776,6 +1776,26 @@ window.__MT = {
       exitCab();
       log('mode_after_exit', MODE);
       log('saved', !!localStorage.getItem(SAVE_KEY));
+      /* train arrival spawns passengers */
+      var beforeN = NPCS.length;
+      TRAINS[1].state = 'arriving'; TRAINS[1].group.visible = true; TRAINS[1].z = 12;
+      for (var m = 0; m < 120; m++) updateTrains(0.033);
+      for (var m2 = 0; m2 < 60; m2++) updateNPCs(0.033);
+      log('train_state', TRAINS[1].state);
+      log('pax', NPCS.length - beforeN);
+      /* day end + next day */
+      G.hour = 21.98;
+      updateClock(0.6);
+      log('end_shown', $('#scrEnd').classList.contains('on'));
+      var d0 = G.day;
+      nextDay();
+      log('day_after', G.day - d0);
+      log('tasks_new_day', TASKS.length);
+      /* save roundtrip */
+      saveGame();
+      var sv = loadGame();
+      log('save_day', sv && sv.day === G.day);
+      log('save_money', sv && sv.money === G.money);
     } catch (e) { log('ERROR', e.message); }
     return out.join(' | ');
   },
