@@ -661,7 +661,8 @@ function buildStation() {
 
 /* ================= characters ================= */
 var ASSET = 'assets/';
-var CHAR_FILES = [ASSET + 'ped1.glb', ASSET + 'ped2.glb', ASSET + 'ped3.glb'];
+var CHAR_FILES = [ASSET + 'ped1.glb', ASSET + 'ped2.glb', ASSET + 'ped3.glb', ASSET + 'ped4.glb'];
+var FEMALE = { 3: 1 };
 var CHAR = [];
 var gltfLoader = new THREE.GLTFLoader();
 var MODEL_FLIP = 0;
@@ -689,8 +690,14 @@ function loadCharacters(progress) {
           var bb = new THREE.Box3().setFromObject(root);
           var size = new THREE.Vector3(); bb.getSize(size);
           var clips = {};
-          (gltf.animations || []).forEach(function (c) { clips[c.name] = c; });
-          CHAR[i] = { root: root, scale: 1.75 / (size.y || 1.7), bb: bb, clips: clips };
+          (gltf.animations || []).forEach(function (c) {
+            var k = (c.name || '').toLowerCase();
+            clips[k] = c;
+            if (k === 'walking') clips.walk = clips.walk || c;
+            if (k === 'running' || k === 'jog') clips.run = clips.run || c;
+            if (k === 'stand' || k === 'standing') clips.idle = clips.idle || c;
+          });
+          CHAR[i] = { root: root, scale: 1.75 / (size.y || 1.7), sizeY: (size.y || 1.7), bb: bb, clips: clips };
           done++; if (progress) progress(done / CHAR_FILES.length); res();
         }, function () { done++; if (progress) progress(done / CHAR_FILES.length); res(); });
       });
@@ -719,6 +726,27 @@ function cloneSkinned(source) {
 }
 
 var SKIN_TINT = null;
+function recolorVertexColors(root, look) {
+  var hue = (PALETTE[look % PALETTE.length] + (look % 3) * 0.03) % 1;
+  root.traverse(function (o) {
+    if (!o.isMesh && !o.isSkinnedMesh) return;
+    if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.color) return;
+    o.geometry = o.geometry.clone();
+    var col = o.geometry.attributes.color, n = col.count, v = new THREE.Color();
+    for (var i = 0; i < n; i++) {
+      v.setRGB(col.getX(i), col.getY(i), col.getZ(i));
+      var hsl = {}; v.getHSL(hsl);
+      var skin = hsl.h > 0.02 && hsl.h < 0.12 && hsl.l > 0.28 && hsl.s > 0.1 && hsl.s < 0.7;
+      if (skin) continue;
+      var nh = hsl.h, ns = hsl.s;
+      if (hsl.s < 0.3 || hsl.l > 0.72) { nh = hue; ns = 0.35 + 0.25 * hsl.l; }
+      else { nh = (hsl.h + hue * 0.25) % 1; ns = Math.min(1, hsl.s * 1.25); }
+      v.setHSL(nh, ns, hsl.l);
+      col.setXYZ(i, v.r, v.g, v.b);
+    }
+    col.needsUpdate = true;
+  });
+}
 /* per-person looks: hue/brightness variants of the model texture, skin pixels preserved */
 var LOOKS = [];
 var PALETTE = [0.58, 0.03, 0.32, 0.11, 0.75, 0.45]; /* blue, red, purple, orange, green, teal */
@@ -792,26 +820,30 @@ function makeChar(idx, height, tint, look) {
       }
     }
   });
+  if (look !== undefined && look !== null) recolorVertexColors(root, look);
   var mixer = new THREE.AnimationMixer(root);
-  var walkA = null, runA = null;
+  var walkA = null, runA = null, idleA = null;
   if (tpl.clips.walk) { walkA = mixer.clipAction(tpl.clips.walk); walkA.play(); walkA.time = Math.random() * 0.8; walkA.weight = 1; }
   if (tpl.clips.run) { runA = mixer.clipAction(tpl.clips.run); runA.play(); runA.weight = 0; }
-  return { root: root, mixer: mixer, walk: walkA, run: runA, height: height || 1.75, runB: 0 };
+  if (tpl.clips.idle) { idleA = mixer.clipAction(tpl.clips.idle); idleA.play(); idleA.weight = 0; }
+  return { root: root, mixer: mixer, walk: walkA, run: runA, idle: idleA, height: height || 1.75, runB: 0 };
 }
 function setCharSpeed(c, speed) {
   var still = speed < 0.18;
   var runB = clamp((speed - 2.6) / 1.6, 0, 1);
   c.runB = runB;
   if (still) {
-    /* standing: no walk cycle at all — hold a neutral pose */
+    /* standing: idle clip if the model has one, otherwise hold a neutral pose */
     if (!c.stillNow) {
       c.stillNow = true;
-      if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = 0; }
+      if (c.idle) { c.idle.paused = false; c.idle.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
+      else if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = 0; }
       if (c.run) { c.run.paused = true; c.run.weight = 0; }
     }
     return;
   }
   c.stillNow = false;
+  if (c.idle) c.idle.weight = 0;
   if (c.walk) {
     c.walk.paused = false;
     c.walk.weight = 1 - runB;
@@ -973,6 +1005,7 @@ function updatePlayer(dt) {
 /* ================= camera ================= */
 var _camTarget = new THREE.Vector3();
 function updateCamera(dt, snap) {
+  if (CAM.free) return;
   _camTarget.set(player.pos.x, player.pos.y + 1.22, player.pos.z);
   var cx = _camTarget.x + Math.sin(CAM.yaw) * CAM.dist;
   var cz = _camTarget.z + Math.cos(CAM.yaw) * CAM.dist;
@@ -1131,9 +1164,9 @@ function pickLook(model, x, z) {
   return look;
 }
 function spawnNPC(o) {
-  var model = o.model === undefined ? ri(0, 2) : o.model;
+  var model = o.model === undefined ? ri(0, CHAR.length - 1) : o.model;
   var look = pickLook(model, o.x, o.z);
-  var c = makeChar(model, o.kid ? 1.18 : rnd(1.55, 1.9), null, look);
+  var c = makeChar(model, o.kid ? 1.18 : (FEMALE[model] ? rnd(1.52, 1.72) : rnd(1.55, 1.9)), null, look);
   if (c) {
     /* different builds: some slimmer, some broader */
     var w = [1.0, 0.9, 1.08, 0.95, 1.04, 0.92][look];
@@ -1148,7 +1181,7 @@ function spawnNPC(o) {
     char: c, group: g, pos: new THREE.Vector3(o.x, 0, o.z), yaw: rnd(0, 6.28), speed: 0,
     path: o.path || [], state: o.path && o.path.length ? 'walk' : 'stand', timer: 0,
     kind: o.kind || 'pax', side: o.side || 0, standAt: o.standAt !== false, walkSpeed: o.speed || 1.25,
-    task: null, look: look
+    task: null, look: look, model: model
   };
   NPCS.push(n);
   /* perf: keep the crowd small — drop standing people first, then walkers */
@@ -2380,7 +2413,7 @@ window.__MT = {
              min: [+bb.min.x.toFixed(2), +bb.min.y.toFixed(2), +bb.min.z.toFixed(2)],
              vis: player.char.root.visible, sc: +player.char.root.scale.x.toFixed(4) };
     }
-    return { money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
+    return { npcPos: NPCS.slice(0, 6).map(function (n) { return [+n.pos.x.toFixed(1), +n.pos.z.toFixed(1), +(n.char ? n.char.height : 0).toFixed(2), n.look, n.kind]; }), money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
       pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)], ready: !!player.char, char: cs,
       chars: CHAR.map(function (c) { return c ? +c.scale.toFixed(4) : null; }),
       machines: window.MACHINES.length, anim: player.char && player.char.walk ? { paused: player.char.walk.paused, t: +player.char.walk.time.toFixed(2), sp: +player.speed.toFixed(2), jx: +IN.jx.toFixed(2) } : null, parts: (function () { var a = []; if (CHAR[0]) CHAR[0].root.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) a.push((o.name || '?') + '|' + ((o.material && o.material.name) || '?') + '|' + (o.material && o.material.color ? o.material.color.getHexString() : '-')); }); return a; })(), clipNames: CHAR.map(function (c) { return c ? Object.keys(c.clips) : null; }), lights: (function () { var q = 0; scene.traverse(function (o) { if (o.isLight) q++; }); return q; })(), fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
@@ -2395,11 +2428,37 @@ window.__MT = {
   crowd: function (n) {
     var c = 0;
     for (var i = 0; i < (n || 4); i++) {
-      spawnNPC({ x: -6 + rnd(-1.6, 1.6), z: 4 + i * 2.4, kind: 'pax', side: 0, model: i % 3 });
+      spawnNPC({ x: -6 + rnd(-1.6, 1.6), z: 4 + i * 2.4, kind: "pax", side: 0, model: i % CHAR.length });
       c++;
     }
     return c;
   },
+  look: function (i) {
+    var n = NPCS[i]; if (!n) return null;
+    player.pos.set(n.pos.x, 0, n.pos.z + 2.9);
+    CAM.yaw = 0; CAM.dist = 1.9; CAM.height = 0.35;
+    updateCamera(0, true);
+    return [+n.pos.x.toFixed(2), +n.pos.z.toFixed(2), n.look, n.char ? n.char.height : 0];
+  },
+  view: function (px, py, pz, tx, ty, tz) { CAM.free = true; camera.position.set(px, py, pz); camera.lookAt(new THREE.Vector3(tx, ty, tz)); return true; },
+  unfree: function () { CAM.free = false; updateCamera(0, true); return true; },
+  npc: function (i) {
+    var n = NPCS[i]; if (!n) return null;
+    return { pos: [+n.pos.x.toFixed(2), +n.pos.z.toFixed(2)], yaw: +n.yaw.toFixed(2), model: n.model,
+      h: +(n.char && n.char.height || 0).toFixed(2), state: n.state, speed: +n.speed.toFixed(2),
+      walk: n.char && n.char.walk ? { paused: n.char.walk.paused, t: +n.char.walk.time.toFixed(2), w: +n.char.walk.weight.toFixed(2) } : null,
+      runw: n.char && n.char.run ? +n.char.run.weight.toFixed(2) : null,
+      idle: n.char && n.char.idle ? { w: +n.char.idle.weight.toFixed(2), paused: n.char.idle.paused } : null };
+  },
+  charInfo: function (which) {
+    var c = (which === -1 || which === undefined) ? (player.char ? player.char.root : null) : (NPCS[which] ? NPCS[which].char.root : null);
+    if (!c) return null;
+    c.updateMatrixWorld(true);
+    var bb = new THREE.Box3().setFromObject(c), out = { bb: [+bb.min.x.toFixed(2), +bb.min.y.toFixed(2), +bb.min.z.toFixed(2), +bb.max.x.toFixed(2), +bb.max.y.toFixed(2), +bb.max.z.toFixed(2)], sc: +c.scale.x.toFixed(3), vis: c.visible, meshes: [] };
+    c.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) out.meshes.push({ n: o.name, vis: o.visible, skin: !!o.isSkinnedMesh, mat: o.material && o.material.type, op: o.material && o.material.opacity, tr: o.material && o.material.transparent, side: o.material && o.material.side, col: o.material && o.material.color && o.material.color.getHexString(), map: !!(o.material && o.material.map), vc: !!(o.material && o.material.vertexColors) }); });
+    return out;
+  },
+  add: function (m, kid) { var n = spawnNPC({ x: player.pos.x + 1.4, z: player.pos.z - 2.4, kind: 'pax', side: 0, model: m, kid: !!kid }); return NPCS.length - 1; },
   load: function () { return loadGame(); },
   spawn: function (type) { if (type === 'dirt') return addDirt(); if (type === 'fix') return addFix(); return addHelp(); },
   train: function (side) { var t = TRAINS[side < 0 ? 0 : 1]; t.state = 'arriving'; t.group.visible = true; t.z = side < 0 ? -30 : 30; },
@@ -2861,6 +2920,7 @@ var autoTimer = setInterval(function () {
     if (Q.selftest) { var r = __MT.selftest(); var d = document.getElementById('loadTxt'); d.textContent = 'TEST ' + r; d.style.display='block'; }
     if (Q.cab) { __MT.forceCab(); if (Q.drive) __MT.drive(+Q.drive, true, false); if (Q.brake) __MT.drive(+Q.brake, false, true); }
     if (Q.crowd) __MT.crowd(+Q.crowd);
+    if (Q.look !== undefined) { var lk = __MT.look(+Q.look); if (Q.dbg) { var dl = document.getElementById('loadTxt'); dl.textContent = 'LOOK ' + JSON.stringify(lk); } }
     if (Q.play) setTimeout(runPlay, 300);
     if (Q.dbg) setInterval(function () { var d = document.getElementById('loadTxt'); if (d) d.textContent = 'DBG ' + JSON.stringify(__MT.state()); }, 400);
   }
