@@ -752,15 +752,25 @@ function setCharSpeed(c, speed) {
   var still = speed < 0.18;
   var runB = clamp((speed - 2.6) / 1.6, 0, 1);
   c.runB = runB;
+  if (still) {
+    /* standing: no walk cycle at all — hold a neutral pose */
+    if (!c.stillNow) {
+      c.stillNow = true;
+      if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = 0; }
+      if (c.run) { c.run.paused = true; c.run.weight = 0; }
+    }
+    return;
+  }
+  c.stillNow = false;
   if (c.walk) {
+    c.walk.paused = false;
     c.walk.weight = 1 - runB;
-    c.walk.timeScale = still ? 1 : clamp(speed / 1.55, 0.55, 1.45);
-    c.walk.paused = still;            /* freeze the walk cycle when not moving */
+    c.walk.timeScale = clamp(speed / 1.55, 0.55, 1.45);
   }
   if (c.run) {
+    c.run.paused = false;
     c.run.weight = runB;
     c.run.timeScale = clamp(speed / 4.1, 0.7, 1.35);
-    c.run.paused = still;
   }
 }
 var SHADOW_TEX = tex(64, 64, function (g, w, h) {
@@ -2228,7 +2238,11 @@ function runPlay() {
     pe(stick, 'pointerdown', cx, cy, 11);
     pe(window, 'pointermove', cx, cy - 46, 11);
     __MT.ff(1.0);
+    log('walking', player.char.walk ? (!player.char.walk.paused) : 'noanim');
+    log('walk_t', player.char.walk ? player.char.walk.time.toFixed(2) : '-');
     pe(window, 'pointerup', cx, cy - 46, 11);
+    __MT.ff(1.5);
+    log('stopped_anim', player.char.walk ? (player.char.walk.paused + '@' + player.char.walk.time.toFixed(2)) : 'noanim');
     var moved = Math.hypot(player.pos.x - p0[0], player.pos.z - p0[1]);
     log('joystick_moved', moved.toFixed(2));
 
