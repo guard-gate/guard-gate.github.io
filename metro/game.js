@@ -1338,6 +1338,106 @@ var Snd = {
   }
 };
 
+
+/* ================= emergencies ================= */
+var EM = { active: null, next: 50, rep: 100 };
+var EM_ON = false;   /* phase 1: emergencies ship in the next build */
+TX.icAlert = iconTex('⚠️', '#ff4438');
+var EM_TYPES = [
+  { k: 'fire', icon: '🔥', name: 'مكنة تذاكر ولعت', reward: 50, dur: 1 },
+  { k: 'flood', icon: '💧', name: 'ماسورة مية انفجرت وغرقت الأرض', reward: 40, dur: 1 },
+  { k: 'fall', icon: '⚠️', name: 'واحد واقع جنب القضبان', reward: 55, dur: 1 },
+  { k: 'train', icon: '🚆', name: 'قطر عطلان على الرصيف', reward: 60, dur: 1 }
+];
+function emSpots() {
+  return [
+    { x: -6.4, z: -6, label: 'الرصيف الشمال' }, { x: -6.4, z: 6, label: 'الرصيف الشمال' },
+    { x: 6.4, z: -10, label: 'الرصيف اليمين' }, { x: 6.4, z: 4, label: 'الرصيف اليمين' },
+    { x: -7.8, z: 22, label: 'الصالة' }, { x: 7.4, z: 30, label: 'الصالة' },
+    { x: -4.6, z: 25.5, label: 'جنب البوابات' }, { x: 4.8, z: 21, label: 'الصالة' }
+  ];
+}
+function spawnEmergency() {
+  if (EM.active) return;
+  var t = pick(EM_TYPES);
+  var spot = pick(emSpots());
+  if (t.k === 'fire') {
+    var m = pick(window.MACHINES);
+    spot = { x: m.x + 1.0, z: m.z, label: 'عند مكن التذاكر' };
+  }
+  var marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.icAlert, transparent: true, depthTest: false, depthWrite: false }));
+  marker.scale.set(0.9, 0.9, 1); marker.position.set(spot.x, 2.4, spot.z); marker.renderOrder = 12;
+  scene.add(marker);
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.icAlert, color: 0xff2a1a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.set(2.2, 2.2, 1); glow.position.set(spot.x, 0.6, spot.z);
+  scene.add(glow);
+  var prop = null;
+  if (t.k === 'fire') {
+    prop = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.85 }));
+    prop.position.set(spot.x, 0.5, spot.z); scene.add(prop);
+  } else if (t.k === 'flood') {
+    prop = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshStandardMaterial({ color: 0x2b3a44, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.75 }));
+    prop.rotation.x = -Math.PI / 2; prop.position.set(spot.x, 0.02, spot.z); scene.add(prop);
+  } else if (t.k === 'train') {
+    prop = new THREE.PointLight(0xff3020, 3, 9, 1.4);
+    prop.position.set(spot.x, 1.6, spot.z); scene.add(prop);
+  }
+  var dur = Math.max(22, 44 - G.day * 2);
+  EM.active = { type: t, x: spot.x, z: spot.z, label: spot.label, marker: marker, glow: glow, prop: prop, dur: dur, left: dur, prog: 0 };
+  $('#emBar').classList.add('on');
+  $('#emIcon').textContent = t.icon;
+  $('#emTxt').textContent = t.name + ' — ' + spot.label;
+  toast('⚠️ ' + t.name, '#ff8a80');
+  Snd.bad();
+}
+function emClear() {
+  var a = EM.active;
+  if (!a) return;
+  scene.remove(a.marker); scene.remove(a.glow);
+  if (a.prop) scene.remove(a.prop);
+  EM.active = null;
+  $('#emBar').classList.remove('on');
+  $('#emProg').style.width = '0%';
+  EM.next = rnd(45, 75) - Math.min(20, G.day * 2);
+}
+function emFinish(ok) {
+  var a = EM.active;
+  if (!a) return;
+  if (ok) {
+    var pay = a.type.reward + G.day * 5;
+    earn(pay);
+    EM.rep = Math.min(100, EM.rep + 2);
+    toast('اتصلحت في الوقت! +' + pay + ' جنيه', '#7ee0a3');
+    Snd.coin();
+  } else {
+    G.money = Math.max(0, G.money - 25);
+    EM.rep = Math.max(0, EM.rep - 6);
+    toast('الوقت خلص — غرامة ٢٥ جنيه والسمعة قلت', '#ff8a80');
+    Snd.bad();
+  }
+  emClear(); hud(); saveGame();
+}
+function updateEmergency(dt) {
+  if (!EM_ON || !G.running) return;
+  if (!EM.active) {
+    EM.next -= dt;
+    if (EM.next <= 0) spawnEmergency();
+    return;
+  }
+  var a = EM.active;
+  a.left -= dt;
+  var near = Math.hypot(a.x - player.pos.x, a.z - player.pos.z) < 2.3;
+  if (near && IN.actDown) a.prog += dt / Math.max(3.2, 5.2 - G.kit * 0.6);
+  else a.prog = Math.max(0, a.prog - dt * 0.45);
+  $('#emTime').textContent = Math.ceil(a.left);
+  $('#emProg').style.width = Math.min(100, a.prog * 100) + '%';
+  var p = 1 + Math.sin(performance.now() / 180) * 0.08;
+  a.marker.scale.set(0.9 * p, 0.9 * p, 1);
+  if (a.prop && a.prop.isLight) a.prop.intensity = 2 + Math.sin(performance.now() / 120) * 1.5;
+  if (a.prog >= 1) emFinish(true);
+  else if (a.left <= 0) emFinish(false);
+}
+
 /* ================= hud ================= */
 function earn(n) {
   G.money += n; G.earned += n; G.tasksDone++; G.dayTasks++;
@@ -1355,6 +1455,7 @@ function hud() {
   $('#money').textContent = G.money;
   $('#dayNum').textContent = G.day;
   $('#taskNum').textContent = TASKS.length;
+  var rp = $('#repNum'); if (rp) rp.textContent = Math.round(EM.rep);
   var h = Math.floor(G.hour), m = Math.floor((G.hour - h) * 60);
   var ap = h >= 12 ? 'م' : 'ص';
   var h12 = h % 12; if (h12 === 0) h12 = 12;
@@ -1362,6 +1463,15 @@ function hud() {
   $('#ampm').textContent = ap;
 }
 function updateCompass() {
+  if (EM.active) {
+    var ex = EM.active.x - player.pos.x, ez = EM.active.z - player.pos.z;
+    var eb = Math.atan2(ex, ez);
+    var ef = new THREE.Vector3(); camera.getWorldDirection(ef);
+    var eh = Math.atan2(ef.x, ef.z);
+    $('#compArrow').style.transform = 'rotate(' + ((eh - eb) * 180 / Math.PI).toFixed(0) + 'deg)';
+    $('#compTxt').innerHTML = '🚨 ' + EM.active.type.name + ' <b>' + Math.round(Math.hypot(ex, ez)) + 'م</b>';
+    return;
+  }
   if (!TASKS.length) { $('#compTxt').innerHTML = 'مفيش مهام دلوقتي'; $('#compArrow').style.transform = 'rotate(0deg)'; return; }
   var best = null, bd = 1e9;
   for (var i = 0; i < TASKS.length; i++) {
@@ -1456,7 +1566,7 @@ function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       day: G.day, money: G.money, hour: G.hour, broom: G.broom, kit: G.kit,
-      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0
+      clothes: G.clothes, tasksDone: G.tasksDone, trips: G.trips || 0, rep: EM.rep
     }));
   } catch (e) {}
 }
@@ -1494,6 +1604,7 @@ function nextDay() {
   $('#scrEnd').classList.remove('on');
   window.PAUSED = false; G.running = true;
   clearTasks();
+  emClear();
   for (var i = 0; i < Math.min(4, taskTarget()); i++) {
     var r = Math.random();
     if (r < 0.5) addDirt(); else if (r < 0.8) addFix(); else addHelp();
@@ -1570,6 +1681,7 @@ function step(dt) {
       updateTrains(dt);
       updateNPCs(dt);
       updateTasks(dt);
+      updateEmergency(dt);
       updateClock(dt);
     }
     hudTick += dt;
@@ -1581,6 +1693,7 @@ function step(dt) {
     updateTrains(dt);
     updateNPCs(dt);
     updateTasks(dt);
+    updateEmergency(dt);
     updateAction(dt);
     updateClock(dt);
   }
@@ -1612,6 +1725,7 @@ function startGame() {
   player.pos.set(0, 0, 28.5); player.speed = 0; player.yaw = Math.PI;
   updateCamera(0, true);
   clearTasks();
+  emClear();
   for (var i = 0; i < Math.min(4, taskTarget()); i++) {
     var r = Math.random();
     if (r < 0.5) addDirt(); else if (r < 0.8) addFix(); else addHelp();
@@ -1630,7 +1744,7 @@ function boot() {
   if (sv) {
     G.day = sv.day; G.money = sv.money || 0; G.hour = sv.hour || 6;
     G.broom = sv.broom || 0; G.kit = sv.kit || 0; G.clothes = sv.clothes || 0;
-    G.tasksDone = sv.tasksDone || 0; G.trips = sv.trips || 0;
+    G.tasksDone = sv.tasksDone || 0; G.trips = sv.trips || 0; if (typeof sv.rep === 'number') EM.rep = sv.rep;
     $('#btnStart').textContent = 'كمّل من يوم ' + G.day;
   }
   setLoad(0.1, 'بنحمّل المحطة…');
@@ -1799,6 +1913,8 @@ window.__MT = {
     } catch (e) { log('ERROR', e.message); }
     return out.join(' | ');
   },
+  em: function () { spawnEmergency(); return !!EM.active; },
+  emState: function () { return EM.active ? { t: EM.active.type.k, left: +EM.active.left.toFixed(1), prog: +EM.active.prog.toFixed(2), x: EM.active.x, z: EM.active.z } : null; },
   cabState: function () { return { mode: MODE, v: +CAB.v.toFixed(2), z: CAB.train ? +CAB.train.group.position.z.toFixed(1) : null, st: CAB.state, sig: SIGNALS.map(function (s) { return s.red ? 'R' : 'G'; }) }; }
 };
 
@@ -2148,6 +2264,7 @@ var autoTimer = setInterval(function () {
     if (Q.ff) __MT.ff(+Q.ff);
     if (Q.shop) __MT.shop();
     if (Q.dlg) __MT.dialog();
+    if (Q.em) { __MT.em(); if (Q.emff) __MT.ff(+Q.emff); }
     if (Q.tun) TUNNEL.visible = true;
     if (Q.selftest) { var r = __MT.selftest(); var d = document.getElementById('loadTxt'); d.textContent = 'TEST ' + r; d.style.display='block'; }
     if (Q.cab) { __MT.forceCab(); if (Q.drive) __MT.drive(+Q.drive, true, false); if (Q.brake) __MT.drive(+Q.brake, false, true); }
