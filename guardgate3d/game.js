@@ -1381,6 +1381,24 @@ if (QS.get('auto') === '1') {
     document.title = 'AUTO done';
   }, 900);
 }
+/* عداد أداء: ?fps=1 */
+if (location.search.indexOf('fps=1') >= 0) {
+  var _el = document.createElement('div');
+  _el.style.cssText = 'position:fixed;top:2px;left:2px;z-index:99;background:rgba(0,0,0,.66);color:#31D08A;font:11px/1.3 monospace;padding:2px 5px;border-radius:5px;direction:ltr;pointer-events:none';
+  document.body.appendChild(_el);
+  var _f = 0, _t0 = performance.now();
+  (function _tick() {
+    _f++;
+    var now = performance.now();
+    if (now - _t0 > 500) {
+      var r = renderer.info.render;
+      _el.textContent = Math.round(_f * 1000 / (now - _t0)) + 'fps ' + r.calls + 'dc ' + Math.round(r.triangles / 1000) + 'k';
+      _f = 0; _t0 = now;
+    }
+    requestAnimationFrame(_tick);
+  })();
+}
+
 boot();
 loop();
 })();
