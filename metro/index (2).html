@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>عامل مترو</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#080a0d;color:#eef1f4;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#grade{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(115% 95% at 50% 46%,rgba(0,0,0,0) 52%,rgba(0,0,0,.42) 100%)}
+
+/* ---------------- top ---------------- */
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;
+  display:flex;align-items:center;gap:5px;z-index:6;pointer-events:none}
+.pill{background:rgba(9,13,19,.80);border:1px solid #26303e;border-radius:11px;padding:5px 8px;
+  font-size:12px;font-weight:800;color:#ffc861;display:flex;align-items:center;gap:4px;line-height:1.1;
+  white-space:nowrap;backdrop-filter:blur(6px)}
+.pill small{color:#8b95a3;font-weight:600;font-size:9.5px}
+.pill b{color:#fff}
+#spacer{flex:1}
+#clockPill b{color:#9fd0ff}
+#tasksPill b{color:#7ee0a3}
+
+/* ---------------- compass to nearest task ---------------- */
+#compass{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:50%;transform:translateX(-50%);
+  z-index:6;background:rgba(9,13,19,.78);border:1px solid #26303e;border-radius:20px;
+  padding:4px 10px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#cbd5e1;
+  pointer-events:none;backdrop-filter:blur(6px)}
+#compass i{display:block;font-style:normal;font-size:14px;transition:transform .12s linear;color:#ffc861}
+#compass b{color:#fff}
+
+/* ---------------- controls ---------------- */
+#stick{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:126px;height:126px;
+  border-radius:50%;background:rgba(10,15,21,.42);border:1.5px solid rgba(255,255,255,.16);z-index:8;
+  touch-action:none;backdrop-filter:blur(3px)}
+#stick .knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#ffe0a6,#d9a13a);box-shadow:0 4px 12px rgba(0,0,0,.5);
+  border:1px solid rgba(255,255,255,.35)}
+#stick .lbl{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-size:9px;color:#93a0b0;font-weight:700}
+#btnRun{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 104px);width:66px;height:66px;
+  border-radius:50%;z-index:8;border:1.5px solid rgba(255,255,255,.2);background:rgba(20,28,38,.72);
+  color:#ffd98a;font-family:inherit;font-size:11.5px;font-weight:900;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;backdrop-filter:blur(4px)}
+#btnRun .ico{font-size:20px;line-height:1}
+#btnRun.on{background:rgba(255,190,80,.9);color:#241700;border-color:#ffd98a}
+#btnAct{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:82px;height:82px;
+  border-radius:50%;z-index:8;border:1.5px solid rgba(255,255,255,.24);
+  background:radial-gradient(circle at 40% 32%,rgba(90,200,130,.95),rgba(28,140,80,.95));
+  color:#03210f;font-family:inherit;font-size:12px;font-weight:900;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:0;box-shadow:0 6px 16px rgba(0,0,0,.45);opacity:.42}
+#btnAct .ico{font-size:22px;line-height:1}
+#btnAct.on{opacity:1}
+#btnAct:active{transform:translateY(2px)}
+#btnPhone{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 8px);width:40px;height:40px;
+  border-radius:12px;z-index:9;border:1px solid #2b3543;background:rgba(12,17,24,.85);color:#ffd98a;
+  font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}
+#btnPhone .badge{position:absolute;top:-5px;left:-5px;background:#ff5a4d;color:#fff;border-radius:9px;
+  font-size:9px;font-weight:900;padding:1px 5px;display:none}
+
+/* ---------------- prompts ---------------- */
+#prompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 120px);
+  background:rgba(8,12,18,.9);border:1px solid #2b3542;border-radius:18px;padding:6px 13px;
+  font-size:12px;font-weight:800;color:#ffe3ab;max-width:88%;text-align:center;z-index:7;
+  opacity:0;transition:opacity .18s;pointer-events:none;line-height:1.4}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 168px);
+  background:rgba(8,12,18,.88);border:1px solid #2b3542;border-radius:20px;padding:6px 14px;
+  font-size:12.5px;font-weight:700;color:#ffd07a;max-width:90%;text-align:center;z-index:7;
+  opacity:0;transition:opacity .25s;pointer-events:none;line-height:1.4}
+#prog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);
+  width:180px;height:9px;border-radius:6px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.2);
+  overflow:hidden;display:none;z-index:8}
+#prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#8ce0a6,#39b96f)}
+
+#toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.94);z-index:20;
+  font-size:18px;font-weight:900;text-align:center;opacity:0;transition:opacity .2s,transform .2s;
+  text-shadow:0 3px 14px rgba(0,0,0,.85);pointer-events:none;max-width:88%;line-height:1.4}
+#flash{position:absolute;inset:0;z-index:15;pointer-events:none;opacity:0;transition:opacity .2s;background:transparent}
+
+/* ---------------- overlays ---------------- */
+.overlay{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(6,9,13,.96),rgba(8,11,16,.99));
+  padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px)}
+.overlay.on{display:flex}
+.ovHead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ovHead h2{margin:0;font-size:17px;font-weight:900;color:#ffd79a;flex:1}
+.ovHead .x{appearance:none;border:1px solid #3a4657;background:#141b25;color:#dfe6ee;border-radius:11px;
+  padding:8px 13px;font-family:inherit;font-size:13px;font-weight:800}
+.shopList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:rgba(19,26,35,.96);border:1px solid #26303e;border-radius:15px;padding:11px 12px;margin-bottom:9px;
+  display:flex;gap:10px;align-items:center}
+.card .ic{width:44px;height:44px;border-radius:12px;background:#0e141c;border:1px solid #26303e;
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+.card .txt{flex:1;min-width:0}
+.card .txt b{display:block;font-size:14px;font-weight:900;color:#fff}
+.card .txt small{display:block;font-size:11px;color:#93a0b0;margin-top:2px;line-height:1.45}
+.card .lvl{display:flex;gap:3px;margin-top:5px}
+.card .lvl i{width:14px;height:4px;border-radius:3px;background:#2a3543}
+.card .lvl i.on{background:#ffc861}
+.card .buy{appearance:none;border:0;border-radius:11px;padding:10px 12px;font-family:inherit;font-size:12.5px;
+  font-weight:900;background:linear-gradient(180deg,#ffd071,#e5a52c);color:#241700;box-shadow:0 3px 0 #96701a;
+  min-width:74px;text-align:center}
+.card .buy[disabled]{background:#232c38;color:#6c7885;box-shadow:none}
+.card.max{opacity:.75}
+.clothes{display:flex;gap:8px;margin-top:7px}
+.clothes i{width:26px;height:26px;border-radius:8px;border:2px solid transparent}
+.clothes i.sel{border-color:#ffc861}
+.dlgQ{background:#fdf8ec;color:#1a1710;border-radius:14px;padding:12px 13px;font-size:14.5px;font-weight:800;
+  line-height:1.6;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.dlgQ small{display:block;font-size:10.5px;color:#7b7263;font-weight:800;margin-bottom:4px}
+.ans{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ans button{appearance:none;border:1px solid #2f3b4a;background:rgba(20,27,36,.96);color:#e7edf4;
+  border-radius:13px;padding:13px 12px;font-family:inherit;font-size:13.5px;font-weight:800;text-align:right}
+.ans button:active{background:#22303f}
+
+
+/* ---------------- cab (driving) ---------------- */
+#cabHud{position:absolute;inset:0;z-index:12;display:none;pointer-events:none}
+#cabHud.on{display:block}
+#cabTop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:stretch}
+.cbox{background:rgba(8,12,18,.82);border:1px solid #2b3542;border-radius:12px;padding:6px 10px;color:#dfe7ef;font-weight:800;backdrop-filter:blur(6px)}
+.cbox small{display:block;font-size:9px;color:#93a0b0;font-weight:700}
+#cabSpeedBox b{font-size:24px;color:#ffd98a;line-height:1}
+#cabDistBox{flex:1;text-align:center}
+#cabDistBox b{font-size:19px;color:#9fd0ff}
+#cabSignal{border-radius:12px;padding:6px 10px;font-size:11px;font-weight:900;display:flex;align-items:center;gap:5px}
+#cabSignal i{width:11px;height:11px;border-radius:50%;display:block;background:#39d97a;box-shadow:0 0 10px #39d97a}
+#cabSignal.red{color:#ffb3ab}#cabSignal.red i{background:#ff4438;box-shadow:0 0 12px #ff4438}
+#cabBars{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 118px);width:150px}
+#cabBars .cb{height:12px;border-radius:7px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.18);overflow:hidden;margin-bottom:5px;position:relative}
+#cabBars .cb i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffd071,#ff9d3c)}
+#cabBars .cb.b i{background:linear-gradient(90deg,#7fd6ff,#2b8fd6)}
+#cabBars .cb span{position:absolute;right:6px;top:-1px;font-size:8.5px;color:#cfd8e2;font-weight:800}
+#cabBtns{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);left:12px;display:flex;gap:8px;pointer-events:auto}
+#cabBtns button{flex:1;appearance:none;border:0;border-radius:15px;padding:16px 4px;font-family:inherit;font-size:14px;
+  font-weight:900;color:#1a1200;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#btnThr{background:linear-gradient(180deg,#7ee0a3,#2fa96b)}
+#btnBrk{background:linear-gradient(180deg,#ff9d8c,#c94434);color:#2a0603}
+#btnHorn{background:linear-gradient(180deg,#ffe08a,#e0a92c);flex:.7}
+#btnExitCab{background:linear-gradient(180deg,#c8d2dc,#8d99a6);color:#12181f;flex:.8}
+#cabBtns button:active{transform:translateY(2px)}
+#cabMsg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);
+  background:rgba(8,12,18,.9);border:1px solid #2b3542;border-radius:18px;padding:7px 14px;font-size:12.5px;
+  font-weight:800;color:#ffe3ab;text-align:center;max-width:88%;opacity:0;transition:opacity .2s}
+#cabMsg.on{opacity:1}
+
+/* ---------------- screens ---------------- */
+.screen{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 30%,#161d26 0%,#05070a 74%);padding:24px;text-align:center}
+.screen.on{display:flex}
+.screen h1{font-size:30px;margin:0 0 4px;font-weight:900;letter-spacing:-.5px}
+.screen h1 em{font-style:normal;color:#ffc861}
+.screen .sub{font-size:13.5px;color:#a9b4c2;line-height:1.8;max-width:330px;margin:6px 0 0}
+.screen .big{appearance:none;border:0;border-radius:16px;padding:15px 34px;font-family:inherit;
+  font-size:17px;font-weight:900;background:linear-gradient(180deg,#ffd071,#e5a52c);color:#241700;
+  box-shadow:0 6px 0 #96701a;margin-top:22px}
+.screen .ghost{appearance:none;border:1px solid #384556;background:rgba(16,22,30,.9);color:#dfe6ee;
+  border-radius:14px;padding:12px 22px;font-family:inherit;font-size:14px;font-weight:800;margin-top:10px}
+#scrHow{justify-content:flex-start;overflow-y:auto;padding-top:calc(env(safe-area-inset-top) + 24px)}
+.howRow{display:flex;gap:9px;align-items:flex-start;text-align:right;background:rgba(20,27,36,.9);
+  border:1px solid #26303e;border-radius:12px;padding:9px 11px;margin:5px 0;width:100%;max-width:360px}
+.howRow b{flex:0 0 21px;height:21px;border-radius:50%;background:#ffc861;color:#241700;font-size:11px;
+  display:flex;align-items:center;justify-content:center}
+.howRow span{font-size:12.5px;color:#d3dbe4;line-height:1.65}
+.howRow span i{font-style:normal;color:#ffc861;font-weight:800}
+#scrLoad .bar{width:min(280px,80%);height:6px;border-radius:5px;background:#1b232e;overflow:hidden;margin-top:16px}
+#scrLoad .bar i{display:block;height:100%;width:6%;background:linear-gradient(90deg,#ffc861,#ff9d3c);transition:width .25s}
+#loadTxt{font-size:12px;color:#8e99a8;margin-top:8px}
+.statRow{display:flex;gap:10px;margin-top:16px}
+.stat{background:rgba(20,27,36,.9);border:1px solid #26303e;border-radius:12px;padding:9px 14px;min-width:78px}
+.stat b{display:block;font-size:19px;color:#ffc861}
+.stat small{font-size:10px;color:#8b95a3;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="grade"></div>
+
+  <div id="top">
+    <div class="pill" id="moneyPill"><small>💰</small><b id="money">0</b><small>ج</small></div>
+    <div class="pill" id="dayPill"><small>يوم</small><b id="dayNum">1</b></div>
+    <div class="pill" id="clockPill"><b id="clock">6:00</b><small id="ampm">ص</small></div>
+    <div id="spacer"></div>
+    <div class="pill" id="tasksPill"><small>مهام</small><b id="taskNum">0</b></div>
+  </div>
+  <div id="compass"><i id="compArrow">▲</i><span id="compTxt">أقرب مهمة <b>—</b></span></div>
+  <button id="btnPhone">📱<span class="badge" id="phoneBadge">!</span></button>
+
+  <div id="stick"><div class="knob" id="knob"></div><div class="lbl">مشي</div></div>
+  <button id="btnRun"><span class="ico">🏃</span>جري</button>
+  <button id="btnAct"><span class="ico">✋</span>تفاعل</button>
+
+  <div id="prompt"></div>
+  <div id="hint"></div>
+  <div id="prog"><i id="progFill"></i></div>
+  <div id="toast"></div>
+  <div id="flash"></div>
+
+
+  <div id="cabHud">
+    <div id="cabTop">
+      <div class="cbox" id="cabSpeedBox"><b id="cabSpeed">0</b><small>كم/س</small></div>
+      <div class="cbox" id="cabDistBox"><b id="cabDist">—</b><small>متر للمحطة الجاية</small></div>
+      <div class="cbox" id="cabSignal"><i></i><span id="cabSigTxt">إشارة</span></div>
+    </div>
+    <div id="cabBars">
+      <div class="cb"><i id="thrBar"></i><span>بنزين</span></div>
+      <div class="cb b"><i id="brkBar"></i><span>فرامل</span></div>
+    </div>
+    <div id="cabMsg"></div>
+    <div id="cabBtns">
+      <button id="btnThr">بنزين</button>
+      <button id="btnBrk">فرامل</button>
+      <button id="btnHorn">كلاكس</button>
+      <button id="btnExitCab">انزل</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="shop">
+    <div class="ovHead"><h2>📱 الموبايل — الطلبات</h2><button class="x" id="shopClose">قفل</button></div>
+    <div class="shopList" id="shopList"></div>
+  </div>
+
+  <div class="overlay" id="dlg">
+    <div class="ovHead"><h2>🙋 راكب تايه</h2><button class="x" id="dlgClose">بعدين</button></div>
+    <div class="dlgQ"><small>بيقول لك</small><span id="dlgText">—</span></div>
+    <div class="ans" id="dlgAns"></div>
+  </div>
+
+  <div class="screen on" id="scrLoad">
+    <h1>عامل <em>مترو</em></h1>
+    <div class="sub">بنجهّز المحطة…</div>
+    <div class="bar"><i id="loadBar"></i></div>
+    <div id="loadTxt">بيفتح…</div>
+  </div>
+
+  <div class="screen" id="scrStart">
+    <h1>عامل <em>مترو</em></h1>
+    <div class="sub">إنت عامل في محطة مترو الأنفاق. نضّف الرصيف، صلّح مكن التذاكر، ساعد الناس اللي تايهة، وكل شوية قطر بيوصل ويقف والناس بتنزل وتركب.</div>
+    <button class="big" id="btnStart">ابدأ الشغل</button>
+    <button class="ghost" id="btnHow">إزاي ألعب؟</button>
+  </div>
+
+  <div class="screen" id="scrHow">
+    <h1 style="font-size:22px">إزاي <em>ألعب</em></h1>
+    <div id="howList"></div>
+    <button class="big" id="btnHowGo">فهمت — يلا</button>
+  </div>
+
+  <div class="screen" id="scrEnd">
+    <h1 id="endTitle">خلص اليوم</h1>
+    <div class="sub" id="endMsg"></div>
+    <div class="statRow">
+      <div class="stat"><b id="stTasks">0</b><small>مهام</small></div>
+      <div class="stat"><b id="stMoney">0</b><small>كسبت (ج)</small></div>
+      <div class="stat"><b id="stTotal">0</b><small>معاك (ج)</small></div>
+    </div>
+    <button class="big" id="btnNext">اليوم اللي بعده</button>
+  </div>
+</div>
+<script src="three.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
