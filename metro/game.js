@@ -2393,6 +2393,14 @@ window.__MT = {
   money: function (n) { G.money = n; hud(); },
   save: function () { saveGame(); return true; },
   play: function () { runPlay(); },
+  crowd: function (n) {
+    var c = 0;
+    for (var i = 0; i < (n || 4); i++) {
+      spawnNPC({ x: -6 + rnd(-1.6, 1.6), z: 4 + i * 2.4, kind: 'pax', side: 0, model: i % 3 });
+      c++;
+    }
+    return c;
+  },
   load: function () { return loadGame(); },
   spawn: function (type) { if (type === 'dirt') return addDirt(); if (type === 'fix') return addFix(); return addHelp(); },
   train: function (side) { var t = TRAINS[side < 0 ? 0 : 1]; t.state = 'arriving'; t.group.visible = true; t.z = side < 0 ? -30 : 30; },
