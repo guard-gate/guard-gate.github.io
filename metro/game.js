@@ -26,7 +26,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerP
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 0.86;
 
 var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0d11);
@@ -70,10 +70,10 @@ TX.floor = tex(512, 512, function (g, w, h) {
 }, 1, 1);
 /* wall tiles */
 TX.wall = tex(512, 512, function (g, w, h) {
-  g.fillStyle = '#d9d5c9'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#b8b4a8'; g.fillRect(0, 0, w, h);
   var n = 4, s = w / n;
   for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
-    var v = 210 + ri(-10, 12);
+    var v = 186 + ri(-12, 12);
     g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 16) + ')';
     g.fillRect(x * s + 2, y * s + 2, s - 4, s - 4);
     g.fillStyle = 'rgba(255,255,255,.16)';
@@ -267,12 +267,12 @@ TX.icTrain = iconTex('🚆', '#ffd98a');
 var M = {};
 M.floor = new THREE.MeshStandardMaterial({ map: TX.floor, roughness: 0.44, metalness: 0.10, color: 0xa9a7a0 });
 M.floor.map.repeat.set(7, 34);
-M.wall = new THREE.MeshStandardMaterial({ map: TX.wall, roughness: 0.62, metalness: 0.02, color: 0xb9b6ac });
+M.wall = new THREE.MeshStandardMaterial({ map: TX.wall, roughness: 0.62, metalness: 0.02, color: 0x9b988e });
 M.wall.map.repeat.set(8, 2);
 M.ceil = new THREE.MeshStandardMaterial({ map: TX.ceil, roughness: 0.85, metalness: 0.02, color: 0xb6bcc2 });
 M.ceil.map.repeat.set(10, 30);
 M.conc = new THREE.MeshStandardMaterial({ map: TX.conc, roughness: 0.9, metalness: 0.02, color: 0x8a8880 });
-M.steel = new THREE.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.30, metalness: 0.9 });
+M.steel = new THREE.MeshStandardMaterial({ color: 0x6e757d, roughness: 0.34, metalness: 0.85 });
 M.darkSteel = new THREE.MeshStandardMaterial({ color: 0x3b434c, roughness: 0.45, metalness: 0.7 });
 M.rail = new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.18, metalness: 0.95 });
 M.rust = new THREE.MeshStandardMaterial({ color: 0x5a463a, roughness: 0.85, metalness: 0.3 });
@@ -327,8 +327,8 @@ function buildStation() {
     scene.add(f);
     return f;
   }
-  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughness: 0.42, metalness: 0.12, color: 0xadaba3 });
-  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughness: 0.40, metalness: 0.14, color: 0xb4b2aa });
+  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughness: 0.44, metalness: 0.10, color: 0x8b8981 });
+  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughness: 0.42, metalness: 0.12, color: 0x918f87 });
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
   slab(-S.xWall, S.xWall, S.bridgeZ0, S.hallZ0, hallMat);   /* bridge */
@@ -381,7 +381,7 @@ function buildStation() {
 
   /* ---- side walls ---- */
   function sideWall(x) {
-    var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 18, 2), roughness: 0.65, color: 0xb2afa5 }));
+    var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 18, 2), roughness: 0.65, color: 0x94918a }));
     w.position.set(x + (x > 0 ? 0.2 : -0.2), (S.ceil) / 2, (S.zFar + S.zBack) / 2);
     scene.add(w);
     solid(x + (x > 0 ? 0 : -0.5), x + (x > 0 ? 0.5 : 0), S.zFar, S.zBack);
@@ -392,12 +392,12 @@ function buildStation() {
   sideWall(S.xWall); sideWall(-S.xWall);
 
   /* ---- back wall of the hall (ticket windows) ---- */
-  var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 20, 2), roughness: 0.65, color: 0xb2afa5 }));
+  var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), new THREE.MeshStandardMaterial({ map: rep(TX.wall, 20, 2), roughness: 0.65, color: 0x94918a }));
   bw.position.set(0, S.ceil / 2, S.zBack + 0.2); scene.add(bw);
   solid(-S.xWall, S.xWall, S.zBack, S.zBack + 0.6);
 
   /* ---- ceiling ---- */
-  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 12, 34), roughness: 0.9, color: 0xa8aeb4 }));
+  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 12, 34), roughness: 0.9, color: 0x9aa1a8 }));
   ceil.position.set(0, S.ceil, (S.zFar + S.zBack) / 2); scene.add(ceil);
   /* light strips */
   var stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.3, roughness: 0.5 });
@@ -416,7 +416,7 @@ function buildStation() {
 
   /* ---- pillars ---- */
   var pillarGeo = new THREE.BoxGeometry(0.62, S.ceil, 0.62);
-  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 1, 1), roughness: 0.55, color: 0xc4c1b7 });
+  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 1, 1), roughness: 0.55, color: 0xa8a59b });
   for (var pz = S.zFar + 5; pz < S.zBack - 3; pz += 6) {
     [5.9, -5.9].forEach(function (x) {
       var p = new THREE.Mesh(pillarGeo, pillarMat);
@@ -468,9 +468,6 @@ function buildStation() {
   /* bridge beam over the tracks */
   var fascia = new THREE.Mesh(new THREE.BoxGeometry(S.trench * 2 + 1.2, 0.7, 0.4), M.conc);
   fascia.position.set(0, S.ceil - 0.35, S.bridgeZ0 + 0.2); scene.add(fascia);
-  /* dark under-bridge tunnel on hall side */
-  var under = new THREE.Mesh(new THREE.BoxGeometry(S.trench * 2, 0.2, S.hallZ0 - S.bridgeZ0), new THREE.MeshBasicMaterial({ color: 0x06080b }));
-  under.position.set(0, 0.01, (S.bridgeZ0 + S.hallZ0) / 2); scene.add(under);
 
   /* ---- bridge railings ---- */
   [S.trench, -S.trench].forEach(function (x) {
@@ -604,7 +601,7 @@ function buildStation() {
   var hemi = new THREE.HemisphereLight(0xdfeaf5, 0x3a3a34, 0.38); scene.add(hemi); LIGHTS.hemi = hemi;
   LIGHTS.p = [];
   for (var lz = S.zFar + 6; lz < S.zBack; lz += 9) {
-    var l = new THREE.PointLight(0xfff1dc, 5.2, 34, 1.15);
+    var l = new THREE.PointLight(0xffe8c8, 3.4, 26, 1.25);
     l.position.set(0, 3.9, lz); scene.add(l); LIGHTS.p.push(l);
   }
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
@@ -624,7 +621,7 @@ function buildStation() {
 
 
 /* ================= characters ================= */
-var ASSET = 'https://guard-gate.github.io/guardgate3d/assets/';
+var ASSET = 'assets/';
 var CHAR_FILES = [ASSET + 'ped1.glb', ASSET + 'ped2.glb', ASSET + 'ped3.glb'];
 var CHAR = [];
 var gltfLoader = new THREE.GLTFLoader();
@@ -1387,7 +1384,7 @@ function updateLighting() {
   c.lerp(new THREE.Color(0x18222e), 1 - dayK - duskK * 0.4);
   LIGHTS.dayPanel.material.color.copy(c);
   LIGHTS.day.color.copy(c);
-  for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 4.6 + (1 - dayK) * 2.2;
+  for (var i = 0; i < LIGHTS.p.length; i++) LIGHTS.p[i].intensity = 3.0 + (1 - dayK) * 1.8;
 }
 
 /* ================= shop ================= */
@@ -1558,6 +1555,8 @@ window.addEventListener('resize', resize);
 
 var clock = new THREE.Clock();
 var hudTick = 0;
+var FPS = { frames: 0, t: 0, val: 0 };
+function tickFps(dt) { FPS.frames++; FPS.t += dt; if (FPS.t >= 0.5) { FPS.val = Math.round(FPS.frames / FPS.t); FPS.frames = 0; FPS.t = 0; } }
 function step(dt) {
   if (MODE === 'cab') {
     if (!window.PAUSED) {
@@ -1587,6 +1586,7 @@ function step(dt) {
 function loop() {
   requestAnimationFrame(loop);
   var dt = Math.min(clock.getDelta(), 0.05);
+  tickFps(dt);
   step(dt);
   renderer.render(scene, camera);
 }
@@ -1697,7 +1697,7 @@ window.__MT = {
     return { money: G.money, day: G.day, hour: +G.hour.toFixed(2), tasks: TASKS.length, npcs: NPCS.length,
       pos: [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1)], ready: !!player.char, char: cs,
       chars: CHAR.map(function (c) { return c ? +c.scale.toFixed(4) : null; }),
-      machines: window.MACHINES.length };
+      machines: window.MACHINES.length, fps: FPS.val, tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   },
   teleport: function (x, z, yaw) { player.pos.set(x, 0, z); if (yaw !== undefined) CAM.yaw = yaw; updateCamera(0, true); },
   setHour: function (h) { G.hour = h; updateLighting(); hud(); },
