@@ -2973,8 +2973,7 @@ function saveGame() {
       income: G.income, served: G.served, ac: G.ac, chair: G.chair,
       workers: G.workers, day: G.day, dayT: G.dayT, games: G.games || [], elec: G.elec,
       desks: DESKOBJ.map(d => ({ t: d.tier, on: d.on, b: d.built ? 1 : 0 })),
-      inv: G.inv || {},
-      cratesIn: CRATES_IN
+      inv: G.inv || {}
     }));
   } catch (e) {}
 }
@@ -2989,7 +2988,7 @@ function loadGame() {
     G.workers = s.workers || 0; G.day = s.day || 1; G.dayT = s.dayT || 0; G.games = s.games || [];
     G.dayStats = { income: 0, orders: 0 };
     G.inv = s.inv || {};
-    CRATES_IN = s.cratesIn || 0;
+    CRATES_IN = 0;   // الكراتين بترجع تظهر كل مرة تفتح اللعبة
     G.elec = (s.elec === undefined || s.elec === null) ? 30 : s.elec;
     for (let i = 0; i < G.workers; i++) spawnWorker();
     (s.desks || []).forEach((x, i) => {
@@ -3282,6 +3281,7 @@ function newDay() {
   G.day++; G.dayT = 0;
   G.energy = 100;
   G.dayStats = { income: 0, orders: 0 };
+  CRATES_IN = 0;   // كل يوم توصلك طلبية جديدة
   for (const c of CUSTS) { scene.remove(c.g); c.dead = true; }
   CUSTS.length = 0;
   DESKOBJ.forEach(d => { d.cust = null; });
