@@ -241,8 +241,8 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
 
 /* ---------- أدوات الحارس ---------- */
 #tools{position:absolute;left:0;right:0;bottom:86px;z-index:7;display:flex;gap:8px;justify-content:center;padding:0 10px}
-#tools .tool{flex:1;max-width:170px;height:44px;border-radius:12px;border:1px solid var(--g-line);
-  background:rgba(23,23,28,.94);color:var(--g-y);font-family:inherit;font-weight:800;font-size:13px}
+#tools .tool{flex:1;max-width:118px;height:42px;border-radius:12px;border:1px solid var(--g-line);
+  background:rgba(23,23,28,.94);color:var(--g-y);font-family:inherit;font-weight:800;font-size:12px;padding:0 4px}
 #tools .tool.on{background:var(--g-y);color:var(--g-ink);border-color:var(--g-y)}
 #tools .tool[disabled]{opacity:.45}
 #bar{bottom:0}
@@ -269,6 +269,7 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
     <div class="claim" id="bClaim">—</div>
     <div class="why" id="bWhy">زيارة</div>
     <div class="arr" id="bTime">وصل —</div>
+    <div class="arr" id="bBag" style="display:none"></div>
   </div>
 
   <div id="patience"><div id="patienceFill"></div></div>
@@ -279,6 +280,7 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
   <div id="tools">
     <button id="btnAsk" class="tool">🪪 اطلب البطاقة</button>
     <button id="btnTorch" class="tool">🔦 الكشاف</button>
+    <button id="btnBag" class="tool">🎒 فتّش الشنطة</button>
   </div>
 
   <div id="bar">

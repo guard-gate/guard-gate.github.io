@@ -692,6 +692,15 @@ function setTorch(on) {
   if (b) b.classList.toggle('on', on);
   if (torchLight) torchLight.intensity = on ? 9 : 0;
 }
+function searchBag() {
+  var v = G.waiting;
+  if (!v) return;
+  v.data.bagOpen = true;
+  beep(520, 0.08, 0.12);
+  bubbleFor = null;
+  if (v.data.kind === 'contraband') showToast('لقيت ' + v.data.bag + ' في الشنطة', '#ff8a72');
+  else showToast('الشنطة نضيفة', '#6ee7a0');
+}
 function askBadge() {
   var v = G.waiting;
   if (!v) return;
@@ -709,6 +718,8 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-buy]');
   if (b) buyItem(b.getAttribute('data-buy'));
 });
+var _bbg = document.getElementById('btnBag');
+if (_bbg) _bbg.addEventListener('click', searchBag);
 var _ba = document.getElementById('btnAsk');
 if (_ba) _ba.addEventListener('click', askBadge);
 var _bt = document.getElementById('btnTorch');
@@ -939,7 +950,8 @@ function shiftConfig(n) {
     pStranger: n <= 1 ? 0.22 : 0.26,
     pMismatch: n >= 2 ? 0.28 : 0,
     pBanned: n >= 2 ? 0.2 : 0,
-    pLate: n >= 2 ? 0.22 : 0.15
+    pLate: n >= 2 ? 0.22 : 0.15,
+    pBag: n >= 2 ? 0.18 : 0.1
   };
 }
 var FORCE_KIND = null;
@@ -972,6 +984,11 @@ function makeVisitorData(cfg) {
     var others = pool.filter(function (x) { return x.f !== r.f; });
     var other = pick(others);
     return { name: other.name, claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'mismatch', purpose: purpose };
+  }
+  /* شنطة فيها حاجة ممنوعة: بياناته سليمة بس لازم تفتشه */
+  if (roll < cfg.pBanned + cfg.pStranger + cfg.pMismatch + (cfg.pBag || 0)) {
+    return { name: r.name, claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'contraband',
+      bag: pick(['سلاح أبيض', 'حاجة مسروقة', 'ممنوعات']), purpose: purpose };
   }
   return { name: r.name, claimFlat: r.f, flatResident: r, verdict: 'open', kind: 'ok', purpose: purpose };
 }
@@ -1037,9 +1054,10 @@ function flash(color) {
 }
 
 function setButtons(on) {
-  var _a = document.getElementById('btnAsk'), _t = document.getElementById('btnTorch');
+  var _a = document.getElementById('btnAsk'), _t = document.getElementById('btnTorch'), _g = document.getElementById('btnBag');
   if (_a) _a.disabled = !on;
   if (_t) _t.disabled = !on;
+  if (_g) _g.disabled = !on;
   $('#btnOpen').disabled = !on;
   $('#btnRefuse').disabled = !on;
 }
@@ -1127,6 +1145,7 @@ function reasonText(d, choice) {
   if (d.kind === 'banned') return 'الاسم ده في قائمة الممنوعين';
   if (d.kind === 'stranger') return 'الاسم ده مش في الكشف خالص';
   if (d.kind === 'mismatch') return 'شقة ' + d.claimFlat + ' باسم ' + d.flatResident.name;
+  if (d.kind === 'contraband') return 'شنطته فيها ' + (d.bag || 'حاجة ممنوعة');
   if (d.kind === 'late') return 'مواعيد شقة ' + d.claimFlat + ' من ' + minTo12(hhmmToMin(d.flatResident.from)) + ' لـ' + minTo12(hhmmToMin(d.flatResident.to));
   return 'ده ساكن فعلاً في شقة ' + d.claimFlat;
 }
