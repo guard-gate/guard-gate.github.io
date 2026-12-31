@@ -595,15 +595,22 @@ function buildStation() {
   /* ---- pillars ---- */
   var pillarGeo = new THREE.BoxGeometry(0.62, S.ceil, 0.62);
   var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.46, metalness: 0.05, color: 0x9b978d, envMapIntensity: 0.4 });
+  var pillarSpots = [];
   for (var pz = S.zFar + 5; pz < S.zBack - 3; pz += 6) {
     [5.9, -5.9].forEach(function (x) {
-      var p = new THREE.Mesh(pillarGeo, pillarMat);
-      p.position.set(x, S.ceil / 2, pz); scene.add(p);
-      var base = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.5, 0.78), M.darkSteel);
-      base.position.set(x, 0.25, pz); scene.add(base);
+      pillarSpots.push([x, pz]);
       solid(x - 0.42, x + 0.42, pz - 0.42, pz + 0.42);
     });
   }
+  var pInst2 = new THREE.InstancedMesh(pillarGeo, pillarMat, pillarSpots.length);
+  var bInst2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.78, 0.5, 0.78), M.darkSteel, pillarSpots.length);
+  var im4 = new THREE.Matrix4();
+  for (var ps = 0; ps < pillarSpots.length; ps++) {
+    im4.makeTranslation(pillarSpots[ps][0], S.ceil / 2, pillarSpots[ps][1]); pInst2.setMatrixAt(ps, im4);
+    im4.makeTranslation(pillarSpots[ps][0], 0.25, pillarSpots[ps][1]); bInst2.setMatrixAt(ps, im4);
+  }
+  pInst2.instanceMatrix.needsUpdate = true; bInst2.instanceMatrix.needsUpdate = true;
+  scene.add(pInst2); scene.add(bInst2);
 
   /* ---- hanging signs ---- */
   function hangSign(mat, w, h, x, y, z, ry) {
@@ -800,7 +807,7 @@ function buildStation() {
     lside = -lside;
     scene.add(l); LIGHTS.p.push(l);
   }
-  var fill = new THREE.PointLight(0xfff2e6, 1.9, 7.5, 1.8);
+  var fill = new THREE.PointLight(0xfff2e6, 2.4, 8.0, 1.7);
   fill.position.set(0, 2.2, 0); scene.add(fill); LIGHTS.fill = fill;
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
   dayLight.position.set(4.6, 6, S.zBack + 2); dayLight.target.position.set(4.6, 0, S.zBack - 4);
@@ -1100,7 +1107,7 @@ function makeChar(idx, height, tint, look) {
           o.material.map.encoding = THREE.sRGBEncoding;
           o.material.emissive = new THREE.Color(0xffffff);
           o.material.emissiveMap = o.material.map;
-          o.material.emissiveIntensity = 0.3;
+          o.material.emissiveIntensity = 0.42;
         } else {
           o.material.emissive = new THREE.Color(0x121110);
           o.material.emissiveIntensity = 1;
