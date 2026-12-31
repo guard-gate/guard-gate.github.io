@@ -129,6 +129,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#080a0d;color:#eef1f4;
 #cabTop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:stretch}
 .cbox{background:rgba(8,12,18,.82);border:1px solid #2b3542;border-radius:12px;padding:6px 10px;color:#dfe7ef;font-weight:800;backdrop-filter:blur(6px)}
 .cbox small{display:block;font-size:9px;color:#93a0b0;font-weight:700}
+/* fit the cab row on a 360-390px phone: let the middle box shrink instead of pushing the speed box off-screen */
+#cabTop{gap:4px}
+.cbox{min-width:0;padding:5px 7px}
+#cabDistBox{flex:1 1 auto;overflow:hidden;white-space:nowrap}
+#cabDistBox b{font-size:15px}
+#cabSpeedBox,#cabSignal{flex:0 0 auto;text-align:center}
+#cabSpeedBox{min-width:44px;padding:4px 5px}
+#cabSignal{min-width:0;flex:0 1 auto;padding:4px 6px}
+#cabTop .cbox{padding:4px 6px}
+.cbox b{display:block;line-height:1.05;white-space:nowrap}
+#cabDistBox small{font-size:8px}
+#cabSpeedBox b{font-size:15px}
+#cabSignal span{font-size:9px}
 #cabSpeedBox b{font-size:24px;color:#ffd98a;line-height:1}
 #cabDistBox{flex:1;text-align:center}
 #cabDistBox b{font-size:19px;color:#9fd0ff}
