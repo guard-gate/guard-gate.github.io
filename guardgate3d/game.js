@@ -548,34 +548,7 @@ function updateStreet(dt) {
       }
     }
   }
-  /* ناس ماشية بعيد على الرصيف */
-  if (BG.peds.length < 2) {
-    for (var i = 0; i < CHAR_BUF.length && BG.peds.length < 2; i++) {
-      if (!CHAR_BUF[i]) continue;
-      if (BG.pedUsed.indexOf(i) >= 0) continue;
-      (function (idx) {
-        BG.pedUsed.push(idx);
-        instantiate(idx, function (m) {
-          if (!m) return;
-          var dir = BG.peds.length % 2 === 0 ? 1 : -1;
-          var z = dir > 0 ? 7.4 : 8.6;
-          m.root.position.set(rnd(-3, 3), 0, z);
-          m.root.rotation.y = (dir > 0 ? Math.PI / 2 : -Math.PI / 2) + MODEL_YAW;
-          world.add(m.root);
-          if (m.walk) m.walk.timeScale = 0.9;
-          BG.peds.push({ m: m, dir: dir, z: z, sp: rnd(0.85, 1.25) });
-        });
-      })(i);
-    }
-  }
-  BG.peds.forEach(function (pp) {
-    var r = pp.m.root;
-    r.position.x += pp.dir * pp.sp * dt;
-    pp.m.mixer.update(dt);
-    if ((pp.dir > 0 && r.position.x > 13) || (pp.dir < 0 && r.position.x < -13)) {
-      r.position.x = pp.dir > 0 ? -13 : 13;
-    }
-  });
+  /* الماشيين في الخلفية اتشالوا: كانوا بيبانوا كأنهم زوار */
   /* هزة النخل */
   for (var k = 0; k < PALMS.length; k++) {
     PALMS[k].rotation.z = Math.sin(BG.t * 0.55 + k * 1.7) * 0.012;
@@ -614,6 +587,16 @@ buildStreetLife();
 buildSky();
 
 /* ---------- كشف السكان ---------- */
+function hhmmToMin(t) { var a = t.split(':'); return parseInt(a[0], 10) * 60 + parseInt(a[1], 10); }
+function minTo12(m) {
+  m = ((m % 1440) + 1440) % 1440;
+  var h = Math.floor(m / 60), mm = m % 60, h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + (h >= 12 ? 'م' : 'ص');
+}
+function inWindow(nowMin, fromMin, toMin) {
+  if (fromMin <= toMin) return nowMin >= fromMin && nowMin <= toMin;
+  return nowMin >= fromMin || nowMin <= toMin;   /* بيعدي نص الليل */
+}
 var RESIDENTS = [
   { f: 1, name: 'سمير فؤاد', from: '19:00', to: '23:30' },
   { f: 2, name: 'هالة منير', from: '19:00', to: '22:40' },
@@ -646,7 +629,7 @@ function buildSheet() {
   var html = '';
   RESIDENTS.forEach(function (r) {
     html += '<tr data-flat="' + r.f + '"><td class="fl">' + r.f + '</td><td>' + r.name + '</td>' +
-      '<td class="tm">' + r.from + ' — ' + r.to + '</td></tr>';
+      '<td class="tm">' + minTo12(hhmmToMin(r.from)) + ' — ' + minTo12(hhmmToMin(r.to)) + '</td></tr>';
   });
   body.innerHTML = html;
 }
@@ -669,7 +652,7 @@ function openSheet() {
   G.sheetOpen = true;
   renderBanned();
   $('#sheet').classList.add('on');
-  if (G.waiting) markSheet(G.waiting.claimFlat);
+  if (G.waiting) markSheet(G.waiting.data && G.waiting.data.claimFlat);
 }
 function closeSheet() { G.sheetOpen = false; $('#sheet').classList.remove('on'); }
 
@@ -890,15 +873,24 @@ function shiftConfig(n) {
     gap: Math.max(0.8, 1.5 - (n - 1) * 0.09),
     pStranger: n <= 1 ? 0.22 : 0.26,
     pMismatch: n >= 2 ? 0.28 : 0,
-    pBanned: n >= 2 ? 0.2 : 0
+    pBanned: n >= 2 ? 0.2 : 0,
+    pLate: n >= 2 ? 0.22 : 0.15
   };
 }
 var FORCE_KIND = null;
 function makeVisitorData(cfg) {
   var pool = RESIDENTS.slice(0, cfg.flats);
-  var r = pick(pool);
+  var nowM = nowMin();
+  var openNow = pool.filter(function (x) { return inWindow(nowM, hhmmToMin(x.from), hhmmToMin(x.to)); });
+  var closedNow = pool.filter(function (x) { return !inWindow(nowM, hhmmToMin(x.from), hhmmToMin(x.to)); });
+  var r = pick(openNow.length ? openNow : pool);
   var purpose = pick(PURPOSES);
   var roll = Math.random();
+  /* بره ميعاد شقته: الاسم صح والشقة صح بس الوقت غلط => ارفض */
+  if (!FORCE_KIND && closedNow.length && Math.random() < (cfg.pLate || 0)) {
+    var lr = pick(closedNow);
+    return { name: lr.name, claimFlat: lr.f, flatResident: lr, verdict: 'refuse', kind: 'late', purpose: purpose };
+  }
   if (FORCE_KIND) {
     if (FORCE_KIND === 'banned') return { name: pick(BANNED), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'banned', purpose: purpose };
     if (FORCE_KIND === 'stranger') return { name: pick(STRANGERS), claimFlat: r.f, flatResident: r, verdict: 'refuse', kind: 'stranger', purpose: purpose };
@@ -936,15 +928,17 @@ function writeSave() {
   } catch (e) {}
 }
 
-function hud() {
-  $('#shiftNum').textContent = G.shift;
-  var total = Math.max(1, G.shiftTotal || 1);
-  var done = (G.shiftTotal || 1) - G.leftInShift;
-  var mins = 20 * 60 + Math.round((done / total) * 600);
-  var hh = Math.floor(mins / 60) % 24, mm = mins % 60;
-  var h12 = hh % 12; if (h12 === 0) h12 = 12;
+var CLOCK_RATE = 2;   /* دقيقة لعب لكل ثانية حقيقية: 10 ساعات = 5 دقايق */
+function nowMin() { return (20 * 60 + Math.floor((G.shiftElapsed || 0) * CLOCK_RATE)) % 1440; }
+function updateClock() {
+  var m = nowMin();
+  var hh = Math.floor(m / 60), mm = m % 60, h12 = hh % 12; if (h12 === 0) h12 = 12;
   var cel = $('#clock'); if (cel) cel.textContent = h12 + ':' + (mm < 10 ? '0' : '') + mm;
   var ap = $('#ampm'); if (ap) ap.textContent = hh >= 12 ? 'م' : 'ص';
+}
+function hud() {
+  $('#shiftNum').textContent = G.shift;
+  updateClock();
   $('#money').textContent = G.money;
   var _hp = document.getElementById('hearts');
   if (_hp) {
@@ -1064,6 +1058,7 @@ function reasonText(d, choice) {
   if (d.kind === 'banned') return 'الاسم ده في قائمة الممنوعين';
   if (d.kind === 'stranger') return 'الاسم ده مش في الكشف خالص';
   if (d.kind === 'mismatch') return 'شقة ' + d.claimFlat + ' باسم ' + d.flatResident.name;
+  if (d.kind === 'late') return 'مواعيد شقة ' + d.claimFlat + ' من ' + minTo12(hhmmToMin(d.flatResident.from)) + ' لـ' + minTo12(hhmmToMin(d.flatResident.to));
   return 'ده ساكن فعلاً في شقة ' + d.claimFlat;
 }
 function loseHeart(msg) {
@@ -1142,7 +1137,7 @@ function startShift() {
   closeSheet();
   hud(); audioInit();
   setHint('الزائر بيوصل… افتح ورقة السكان وشوف اسمه', false);
-  G.spawnTimer = 0.9;
+  G.spawnTimer = 0.9; G.shiftElapsed = 0; updateClock();
 }
 function endShift(failed) {
   G.running = false;
@@ -1181,6 +1176,7 @@ function step(dt) {
   gateLamp.intensity = 26 + Math.sin(performance.now() / 480) * 1.4;
 
   updateStreet(dt);
+  if (G.running) { G.shiftElapsed = (G.shiftElapsed || 0) + dt; updateClock(); }
   VISITORS.forEach(function (v) { v.update(dt); });
   for (var i = VISITORS.length - 1; i >= 0; i--) {
     if (VISITORS[i].state === 'gone') { scene.remove(VISITORS[i].root); VISITORS.splice(i, 1); }
