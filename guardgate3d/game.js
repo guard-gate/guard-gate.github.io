@@ -847,7 +847,9 @@ function Visitor(spec) {
 Visitor.prototype.goTo = function (x, z) { this.path.length = 0; this.target.set(x, 0, z); };
 Visitor.prototype.update = function (dt) {
   this.t += dt;
-  this.mixer.update(dt);
+  /* الموديل بيوصل بعد الإنشاء، فبنقرا الميكسر الحقيقي كل فريم */
+  var mx = this.model.mixer || this.mixer;
+  mx.update(dt);
   if (this.model.arms && this.state === 'wait') {
     aimArmsDown(this.model.arms);
   }
@@ -1399,6 +1401,15 @@ window.__GG = {
       waiting: v ? { name: v.data.name, flat: v.data.claimFlat, verdict: v.data.verdict, kind: v.data.kind, state: v.state } : null,
       visitors: VISITORS.length, ok: G.ok, bad: G.bad, running: G.running
     };
+  },
+  legs: function () {
+    var out = [];
+    scene.traverse(function (o) {
+      if (o.isBone && /(UpLeg|Leg|Foot)$/.test(o.name)) {
+        out.push(o.name + ':' + o.quaternion.x.toFixed(3) + ',' + o.quaternion.z.toFixed(3));
+      }
+    });
+    return out.slice(0, 12);
   },
   visitors: function () {
     return VISITORS.map(function (v) {
