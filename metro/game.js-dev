@@ -99,15 +99,6 @@ TX.floorRough = tex(512, 512, function (g, w, h) {
   }
   g.globalAlpha = 1;
 }, 1, 1, false);
-TX.floorBump = tex(512, 512, function (g, w, h) {
-  var N = 4, s = w / N;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  for (var ty = 0; ty < N; ty++) for (var tx = 0; tx < N; tx++) {
-    g.fillStyle = '#6a6a6a'; g.fillRect(tx * s + 1, ty * s + 1, s - 2, s - 2);
-    g.fillStyle = '#8a8a8a'; g.fillRect(tx * s + 3, ty * s + 3, s - 6, s - 6);
-  }
-  noise(g, w, h, 1400, 0.12, false);
-}, 1, 1, false);
 /* glazed wall tiles */
 TX.wall = tex(1024, 1024, function (g, w, h) {
   var N = 8, s = w / N;
@@ -129,14 +120,6 @@ TX.wall = tex(1024, 1024, function (g, w, h) {
   }
   g.globalAlpha = 1;
 }, 1, 1);
-TX.wallBump = tex(512, 512, function (g, w, h) {
-  var N = 8, s = w / N;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
-    g.fillStyle = '#7a7a7a'; g.fillRect(x * s + 2, y * s + 2, s - 4, s - 4);
-  }
-  noise(g, w, h, 900, 0.1, false);
-}, 1, 1, false);
 /* ceiling panels */
 TX.ceil = tex(512, 512, function (g, w, h) {
   var N = 4, s = w / N;
@@ -227,7 +210,7 @@ TX.marble = tex(512, 512, function (g, w, h) {
 }, 1, 1);
 /* long station name band that runs along the walls */
 function makeBand(name, sub, line) {
-  return tex(2048, 256, function (g, w, h) {
+  return tex(1280, 160, function (g, w, h) {
     g.fillStyle = '#0d3a6b'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, 12, w, h - 24);
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9);
@@ -311,7 +294,7 @@ function makeStationSign(name, sub) {
     g.fillStyle = '#fff'; g.font = '800 92px system-ui,Tahoma,Arial'; g.fillText('1', 150, h / 2 + 4);
   }, 1, 1);
 }
-TX.stationSign = tex(1024, 320, function (g, w, h) {
+TX.stationSign = tex(768, 240, function (g, w, h) {
   g.fillStyle = '#0f3f75'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
   g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -345,7 +328,7 @@ TX.platSign = tex(512, 190, function (g, w, h) {
 }, 1, 1);
 /* ads */
 function adTexture(bg1, bg2, head, sub, foot) {
-  return tex(512, 640, function (g, w, h) {
+  return tex(320, 400, function (g, w, h) {
     var grd = g.createLinearGradient(0, 0, w, h);
     grd.addColorStop(0, bg1); grd.addColorStop(1, bg2);
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
@@ -817,7 +800,7 @@ function buildStation() {
     lside = -lside;
     scene.add(l); LIGHTS.p.push(l);
   }
-  var fill = new THREE.PointLight(0xfff2e6, 1.1, 6.5, 1.9);
+  var fill = new THREE.PointLight(0xfff2e6, 1.9, 7.5, 1.8);
   fill.position.set(0, 2.2, 0); scene.add(fill); LIGHTS.fill = fill;
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
   dayLight.position.set(4.6, 6, S.zBack + 2); dayLight.target.position.set(4.6, 0, S.zBack - 4);
@@ -1117,7 +1100,7 @@ function makeChar(idx, height, tint, look) {
           o.material.map.encoding = THREE.sRGBEncoding;
           o.material.emissive = new THREE.Color(0xffffff);
           o.material.emissiveMap = o.material.map;
-          o.material.emissiveIntensity = 0.1;
+          o.material.emissiveIntensity = 0.3;
         } else {
           o.material.emissive = new THREE.Color(0x121110);
           o.material.emissiveIntensity = 1;
