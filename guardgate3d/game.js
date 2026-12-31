@@ -868,7 +868,7 @@ Visitor.prototype.update = function (dt) {
       var sp = this.state === 'in' ? rnd(0.0, 0.0) + 1.12 : (this.state === 'entered' ? 1.2 : 1.35);
       p.addScaledVector(d, Math.min(sp * dt, dist));
       this.yawTarget = Math.atan2(d.x, d.z) + MODEL_YAW;
-      if (walk) walk.timeScale = 1.0;
+      if (walk) walk.timeScale = Math.max(0.75, Math.min(1.45, sp / 1.12));
     }
   } else if (this.state === 'wait') {
     this.patience -= dt;
@@ -1312,9 +1312,18 @@ function step(dt) {
   }
   window.__FR = (window.__FR || 0) + 1;
 }
+var _breath = 0;
+function guardIdle(dt) {
+  _breath += dt;
+  var b = Math.sin(_breath * 1.25), sw = Math.sin(_breath * 0.41), sh = Math.sin(_breath * 0.17);
+  camera.position.set(CAM.pos.x + sw * 0.012, CAM.pos.y + b * 0.007, CAM.pos.z);
+  camera.lookAt(CAM.look.x + sw * 0.045 + sh * 0.02, CAM.look.y + b * 0.005, CAM.look.z);
+}
 function loop() {
   requestAnimationFrame(loop);
-  step(Math.min(clock.getDelta(), 0.05));
+  var dt = Math.min(clock.getDelta(), 0.05);
+  step(dt);
+  guardIdle(dt);
   renderer.render(scene, camera);
 }
 
@@ -1390,6 +1399,13 @@ window.__GG = {
       waiting: v ? { name: v.data.name, flat: v.data.claimFlat, verdict: v.data.verdict, kind: v.data.kind, state: v.state } : null,
       visitors: VISITORS.length, ok: G.ok, bad: G.bad, running: G.running
     };
+  },
+  visitors: function () {
+    return VISITORS.map(function (v) {
+      return { x: +v.root.position.x.toFixed(2), z: +v.root.position.z.toFixed(2), state: v.state,
+        ts: v.model.walk ? +v.model.walk.timeScale.toFixed(2) : null,
+        clip: v.model.walk ? +v.model.walk.time.toFixed(2) : null };
+    });
   },
   decide: onDecision,
   openSheet: openSheet, closeSheet: closeSheet,
