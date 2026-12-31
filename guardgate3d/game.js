@@ -280,7 +280,7 @@ faceFill.position.set(0.6, 2.15, 4.2); scene.add(faceFill);
 var rimLight = new THREE.PointLight(0x7fa6d8, 4, 12, 2);
 rimLight.position.set(-1.6, 3.0, 7.4); scene.add(rimLight);
 /* نور بارد من كشك الأمن جوه الكومباوند */
-var torchLight = new THREE.SpotLight(0xfff4dc, 0, 14, 0.34, 0.45, 1.3);
+var torchLight = new THREE.SpotLight(0xfff4dc, 0, 10, 0.24, 0.5, 1.4);
 torchLight.position.set(0.15, 1.5, 0.2); torchLight.target.position.set(0, 1.1, 3.4);
 scene.add(torchLight); scene.add(torchLight.target);
 var boothLight = new THREE.PointLight(0xffdca8, 5, 8, 2);
@@ -690,7 +690,7 @@ function setTorch(on) {
   G.torch = on;
   var b = document.getElementById('btnTorch');
   if (b) b.classList.toggle('on', on);
-  if (torchLight) torchLight.intensity = on ? 42 : 0;
+  if (torchLight) torchLight.intensity = on ? 9 : 0;
 }
 function askBadge() {
   var v = G.waiting;
