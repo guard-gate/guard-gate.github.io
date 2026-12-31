@@ -26,7 +26,7 @@ var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, power
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 0.94;
 renderer.shadowMap.enabled = false;
 
 var scene = new THREE.Scene();
@@ -192,6 +192,14 @@ TX.paper = tex(64, 64, function (g, w, h) {
   g.fillStyle = '#c9c2b1'; g.fillRect(16, 22, 30, 3); g.fillRect(18, 30, 24, 3);
 }, 1, 1);
 
+/* soft contact shadow under props */
+TX.shadow = tex(128, 128, function (g, w, h) {
+  var grd = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  grd.addColorStop(0, 'rgba(0,0,0,.85)');
+  grd.addColorStop(0.55, 'rgba(0,0,0,.4)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+}, 1, 1);
 /* soft light pool cast on the floor */
 TX.pool = tex(256, 256, function (g, w, h) {
   var grd = g.createRadialGradient(128, 128, 4, 128, 128, 126);
@@ -458,7 +466,8 @@ for (var ai = 0; ai < TX.ads.length; ai++) {
 }
 M.dirt = new THREE.MeshBasicMaterial({ map: TX.dirt, transparent: true, depthWrite: false, opacity: 0.95 });
 M.paper = new THREE.MeshBasicMaterial({ map: TX.paper, transparent: true, depthWrite: false, opacity: 0.9 });
-M.pool = new THREE.MeshBasicMaterial({ map: TX.pool, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
+M.shadow = new THREE.MeshBasicMaterial({ map: TX.shadow, transparent: true, opacity: 0.5, depthWrite: false });
+M.pool = new THREE.MeshBasicMaterial({ map: TX.pool, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false });
 M.marble = new THREE.MeshStandardMaterial({ map: TX.marble, roughness: 0.34, metalness: 0.06, color: 0xd2cdc1 });
 M.band = new THREE.MeshStandardMaterial({ map: TX.band, emissive: 0xffffff, emissiveMap: TX.band, emissiveIntensity: 0.3, roughness: 0.5, metalness: 0.0 });
 M.dir = new THREE.MeshStandardMaterial({ map: TX.dir, emissive: 0xffffff, emissiveMap: TX.dir, emissiveIntensity: 0.35, roughness: 0.55 });
@@ -499,9 +508,9 @@ function buildStation() {
     scene.add(f);
     return f;
   }
-  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 30), roughnessMap: rep(TX.floorRough, 7, 30), bumpMap: rep(TX.floorBump, 7, 30), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x9c998f, envMapIntensity: 0.9 });
+  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 27), roughnessMap: rep(TX.floorRough, 4, 27), bumpMap: rep(TX.floorBump, 4, 27), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6a6a67, envMapIntensity: 0.95 });
   SKIN.floor.push(floorMat);
-  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 7, 8), roughnessMap: rep(TX.floorRough, 7, 8), bumpMap: rep(TX.floorBump, 7, 8), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x9c998f, envMapIntensity: 0.9 });
+  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 12, 9), roughnessMap: rep(TX.floorRough, 12, 9), bumpMap: rep(TX.floorBump, 12, 9), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6a6a67, envMapIntensity: 0.95 });
   SKIN.floor.push(hallMat);
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
@@ -556,7 +565,7 @@ function buildStation() {
 
   /* ---- side walls ---- */
   function sideWall(x) {
-    var wm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 26, 3), bumpMap: rep(TX.wallBump, 26, 3), bumpScale: 0.02, roughness: 0.3, metalness: 0.04, color: 0xb9b5aa, envMapIntensity: 0.6 });
+    var wm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 26, 3), bumpMap: rep(TX.wallBump, 26, 3), bumpScale: 0.02, roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
     SKIN.wall.push(wm);
     var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), wm);
     w.position.set(x + (x > 0 ? 0.2 : -0.2), (S.ceil) / 2, (S.zFar + S.zBack) / 2);
@@ -571,17 +580,17 @@ function buildStation() {
   sideWall(S.xWall); sideWall(-S.xWall);
 
   /* ---- back wall of the hall (ticket windows) ---- */
-  var bwm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 28, 3), bumpMap: rep(TX.wallBump, 28, 3), bumpScale: 0.02, roughness: 0.3, metalness: 0.04, color: 0xb9b5aa, envMapIntensity: 0.6 });
+  var bwm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 28, 3), bumpMap: rep(TX.wallBump, 28, 3), bumpScale: 0.02, roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
   SKIN.wall.push(bwm);
   var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), bwm);
   bw.position.set(0, S.ceil / 2, S.zBack + 0.2); scene.add(bw);
   solid(-S.xWall, S.xWall, S.zBack, S.zBack + 0.6);
 
   /* ---- ceiling ---- */
-  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 14, 40), roughness: 0.88, color: 0x8b9198 }));
+  var ceil = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, 0.3, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ map: rep(TX.ceil, 14, 40), roughness: 0.9, color: 0x51565c }));
   ceil.position.set(0, S.ceil, (S.zFar + S.zBack) / 2); scene.add(ceil);
   /* light strips */
-  var stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e2, emissiveIntensity: 1.55, roughness: 0.35 });
+  var stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e2, emissiveIntensity: 1.15, roughness: 0.35 });
   var stripA = [], stripB = [];
   for (var zz = S.zFar + 4; zz < S.zBack - 2; zz += 6) {
     [-7.4, -5.2, 5.2, 7.4].forEach(function (x) { stripA.push([x, zz]); });
@@ -600,7 +609,7 @@ function buildStation() {
 
   /* ---- pillars ---- */
   var pillarGeo = new THREE.BoxGeometry(0.62, S.ceil, 0.62);
-  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.3, metalness: 0.08, color: 0xcfcabd, envMapIntensity: 0.7 });
+  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.34, metalness: 0.08, color: 0xa8a49a, envMapIntensity: 0.5 });
   for (var pz = S.zFar + 5; pz < S.zBack - 3; pz += 6) {
     [5.9, -5.9].forEach(function (x) {
       var p = new THREE.Mesh(pillarGeo, pillarMat);
@@ -796,14 +805,17 @@ function buildStation() {
   cctv.rotation.x = 0.4;
 
   /* ---- lights ---- */
-  var amb = new THREE.AmbientLight(0x9fb2c6, 0.11); scene.add(amb); LIGHTS.amb = amb;
-  var hemi = new THREE.HemisphereLight(0xdbe8f6, 0x241f1a, 0.15); scene.add(hemi); LIGHTS.hemi = hemi;
+  var amb = new THREE.AmbientLight(0x93a6ba, 0.07); scene.add(amb); LIGHTS.amb = amb;
+  var hemi = new THREE.HemisphereLight(0xcfe0f2, 0x1d1a16, 0.10); scene.add(hemi); LIGHTS.hemi = hemi;
   LIGHTS.p = [];
+  var lside = 1;
   for (var lz = S.zFar + 8; lz < S.zBack; lz += 18) {
-    var l = new THREE.PointLight(0xffeed4, 2.6, 22, 1.5);
-    l.position.set(0, S.ceil - 0.35, lz); scene.add(l); LIGHTS.p.push(l);
+    var l = new THREE.PointLight(0xffeed4, 2.1, 20, 1.6);
+    l.position.set(lz < S.platZ1 ? lside * 6.4 : 0, S.ceil - 0.35, lz);
+    lside = -lside;
+    scene.add(l); LIGHTS.p.push(l);
   }
-  var warm = new THREE.PointLight(0xffb066, 1.1, 14, 1.6);
+  var warm = new THREE.PointLight(0xffb066, 0.8, 12, 1.7);
   warm.position.set(-6.5, 2.6, S.zBack - 4); scene.add(warm); LIGHTS.p.push(warm);
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
   dayLight.position.set(4.6, 6, S.zBack + 2); dayLight.target.position.set(4.6, 0, S.zBack - 4);
@@ -845,10 +857,10 @@ function dressStation() {
     var tray = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, len), M.steel);
     tray.position.set(x, S.ceil - 0.44, midZ); scene.add(tray);
   });
-  var duct = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, len, 10), M.duct);
-  duct.rotation.x = Math.PI / 2; duct.position.set(0.1, S.ceil - 0.54, midZ); scene.add(duct);
-  var pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, len, 8), M.rust);
-  pipe.rotation.x = Math.PI / 2; pipe.position.set(-1.5, S.ceil - 0.3, midZ); scene.add(pipe);
+  var duct = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, len, 8), M.duct);
+  duct.rotation.x = Math.PI / 2; duct.position.set(-2.7, S.ceil - 0.3, midZ); scene.add(duct);
+  var pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 6), M.rust);
+  pipe.rotation.x = Math.PI / 2; pipe.position.set(2.6, S.ceil - 0.26, midZ); scene.add(pipe);
   /* direction signs over both platforms */
   [[6.6, 1], [-6.6, -1]].forEach(function (o) {
     var sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), o[1] > 0 ? M.dir : M.dir2);
@@ -863,7 +875,7 @@ function dressStation() {
     p2.position.set(e[0], 3.1, e[1]); p2.rotation.y = e[2]; scene.add(p2);
   });
   /* soft light pools on the floor under the ceiling fixtures */
-  var inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 2.4), M.pool, LIGHTSTRIPS.length);
+  var inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8, 1.9), M.pool, LIGHTSTRIPS.length);
   var m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   var v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   for (var i = 0; i < LIGHTSTRIPS.length; i++) {
@@ -871,6 +883,23 @@ function dressStation() {
     m4.compose(v, q, sc); inst.setMatrixAt(i, m4);
   }
   inst.instanceMatrix.needsUpdate = true; scene.add(inst);
+  /* soft contact shadows so props and pillars sit on the floor */
+  var spots = [];
+  for (var pz2 = S.zFar + 5; pz2 < S.zBack - 3; pz2 += 6) { spots.push([5.9, pz2, 1.5]); spots.push([-5.9, pz2, 1.5]); }
+  for (var mi2 = 0; mi2 < 4; mi2++) spots.push([S.xWall - 0.72, S.hallZ0 + 3.6 + mi2 * 2.4, 1.6]);
+  for (var gi2 = 0; gi2 < 5; gi2++) spots.push([-5.0 + gi2 * 2.0, S.hallZ0 + 6.5, 1.7]);
+  for (var bz2 = S.hallZ0 + 3; bz2 < S.zBack - 3; bz2 += 5) { spots.push([-8.6, bz2, 2.6]); spots.push([8.6, bz2, 2.6]); }
+  [[7.6, 22.5, 0.9], [-7.6, 26.5, 0.9], [8.2, 9, 0.9]].forEach(function (b) { spots.push([b[0], b[1], b[2]]); });
+  for (var wi2 = 0; wi2 < 3; wi2++) spots.push([-6.6 + wi2 * 2.3, S.zBack - 0.6, 2.2]);
+  var sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), M.shadow, spots.length);
+  var sm4 = new THREE.Matrix4(), sq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  var sv = new THREE.Vector3(), ss = new THREE.Vector3();
+  for (var si2 = 0; si2 < spots.length; si2++) {
+    sv.set(spots[si2][0], 0.02, spots[si2][1]);
+    ss.set(spots[si2][2], spots[si2][2], 1);
+    sm4.compose(sv, sq, ss); sh.setMatrixAt(si2, sm4);
+  }
+  sh.instanceMatrix.needsUpdate = true; scene.add(sh);
 }
 
 /* ================= characters ================= */
@@ -2532,8 +2561,8 @@ function boot() {
       /* keep the daylight HDRI from washing the station out */
       scene.traverse(function (o) {
         if (o.material && o.material.isMeshStandardMaterial) {
-          if (o.material.metalness > 0.5) o.material.envMapIntensity = 0.85;
-          else o.material.envMapIntensity = 0.45;
+          if (o.material.metalness > 0.5) o.material.envMapIntensity = 0.6;
+          else o.material.envMapIntensity = 0.26;
         }
       });
       updateCamera(0, true);
@@ -2576,6 +2605,8 @@ $('#dlgClose').addEventListener('click', function () { $('#dlg').classList.remov
     'لما تقرب من أي مهمة، زرار <i>تفاعل</i> بينوّر — دوس عليه.',
     '<i>🧹 تنضيف</i> الأرضية، <i>🔧 تصليح</i> مكنة التذاكر، و<i>🙋 مساعدة</i> راكب تايه.',
     'كل مهمة بتخلصها بتاخد فلوس. الوقت بيمشي من الصبح لليل.',
+    'لما القطر يقف على الرصيف، اركب <i>كابينة السواق</i> وسوقه للمحطة اللي بعدها: الإشارة الحمرا افرمل عندها، ووقّف على العلامة.',
+    'في طوارئ بتحصل في المحطة — الحقها بسرعة قبل الوقت ما يخلص.',
     'لما اليوم يخلص، يوم جديد بيبدأ بمهام أكتر.',
     'افتح <i>📱 الموبايل</i> وتشتري مكنسة أسرع، عدة أحسن، ولبس جديد.'
   ];
