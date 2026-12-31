@@ -58,14 +58,14 @@ var TX = {};
 /* polished terrazzo floor */
 TX.floor = tex(1024, 1024, function (g, w, h) {
   var N = 4, s = w / N;
-  g.fillStyle = '#8a867d'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#6f6c66'; g.fillRect(0, 0, w, h);
   for (var ty = 0; ty < N; ty++) for (var tx = 0; tx < N; tx++) {
-    var base = 176 + ri(-9, 9);
+    var base = 148 + ri(-9, 9);
     g.fillStyle = 'rgb(' + base + ',' + (base - 5) + ',' + (base - 14) + ')';
     g.fillRect(tx * s + 3, ty * s + 3, s - 6, s - 6);
     for (var i = 0; i < 430; i++) {
       var x = tx * s + rnd(5, s - 5), y = ty * s + rnd(5, s - 5);
-      var c = ['#9c988f', '#b3aea4', '#7a766e', '#c6c1b6', '#6b6862'][ri(0, 4)];
+      var c = ['#8b8880', '#a19d94', '#6b6863', '#b0aca2', '#5c5952'][ri(0, 4)];
       g.fillStyle = c; g.globalAlpha = rnd(0.18, 0.6);
       g.beginPath(); g.arc(x, y, rnd(0.9, 3.4), 0, 6.283); g.fill();
     }
@@ -508,9 +508,9 @@ function buildStation() {
     scene.add(f);
     return f;
   }
-  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 27), roughnessMap: rep(TX.floorRough, 4, 27), bumpMap: rep(TX.floorBump, 4, 27), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6a6a67, envMapIntensity: 0.95 });
+  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 27), roughnessMap: rep(TX.floorRough, 4, 27), bumpMap: rep(TX.floorBump, 4, 27), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
   SKIN.floor.push(floorMat);
-  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 12, 9), roughnessMap: rep(TX.floorRough, 12, 9), bumpMap: rep(TX.floorBump, 12, 9), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6a6a67, envMapIntensity: 0.95 });
+  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 12, 9), roughnessMap: rep(TX.floorRough, 12, 9), bumpMap: rep(TX.floorBump, 12, 9), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
   SKIN.floor.push(hallMat);
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
@@ -576,6 +576,8 @@ function buildStation() {
     band.position.set(x - (x > 0 ? 0.22 : -0.22), 2.15, (S.zFar + S.zBack) / 2); scene.add(band);
     var skirt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.7 }));
     skirt.position.set(x - (x > 0 ? 0.22 : -0.22), 0.35, (S.zFar + S.zBack) / 2); scene.add(skirt);
+    var redline = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0xa8322a, roughness: 0.55 }));
+    redline.position.set(x - (x > 0 ? 0.22 : -0.22), 1.86, (S.zFar + S.zBack) / 2); scene.add(redline);
   }
   sideWall(S.xWall); sideWall(-S.xWall);
 
@@ -840,10 +842,10 @@ function buildStation() {
 var LIGHTSTRIPS = [];
 function dressStation() {
   /* station name bands running along both side walls */
-  for (var z = S.zFar + 12; z < S.zBack - 6; z += 16) {
+  for (var z = S.zFar + 10; z < S.zBack - 6; z += 15) {
     [1, -1].forEach(function (sd) {
-      var b = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 0.88), M.band);
-      b.position.set(sd * (S.xWall - 0.23), 3.42, z);
+      var b = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 1.05), M.band);
+      b.position.set(sd * (S.xWall - 0.23), 3.35, z);
       b.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2;
       scene.add(b);
     });
@@ -869,6 +871,15 @@ function dressStation() {
     var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, S.ceil - 3.24, 6), M.darkSteel);
     rod.position.set(o[0], (S.ceil + 3.24) / 2, 2); scene.add(rod);
   });
+  /* posters on the platform walls */
+  for (var pz3 = S.zFar + 14; pz3 < S.platZ1 - 4; pz3 += 19) {
+    [1, -1].forEach(function (sd) {
+      var ad2 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.5), M.ad[Math.abs(Math.round(pz3)) % M.ad.length]);
+      ad2.position.set(sd * (S.xWall - 0.26), 1.55, pz3);
+      ad2.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2;
+      scene.add(ad2);
+    });
+  }
   /* small green exit lights */
   [[9.9, 20.5, -Math.PI / 2], [-9.9, 20.5, Math.PI / 2], [4.6, 33.4, Math.PI], [-4.6, 33.4, Math.PI]].forEach(function (e) {
     var p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.26), M.greenLight);
