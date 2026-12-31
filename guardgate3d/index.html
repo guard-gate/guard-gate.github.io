@@ -240,9 +240,12 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
 .shopRow .owned{color:var(--g-green);font-weight:900;font-size:12px}
 
 /* ---------- أدوات الحارس ---------- */
-#tools{position:absolute;left:0;right:0;bottom:86px;z-index:7;display:flex;gap:8px;justify-content:center;padding:0 10px}
-#tools .tool{flex:1;max-width:118px;height:42px;border-radius:12px;border:1px solid var(--g-line);
-  background:rgba(23,23,28,.94);color:var(--g-y);font-family:inherit;font-weight:800;font-size:12px;padding:0 4px}
+#tools{position:absolute;left:0;right:0;bottom:86px;z-index:7;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 8px}
+#tools .tool{min-width:0;height:46px;border-radius:12px;border:1px solid var(--g-line);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;
+  background:rgba(23,23,28,.94);color:var(--g-y);font-family:inherit;font-weight:800;font-size:11px;white-space:nowrap}
+#tools .tool i{font-style:normal;font-size:13px;line-height:1}
+#tools .tool b{font-weight:800;line-height:1.1}
 #tools .tool.on{background:var(--g-y);color:var(--g-ink);border-color:var(--g-y)}
 #tools .tool[disabled]{opacity:.45}
 #bar{bottom:0}
@@ -278,9 +281,9 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
   <button id="btnSheet"><span class="dot"></span> ورقة السكان</button>
 
   <div id="tools">
-    <button id="btnAsk" class="tool">🪪 اطلب البطاقة</button>
-    <button id="btnTorch" class="tool">🔦 الكشاف</button>
-    <button id="btnBag" class="tool">🎒 فتّش الشنطة</button>
+    <button id="btnAsk" class="tool"><i>🪪</i><b>اطلب البطاقة</b></button>
+    <button id="btnTorch" class="tool"><i>🔦</i><b>الكشاف</b></button>
+    <button id="btnBag" class="tool"><i>🎒</i><b>فتّش الشنطة</b></button>
   </div>
 
   <div id="bar">
