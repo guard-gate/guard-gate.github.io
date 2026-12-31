@@ -1063,6 +1063,74 @@ function lookTexture(baseMap, look) {
   LOOK_CACHE[key] = tex;
   return tex;
 }
+
+/* ---- stand pose -----------------------------------------------------------
+   The models carry walk + run only: standing meant freezing the walk clip, and
+   any frozen frame is a stride. So build a real standing clip per model: sample
+   the walk at its two passing poses (the frames where the two feet are closest
+   together, half a cycle apart) and average them. The result is symmetric, feet
+   together under the body, both feet on the floor. */
+function trackSample(tr, t) {
+  var times = tr.times, vals = tr.values, n = times.length;
+  var stride = vals.length / n, i = 0;
+  while (i < n - 2 && times[i + 1] < t) i++;
+  var j = Math.min(i + 1, n - 1);
+  var t0 = times[i], t1 = times[j];
+  var f = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 0;
+  var out;
+  if (tr instanceof THREE.QuaternionKeyframeTrack) {
+    out = new Array(4);
+    THREE.Quaternion.slerpFlat(out, 0, vals, i * 4, vals, j * 4, f);
+  } else {
+    out = new Array(stride);
+    for (var k = 0; k < stride; k++) out[k] = vals[i * stride + k] + (vals[j * stride + k] - vals[i * stride + k]) * f;
+  }
+  return out;
+}
+function findPassT(root, clip) {
+  var L = null, R = null;
+  root.traverse(function (o) {
+    var nm = o.name || '';
+    if (!L && /^LeftToe/i.test(nm)) L = o;
+    if (!R && /^RightToe/i.test(nm)) R = o;
+  });
+  if (!L || !R) return 0;
+  var m = new THREE.AnimationMixer(root), a = m.clipAction(clip);
+  a.play(); a.weight = 1;
+  var dur = clip.duration || 1, best = 0, bestD = 1e9;
+  var p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
+  for (var i = 0; i < 40; i++) {
+    var t = dur * i / 40;
+    m.setTime(t);
+    root.updateMatrixWorld(true);
+    L.getWorldPosition(p1); R.getWorldPosition(p2);
+    var d = Math.hypot(p1.x - p2.x, p1.z - p2.z);
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  a.stop();
+  return best;
+}
+function buildStandClip(root, clip) {
+  if (!clip || !clip.tracks || !clip.tracks.length) return null;
+  var dur = clip.duration || 1;
+  var t1 = findPassT(root, clip), t2 = (t1 + dur * 0.5) % dur;
+  var tracks = [];
+  for (var i = 0; i < clip.tracks.length; i++) {
+    var tr = clip.tracks[i];
+    var a = trackSample(tr, t1), b = trackSample(tr, t2), mix;
+    if (tr instanceof THREE.QuaternionKeyframeTrack) {
+      mix = new Array(4);
+      THREE.Quaternion.slerpFlat(mix, 0, a, 0, b, 0, 0.5);
+    } else {
+      mix = [];
+      for (var k = 0; k < a.length; k++) mix[k] = (a[k] + b[k]) * 0.5;
+    }
+    var Ctor = tr.constructor;
+    tracks.push(new Ctor(tr.name, [0, 1], mix.concat(mix)));
+  }
+  return new THREE.AnimationClip('stand', 1, tracks);
+}
+
 function makeChar(idx, height, tint, look) {
   var tpl = CHAR[idx % CHAR.length];
   if (!tpl) return null;
@@ -1147,7 +1215,17 @@ function makeChar(idx, height, tint, look) {
       }
     }
   } catch (e) { passT = 0; }
-  return { root: root, mixer: mixer, walk: walkA, run: runA, idle: idleA, height: height || 1.75, runB: 0,
+  /* ---- standing pose ----
+     the models ship with walk + run only, so a standing person is a frozen walk
+     frame. Freezing anywhere in the cycle leaves a stride; instead build a real
+     stand clip: blend the two passing poses (feet closest together, half a cycle
+     apart) into one static pose with the feet together under the body. */
+  var standA = null;
+  try {
+    var scl = buildStandClip(root, tpl.clips.walk);
+    if (scl) { standA = mixer.clipAction(scl); standA.play(); standA.weight = 0; }
+  } catch (e) { standA = null; }
+  return { root: root, mixer: mixer, walk: walkA, run: runA, idle: idleA, stand: standA, height: height || 1.75, runB: 0,
            walkDur: tpl.clips.walk ? tpl.clips.walk.duration : 1, passT: passT };
 }
 function setCharSpeed(c, speed) {
@@ -1155,16 +1233,18 @@ function setCharSpeed(c, speed) {
   var runB = clamp((speed - 2.6) / 1.6, 0, 1);
   c.runB = runB;
   if (still) {
-    /* standing: idle clip if the model has one, otherwise hold a neutral pose */
+    /* standing: the built stand pose, else an idle clip, else hold the passing frame */
     if (!c.stillNow) {
       c.stillNow = true;
-      if (c.idle) { c.idle.paused = false; c.idle.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
+      if (c.stand) { c.stand.paused = false; c.stand.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
+      else if (c.idle) { c.idle.paused = false; c.idle.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
       else if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = c.passT || 0; }
       if (c.run) { c.run.paused = true; c.run.weight = 0; }
     }
     return;
   }
   c.stillNow = false;
+  if (c.stand) c.stand.weight = 0;
   if (c.idle) c.idle.weight = 0;
   if (c.walk) {
     c.walk.paused = false;
@@ -2929,7 +3009,8 @@ window.__MT = {
       h: +(n.char && n.char.height || 0).toFixed(2), state: n.state, speed: +n.speed.toFixed(2),
       walk: n.char && n.char.walk ? { paused: n.char.walk.paused, t: +n.char.walk.time.toFixed(2), w: +n.char.walk.weight.toFixed(2) } : null,
       runw: n.char && n.char.run ? +n.char.run.weight.toFixed(2) : null,
-      idle: n.char && n.char.idle ? { w: +n.char.idle.weight.toFixed(2), paused: n.char.idle.paused } : null };
+      idle: n.char && n.char.idle ? { w: +n.char.idle.weight.toFixed(2), paused: n.char.idle.paused } : null,
+      stand: n.char && n.char.stand ? +n.char.stand.weight.toFixed(2) : null };
   },
   charInfo: function (which) {
     var c = (which === -1 || which === undefined) ? (player.char ? player.char.root : null) : (NPCS[which] ? NPCS[which].char.root : null);
