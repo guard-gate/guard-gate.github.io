@@ -280,6 +280,9 @@ faceFill.position.set(0.6, 2.15, 4.2); scene.add(faceFill);
 var rimLight = new THREE.PointLight(0x7fa6d8, 4, 12, 2);
 rimLight.position.set(-1.6, 3.0, 7.4); scene.add(rimLight);
 /* نور بارد من كشك الأمن جوه الكومباوند */
+var torchLight = new THREE.SpotLight(0xfff4dc, 0, 14, 0.34, 0.45, 1.3);
+torchLight.position.set(0.15, 1.5, 0.2); torchLight.target.position.set(0, 1.1, 3.4);
+scene.add(torchLight); scene.add(torchLight.target);
 var boothLight = new THREE.PointLight(0xffdca8, 5, 8, 2);
 boothLight.position.set(-1.75, 2.45, 1.6); scene.add(boothLight);
 /* نور دافئ من البقالة عبر الشارع */
@@ -621,7 +624,7 @@ var G = {
   shift: 1, money: 0, hearts: 5, running: false, waiting: null, leaving: [],
   leftInShift: 0, ok: 0, bad: 0, dayOk: 0, dayBad: 0, dayMoney: 0,
   spawnTimer: 0, hintTimer: 0, gateT: 0, gateOpen: false, sheetOpen: false, busy: false,
-  up: { heart: 0, patience: 0, pay: 0 }
+  up: { heart: 0, patience: 0, pay: 0 }, torch: false
 };
 var SHOP = [
   { id: 'heart', nm: 'قلب زيادة', ds: 'قلب سادس دائم في كل الشيفتات', price: 120, max: 1 },
@@ -683,12 +686,34 @@ function buyItem(id) {
   writeSave(); renderShop(); hud();
   showToast('اشتريت ' + it.nm, '#ffd21e');
 }
+function setTorch(on) {
+  G.torch = on;
+  var b = document.getElementById('btnTorch');
+  if (b) b.classList.toggle('on', on);
+  if (torchLight) torchLight.intensity = on ? 42 : 0;
+}
+function askBadge() {
+  var v = G.waiting;
+  if (!v) return;
+  if (!v.data.revealed) {
+    v.data.revealed = true;
+    beep(660, 0.07, 0.12);
+    showToast('خدت البطاقة', '#ffd21e');
+  }
+  bubbleFor = null;
+  if (!G.torch) setHint('نوّر بالكشاف على البطاقة عشان تشوفها كويس', false);
+}
 function openShop() { renderShop(); document.getElementById('shop').classList.add('on'); }
 function closeShop() { document.getElementById('shop').classList.remove('on'); }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-buy]');
   if (b) buyItem(b.getAttribute('data-buy'));
 });
+var _ba = document.getElementById('btnAsk');
+if (_ba) _ba.addEventListener('click', askBadge);
+var _bt = document.getElementById('btnTorch');
+if (_bt) _bt.addEventListener('click', function () { setTorch(!G.torch); });
+
 var _bs = document.getElementById('btnShop');
 if (_bs) _bs.addEventListener('click', openShop);
 var _bsc = document.getElementById('btnShopClose');
@@ -1012,6 +1037,9 @@ function flash(color) {
 }
 
 function setButtons(on) {
+  var _a = document.getElementById('btnAsk'), _t = document.getElementById('btnTorch');
+  if (_a) _a.disabled = !on;
+  if (_t) _t.disabled = !on;
   $('#btnOpen').disabled = !on;
   $('#btnRefuse').disabled = !on;
 }
@@ -1226,8 +1254,13 @@ function step(dt) {
   var v = G.waiting;
   if (v && v.state === 'wait' && bubbleFor !== v) {
     bubbleFor = v;
-    $('#bName').textContent = v.data.name;
-    $('#bClaim').textContent = 'ساكن في شقة ' + v.data.claimFlat;
+    if (v.data.revealed) {
+      $('#bName').textContent = v.data.name;
+      $('#bClaim').textContent = 'ساكن في شقة ' + v.data.claimFlat;
+    } else {
+      $('#bName').textContent = 'مش واضح';
+      $('#bClaim').textContent = 'اطلب البطاقة عشان تعرف الاسم';
+    }
     $('#bWhy').textContent = 'السبب: ' + v.data.purpose;
     var bt = document.getElementById('bTime');
     if (bt) bt.textContent = 'وصل ' + $('#clock').textContent + ' ' + $('#ampm').textContent;
