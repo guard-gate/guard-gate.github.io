@@ -620,8 +620,15 @@ var BANNED = ['عصام الشامي', 'بلال عبد الغني', 'سيد ا�
 var G = {
   shift: 1, money: 0, hearts: 5, running: false, waiting: null, leaving: [],
   leftInShift: 0, ok: 0, bad: 0, dayOk: 0, dayBad: 0, dayMoney: 0,
-  spawnTimer: 0, hintTimer: 0, gateT: 0, gateOpen: false, sheetOpen: false, busy: false
+  spawnTimer: 0, hintTimer: 0, gateT: 0, gateOpen: false, sheetOpen: false, busy: false,
+  up: { heart: 0, patience: 0, pay: 0 }
 };
+var SHOP = [
+  { id: 'heart', nm: 'قلب زيادة', ds: 'قلب سادس دائم في كل الشيفتات', price: 120, max: 1 },
+  { id: 'patience', nm: 'صبر أطول', ds: 'الزائر يستنى 3 ثواني زيادة', price: 90, max: 2 },
+  { id: 'pay', nm: 'كوباية شاي', ds: '+2 جنيه على كل قرار صح', price: 150, max: 2 }
+];
+function heartsMax() { return 5 + (G.up.heart || 0); }
 
 /* ورقة السكان على الشاشة */
 function buildSheet() {
@@ -654,6 +661,39 @@ function openSheet() {
   $('#sheet').classList.add('on');
   if (G.waiting) markSheet(G.waiting.data && G.waiting.data.claimFlat);
 }
+function renderShop() {
+  var list = document.getElementById('shopList');
+  if (!list) return;
+  document.getElementById('shopMoney').textContent = G.money;
+  list.innerHTML = SHOP.map(function (it) {
+    var owned = (G.up[it.id] || 0) >= it.max;
+    var afford = G.money >= it.price;
+    var btn = owned
+      ? '<span class="owned">اتعمل ✓</span>'
+      : '<button class="buy" data-buy="' + it.id + '"' + (afford ? '' : ' disabled') + '>' + it.price + ' جنيه</button>';
+    return '<div class="shopRow"><div class="txt"><div class="nm">' + it.nm + '</div><div class="ds">' + it.ds + '</div></div>' + btn + '</div>';
+  }).join('');
+}
+function buyItem(id) {
+  var it = null;
+  for (var i = 0; i < SHOP.length; i++) if (SHOP[i].id === id) it = SHOP[i];
+  if (!it) return;
+  if ((G.up[id] || 0) >= it.max || G.money < it.price) return;
+  G.money -= it.price; G.up[id] = (G.up[id] || 0) + 1;
+  writeSave(); renderShop(); hud();
+  showToast('اشتريت ' + it.nm, '#ffd21e');
+}
+function openShop() { renderShop(); document.getElementById('shop').classList.add('on'); }
+function closeShop() { document.getElementById('shop').classList.remove('on'); }
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-buy]');
+  if (b) buyItem(b.getAttribute('data-buy'));
+});
+var _bs = document.getElementById('btnShop');
+if (_bs) _bs.addEventListener('click', openShop);
+var _bsc = document.getElementById('btnShopClose');
+if (_bsc) _bsc.addEventListener('click', closeShop);
+
 function closeSheet() { G.sheetOpen = false; $('#sheet').classList.remove('on'); }
 
 /* ---------- الشخصيات ---------- */
@@ -869,7 +909,7 @@ function shiftConfig(n) {
   return {
     visitors: 3 + Math.min(9, n),
     flats: Math.min(RESIDENTS.length, 5 + n),
-    patience: Math.max(19, 42 - (n - 1) * 2.4),
+    patience: Math.max(19, 42 - (n - 1) * 2.4) + (G.up.patience || 0) * 3,
     gap: Math.max(0.8, 1.5 - (n - 1) * 0.09),
     pStranger: n <= 1 ? 0.22 : 0.26,
     pMismatch: n >= 2 ? 0.28 : 0,
@@ -919,12 +959,13 @@ function loadSave() {
     if (!raw) return null;
     var d = JSON.parse(raw);
     if (!d || typeof d.shift !== 'number') return null;
+    if (d.up) { G.up.heart = d.up.heart || 0; G.up.patience = d.up.patience || 0; G.up.pay = d.up.pay || 0; }
     return d;
   } catch (e) { return null; }
 }
 function writeSave() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ shift: G.shift, money: G.money, total: G.ok }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ shift: G.shift, money: G.money, total: G.ok, up: G.up }));
   } catch (e) {}
 }
 
@@ -943,7 +984,7 @@ function hud() {
   var _hp = document.getElementById('hearts');
   if (_hp) {
     var _h = '';
-    for (var _i = 0; _i < 5; _i++) _h += '<i style="font-style:normal;opacity:' + (_i < G.hearts ? 1 : 0.22) + '">❤️</i>';
+    for (var _i = 0; _i < heartsMax(); _i++) _h += '<i style="font-style:normal;opacity:' + (_i < G.hearts ? 1 : 0.22) + '">❤️</i>';
     _hp.innerHTML = _h;
     _hp.style.display = 'flex'; _hp.style.gap = '1px';
   }
@@ -1037,7 +1078,7 @@ function onDecision(choice, why) {
   var correct = (choice === v.data.verdict);
   if (correct) {
     STREAK++;
-    var pay = 12 + (STREAK % 3 === 0 ? 6 : 0);
+    var pay = 12 + (G.up.pay || 0) * 2 + (STREAK % 3 === 0 ? 6 : 0);
     G.money += pay; G.ok++; G.dayOk++; G.dayMoney += pay;
     showToast('قرار صح  +' + pay, '#6ee7a0');
     flash('rgba(60,220,140,.28)');
@@ -1127,7 +1168,7 @@ function gateSound() {
 /* ---------- الشيفت: بداية ونهاية ---------- */
 function startShift() {
   var cfg = shiftConfig(G.shift);
-  G.running = true; G.hearts = 5; G.ok = G.ok || 0; G.dayOk = 0; G.dayBad = 0; G.dayMoney = 0;
+  G.running = true; G.hearts = heartsMax(); G.ok = G.ok || 0; G.dayOk = 0; G.dayBad = 0; G.dayMoney = 0;
   G.leftInShift = cfg.visitors; G.shiftTotal = cfg.visitors;
   G.waiting = null; G.busy = false; STREAK = 0;
   VISITORS.forEach(function (v) { scene.remove(v.root); });

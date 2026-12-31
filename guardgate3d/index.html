@@ -220,6 +220,24 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
   radial-gradient(120% 62% at 50% 34%,rgba(255,196,120,.07) 0%,rgba(255,196,120,0) 55%),
   radial-gradient(100% 100% at 50% 45%,rgba(0,0,0,0) 32%,rgba(0,0,0,.72) 100%),
   linear-gradient(180deg,rgba(2,4,8,.72) 0%,rgba(2,4,8,0) 30%,rgba(1,2,5,.6) 100%)}
+
+/* ---------- الدكان ---------- */
+#shop{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  background:rgba(5,5,7,.95);padding:14px}
+#shop.on{display:flex}
+#shop .wallet{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--g-y);
+  font-weight:900;font-size:20px;margin:2px 0 12px}
+#shop .wallet .coin{width:16px;height:16px;border-radius:50%;background:var(--g-y);box-shadow:0 0 10px rgba(255,210,30,.5)}
+#shopList{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
+.shopRow{display:flex;align-items:center;gap:10px;background:var(--g-panel2,#202028);border:1px solid var(--g-line);
+  border-radius:14px;padding:10px 12px;text-align:right}
+.shopRow .txt{flex:1}
+.shopRow .nm{color:#fff;font-weight:900;font-size:14.5px}
+.shopRow .ds{color:var(--g-dim);font-size:11.5px;margin-top:2px;line-height:1.5}
+.shopRow .buy{border:0;border-radius:11px;background:var(--g-y);color:var(--g-ink);font-family:inherit;
+  font-weight:900;font-size:13px;padding:9px 12px;min-width:86px}
+.shopRow .buy[disabled]{background:#2C2C36;color:#6d6d78}
+.shopRow .owned{color:var(--g-green);font-weight:900;font-size:12px}
 </style>
 </head>
 <body>
@@ -315,6 +333,17 @@ html,body{background:var(--g-bg);color:var(--g-txt);font-family:var(--g-font)}
       </div>
       <p class="note" id="endMsg">شغل نضيف. الشيفت اللي بعده أصعب شوية.</p>
       <button class="cta" id="btnNext">الشيفت اللي بعده</button>
+      <button class="link" id="btnShop">الدكان</button>
+    </div>
+  </div>
+
+  <div id="shop">
+    <div class="gcard">
+      <h1>الدكان</h1>
+      <p class="lead">الفلوس اللي كسبتها من الشيفتات تصرفها هنا.</p>
+      <div class="wallet"><span class="coin"></span><b id="shopMoney">0</b></div>
+      <div id="shopList"></div>
+      <button class="cta" id="btnShopClose">رجوع</button>
     </div>
   </div>
 
