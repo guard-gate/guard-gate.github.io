@@ -809,6 +809,7 @@ function buildStation() {
   }
   var fill = new THREE.PointLight(0xfff2e6, 2.4, 8.0, 1.7);
   fill.position.set(0, 2.2, 0); scene.add(fill); LIGHTS.fill = fill;
+  window.__LIGHTS = LIGHTS; window.__SCENE = scene; window.__RENDERER = renderer;
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
   dayLight.position.set(4.6, 6, S.zBack + 2); dayLight.target.position.set(4.6, 0, S.zBack - 4);
   scene.add(dayLight); scene.add(dayLight.target); LIGHTS.day = dayLight;
@@ -1117,6 +1118,10 @@ function makeChar(idx, height, tint, look) {
     }
   });
   if (look !== undefined && look !== null) recolorVertexColors(root, look);
+  if (window.__MTDBG) {
+    window.__CH = window.__CH || [];
+    root.traverse(function (o) { if ((o.isMesh || o.isSkinnedMesh) && o.material && window.__CH.indexOf(o.material) < 0) window.__CH.push(o.material); });
+  }
   var mixer = new THREE.AnimationMixer(root);
   var walkA = null, runA = null, idleA = null;
   if (tpl.clips.walk) { walkA = mixer.clipAction(tpl.clips.walk); walkA.play(); walkA.time = Math.random() * 0.8; walkA.weight = 1; }
