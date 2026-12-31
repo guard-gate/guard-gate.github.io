@@ -1,4 +1,4 @@
-/* عامل مترو — third person station worker */
+/* عامل مترو — third person station worker */ /* b14 */
 (function () {
 'use strict';
 var $ = function (s) { return document.querySelector(s); };
