@@ -661,8 +661,8 @@ function buildStation() {
 
 /* ================= characters ================= */
 var ASSET = 'assets/';
-var CHAR_FILES = [ASSET + 'ped1.glb', ASSET + 'ped2.glb', ASSET + 'ped3.glb', ASSET + 'ped4.glb'];
-var FEMALE = { 3: 1 };
+var CHAR_FILES = [ASSET + 'ped1.glb', ASSET + 'ped2.glb', ASSET + 'ped3.glb'];
+var FEMALE = {};
 var CHAR = [];
 var gltfLoader = new THREE.GLTFLoader();
 var MODEL_FLIP = 0;
@@ -697,12 +697,35 @@ function loadCharacters(progress) {
             if (k === 'running' || k === 'jog') clips.run = clips.run || c;
             if (k === 'stand' || k === 'standing') clips.idle = clips.idle || c;
           });
-          CHAR[i] = { root: root, scale: 1.75 / (size.y || 1.7), sizeY: (size.y || 1.7), bb: bb, clips: clips };
+          var prefix = '';
+          root.traverse(function (o) { if (o.isBone && /^mixamorig:/.test(o.name)) prefix = 'mixamorig'; });
+          CHAR[i] = { root: root, scale: 1.75 / 1.70, sizeY: (size.y || 1.7), bb: bb, clips: clips, prefix: prefix };
           done++; if (progress) progress(done / CHAR_FILES.length); res();
         }, function () { done++; if (progress) progress(done / CHAR_FILES.length); res(); });
       });
     }).catch(function () { done++; if (progress) progress(done / CHAR_FILES.length); });
   }));
+}
+
+/* models that ship without walk/run borrow the shared clips; track names get the model's bone prefix */
+function renameClip(clip, pre) {
+  var c = clip.clone();
+  /* only rotations transfer between rigs: position/scale tracks carry the source model's
+     units and would drag the borrowed rig far from its own rest pose */
+  c.tracks = c.tracks.filter(function (tr) { return !/\.(position|scale)$/.test(tr.name); });
+  c.tracks.forEach(function (tr) { tr.name = pre + tr.name; });
+  return c;
+}
+function borrowClips() {
+  var src = CHAR[0];
+  if (!src || !src.clips.walk) return;
+  for (var i = 0; i < CHAR.length; i++) {
+    var t = CHAR[i];
+    if (!t || t.clips.walk) continue;
+    var pre = t.prefix || '';
+    t.clips.walk = renameClip(src.clips.walk, pre);
+    if (src.clips.run) t.clips.run = renameClip(src.clips.run, pre);
+  }
 }
 
 function parallelTraverse(a, b, cb) {
@@ -805,6 +828,24 @@ function makeChar(idx, height, tint, look) {
   var s = (height || 1.75) / 1.70;
   root.scale.setScalar(s);
   root.position.y = 0;
+  /* some models (Mixamo exports) carry a skeleton that sits far below the origin and is
+     scaled differently from the mesh: measure the bones and fit the model to the ground */
+  (function () {
+    var v = new THREE.Vector3(), mn = Infinity, mx = -Infinity;
+    root.updateMatrixWorld(true);
+    root.traverse(function (o) { if (o.isBone) { v.setFromMatrixPosition(o.matrixWorld); if (v.y < mn) mn = v.y; if (v.y > mx) mx = v.y; } });
+    if (!isFinite(mn) || !isFinite(mx)) return;
+    if (window.__MTDBG) console.log('charfit', idx, 'mn', mn.toFixed(2), 'mx', mx.toFixed(2));
+    if (mn > -0.5) return;
+    var span = mx - mn;
+    if (span < 0.3) return;
+    s *= (height || 1.75) / (span * 1.06);
+    root.scale.setScalar(s);
+    root.updateMatrixWorld(true);
+    mn = Infinity;
+    root.traverse(function (o) { if (o.isBone) { v.setFromMatrixPosition(o.matrixWorld); if (v.y < mn) mn = v.y; } });
+    if (isFinite(mn)) root.position.y = -mn;
+  })();
   root.traverse(function (o) {
     if (o.isMesh || o.isSkinnedMesh) {
       o.frustumCulled = false;
@@ -2265,6 +2306,7 @@ function boot() {
     loadCharacters(function (p) { setLoad(0.15 + p * 0.75, 'بنحمّل الناس… ' + Math.round(p * 100) + '%'); })
   ])
     .then(function () {
+      borrowClips();
       applyClothes();
       for (var ek2 = 0; ek2 < EXPANSION.length; ek2++) if (G.owned[EXPANSION[ek2].k]) buildExpansion(EXPANSION[ek2].k);
       applyStation(G.station);
@@ -2458,7 +2500,26 @@ window.__MT = {
     c.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) out.meshes.push({ n: o.name, vis: o.visible, skin: !!o.isSkinnedMesh, mat: o.material && o.material.type, op: o.material && o.material.opacity, tr: o.material && o.material.transparent, side: o.material && o.material.side, col: o.material && o.material.color && o.material.color.getHexString(), map: !!(o.material && o.material.map), vc: !!(o.material && o.material.vertexColors) }); });
     return out;
   },
-  add: function (m, kid) { var n = spawnNPC({ x: player.pos.x + 1.4, z: player.pos.z - 2.4, kind: 'pax', side: 0, model: m, kid: !!kid }); return NPCS.length - 1; },
+  add: function (m, kid, dx) { var n = spawnNPC({ x: player.pos.x + 1.4 + (dx || 0), z: player.pos.z - 2.4, kind: 'pax', side: 0, model: m, kid: !!kid }); return NPCS.length - 1; },
+  boneInfo: function (i) {
+    var n = NPCS[i]; if (!n || !n.char) return null;
+    var root = n.char.root, out = { bones: 0, hips: null, head: null, meshes: [], minY: 999, maxY: -999 };
+    root.updateMatrixWorld(true);
+    var v = new THREE.Vector3();
+    root.traverse(function (o) {
+      if (o.isBone) {
+        out.bones++;
+        v.setFromMatrixPosition(o.matrixWorld);
+        if (/Hips$/.test(o.name)) out.hips = [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+        if (/Head$/.test(o.name)) out.head = [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+        if (v.y < out.minY) out.minY = +v.y.toFixed(2);
+        if (v.y > out.maxY) out.maxY = +v.y.toFixed(2);
+      }
+      if (o.isSkinnedMesh) out.meshes.push({ n: o.name, vis: o.visible, sc: +o.getWorldScale(new THREE.Vector3()).x.toFixed(3) });
+    });
+    out.group = [+n.group.position.x.toFixed(2), +n.group.position.y.toFixed(2), +n.group.position.z.toFixed(2)];
+    return out;
+  },
   load: function () { return loadGame(); },
   spawn: function (type) { if (type === 'dirt') return addDirt(); if (type === 'fix') return addFix(); return addHelp(); },
   train: function (side) { var t = TRAINS[side < 0 ? 0 : 1]; t.state = 'arriving'; t.group.visible = true; t.z = side < 0 ? -30 : 30; },
