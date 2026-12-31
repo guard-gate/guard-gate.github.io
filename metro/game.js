@@ -1236,15 +1236,14 @@ function setCharSpeed(c, speed) {
     /* standing: the built stand pose, else an idle clip, else hold the passing frame */
     if (!c.stillNow) {
       c.stillNow = true;
-      if (c.stand) { c.stand.paused = false; c.stand.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
+      if (c.stand) { c.stand.paused = false; c.stand.reset(); c.stand.play(); c.stand.fadeIn(0.22); if (c.walk) c.walk.fadeOut(0.22); }
       else if (c.idle) { c.idle.paused = false; c.idle.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
       else if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = c.passT || 0; }
       if (c.run) { c.run.paused = true; c.run.weight = 0; }
     }
     return;
   }
-  c.stillNow = false;
-  if (c.stand) c.stand.weight = 0;
+  if (c.stillNow !== false) { c.stillNow = false; if (c.stand) c.stand.fadeOut(0.18); }
   if (c.idle) c.idle.weight = 0;
   if (c.walk) {
     c.walk.paused = false;
