@@ -1130,7 +1130,8 @@ function makeChar(idx, height, tint, look) {
   if (tpl.clips.walk) { walkA = mixer.clipAction(tpl.clips.walk); walkA.play(); walkA.time = Math.random() * 0.8; walkA.weight = 1; }
   if (tpl.clips.run) { runA = mixer.clipAction(tpl.clips.run); runA.play(); runA.weight = 0; }
   if (tpl.clips.idle) { idleA = mixer.clipAction(tpl.clips.idle); idleA.play(); idleA.weight = 0; }
-  return { root: root, mixer: mixer, walk: walkA, run: runA, idle: idleA, height: height || 1.75, runB: 0 };
+  return { root: root, mixer: mixer, walk: walkA, run: runA, idle: idleA, height: height || 1.75, runB: 0,
+           walkDur: tpl.clips.walk ? tpl.clips.walk.duration : 1 };
 }
 function setCharSpeed(c, speed) {
   var still = speed < 0.18;
@@ -1141,7 +1142,7 @@ function setCharSpeed(c, speed) {
     if (!c.stillNow) {
       c.stillNow = true;
       if (c.idle) { c.idle.paused = false; c.idle.weight = 1; if (c.walk) { c.walk.paused = true; c.walk.weight = 0; } }
-      else if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = 0; }
+      else if (c.walk) { c.walk.paused = true; c.walk.weight = 1; c.walk.time = (c.walkDur || 1) * 0.26; }
       if (c.run) { c.run.paused = true; c.run.weight = 0; }
     }
     return;
@@ -1707,8 +1708,8 @@ function updateNPCs(dt) {
       if (n.boarding && d < 0.6) n.state = 'gone';
     } else {
       n.speed = lerp(n.speed, 0, 1 - Math.pow(0.02, dt));
+      if (n.speed < 0.05) n.speed = 0;
       n.timer += dt;
-
     }
     n.group.position.copy(n.pos);
     n.group.rotation.y = n.yaw;
