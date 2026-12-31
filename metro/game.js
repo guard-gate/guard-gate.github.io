@@ -23,7 +23,7 @@ var S = {
 /* ================= renderer ================= */
 var canvas = document.getElementById('view');
 var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.85));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.97;
@@ -99,15 +99,6 @@ TX.floorRough = tex(512, 512, function (g, w, h) {
   }
   g.globalAlpha = 1;
 }, 1, 1, false);
-TX.floorBump = tex(512, 512, function (g, w, h) {
-  var N = 4, s = w / N;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  for (var ty = 0; ty < N; ty++) for (var tx = 0; tx < N; tx++) {
-    g.fillStyle = '#6a6a6a'; g.fillRect(tx * s + 1, ty * s + 1, s - 2, s - 2);
-    g.fillStyle = '#8a8a8a'; g.fillRect(tx * s + 3, ty * s + 3, s - 6, s - 6);
-  }
-  noise(g, w, h, 1400, 0.12, false);
-}, 1, 1, false);
 /* glazed wall tiles */
 TX.wall = tex(1024, 1024, function (g, w, h) {
   var N = 8, s = w / N;
@@ -129,14 +120,6 @@ TX.wall = tex(1024, 1024, function (g, w, h) {
   }
   g.globalAlpha = 1;
 }, 1, 1);
-TX.wallBump = tex(512, 512, function (g, w, h) {
-  var N = 8, s = w / N;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
-    g.fillStyle = '#7a7a7a'; g.fillRect(x * s + 2, y * s + 2, s - 4, s - 4);
-  }
-  noise(g, w, h, 900, 0.1, false);
-}, 1, 1, false);
 /* ceiling panels */
 TX.ceil = tex(512, 512, function (g, w, h) {
   var N = 4, s = w / N;
@@ -227,7 +210,7 @@ TX.marble = tex(512, 512, function (g, w, h) {
 }, 1, 1);
 /* long station name band that runs along the walls */
 function makeBand(name, sub, line) {
-  return tex(2048, 256, function (g, w, h) {
+  return tex(1280, 160, function (g, w, h) {
     g.fillStyle = '#0d3a6b'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, 12, w, h - 24);
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9);
@@ -311,7 +294,7 @@ function makeStationSign(name, sub) {
     g.fillStyle = '#fff'; g.font = '800 92px system-ui,Tahoma,Arial'; g.fillText('1', 150, h / 2 + 4);
   }, 1, 1);
 }
-TX.stationSign = tex(1024, 320, function (g, w, h) {
+TX.stationSign = tex(768, 240, function (g, w, h) {
   g.fillStyle = '#0f3f75'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
   g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -345,7 +328,7 @@ TX.platSign = tex(512, 190, function (g, w, h) {
 }, 1, 1);
 /* ads */
 function adTexture(bg1, bg2, head, sub, foot) {
-  return tex(512, 640, function (g, w, h) {
+  return tex(320, 400, function (g, w, h) {
     var grd = g.createLinearGradient(0, 0, w, h);
     grd.addColorStop(0, bg1); grd.addColorStop(1, bg2);
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
@@ -508,9 +491,9 @@ function buildStation() {
     scene.add(f);
     return f;
   }
-  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 27), roughnessMap: rep(TX.floorRough, 4, 27), bumpMap: rep(TX.floorBump, 4, 27), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
+  var floorMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 4, 27), roughnessMap: rep(TX.floorRough, 4, 27), roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
   SKIN.floor.push(floorMat);
-  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 12, 9), roughnessMap: rep(TX.floorRough, 12, 9), bumpMap: rep(TX.floorBump, 12, 9), bumpScale: 0.012, roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
+  var hallMat = new THREE.MeshStandardMaterial({ map: rep(TX.floor, 12, 9), roughnessMap: rep(TX.floorRough, 12, 9), roughness: 1.0, metalness: 0.05, color: 0x6d6f6d, envMapIntensity: 0.85 });
   SKIN.floor.push(hallMat);
   slab(S.trench, S.xWall, S.zFar, S.platZ1, floorMat);      /* right platform */
   slab(-S.xWall, -S.trench, S.zFar, S.platZ1, floorMat);    /* left platform */
@@ -565,7 +548,7 @@ function buildStation() {
 
   /* ---- side walls ---- */
   function sideWall(x) {
-    var wm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 26, 3), bumpMap: rep(TX.wallBump, 26, 3), bumpScale: 0.02, roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
+    var wm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 26, 3), roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
     SKIN.wall.push(wm);
     var w = new THREE.Mesh(new THREE.BoxGeometry(0.4, S.ceil + 1.2, S.zBack - S.zFar), wm);
     w.position.set(x + (x > 0 ? 0.2 : -0.2), (S.ceil) / 2, (S.zFar + S.zBack) / 2);
@@ -582,7 +565,7 @@ function buildStation() {
   sideWall(S.xWall); sideWall(-S.xWall);
 
   /* ---- back wall of the hall (ticket windows) ---- */
-  var bwm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 28, 3), bumpMap: rep(TX.wallBump, 28, 3), bumpScale: 0.02, roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
+  var bwm = new THREE.MeshStandardMaterial({ map: rep(TX.wall, 28, 3), roughness: 0.32, metalness: 0.04, color: 0x8d8a81, envMapIntensity: 0.35 });
   SKIN.wall.push(bwm);
   var bw = new THREE.Mesh(new THREE.BoxGeometry(S.xWall * 2, S.ceil + 1.2, 0.4), bwm);
   bw.position.set(0, S.ceil / 2, S.zBack + 0.2); scene.add(bw);
@@ -612,15 +595,22 @@ function buildStation() {
   /* ---- pillars ---- */
   var pillarGeo = new THREE.BoxGeometry(0.62, S.ceil, 0.62);
   var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.46, metalness: 0.05, color: 0x9b978d, envMapIntensity: 0.4 });
+  var pillarSpots = [];
   for (var pz = S.zFar + 5; pz < S.zBack - 3; pz += 6) {
     [5.9, -5.9].forEach(function (x) {
-      var p = new THREE.Mesh(pillarGeo, pillarMat);
-      p.position.set(x, S.ceil / 2, pz); scene.add(p);
-      var base = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.5, 0.78), M.darkSteel);
-      base.position.set(x, 0.25, pz); scene.add(base);
+      pillarSpots.push([x, pz]);
       solid(x - 0.42, x + 0.42, pz - 0.42, pz + 0.42);
     });
   }
+  var pInst2 = new THREE.InstancedMesh(pillarGeo, pillarMat, pillarSpots.length);
+  var bInst2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.78, 0.5, 0.78), M.darkSteel, pillarSpots.length);
+  var im4 = new THREE.Matrix4();
+  for (var ps = 0; ps < pillarSpots.length; ps++) {
+    im4.makeTranslation(pillarSpots[ps][0], S.ceil / 2, pillarSpots[ps][1]); pInst2.setMatrixAt(ps, im4);
+    im4.makeTranslation(pillarSpots[ps][0], 0.25, pillarSpots[ps][1]); bInst2.setMatrixAt(ps, im4);
+  }
+  pInst2.instanceMatrix.needsUpdate = true; bInst2.instanceMatrix.needsUpdate = true;
+  scene.add(pInst2); scene.add(bInst2);
 
   /* ---- hanging signs ---- */
   function hangSign(mat, w, h, x, y, z, ry) {
@@ -811,16 +801,15 @@ function buildStation() {
   var hemi = new THREE.HemisphereLight(0xd6e4f4, 0x221e18, 0.14); scene.add(hemi); LIGHTS.hemi = hemi;
   LIGHTS.p = [];
   var lside = 1;
-  for (var lz = S.zFar + 8; lz < S.zBack; lz += 18) {
+  for (var lz = S.zFar + 8; lz < S.zBack; lz += 26) {
     var l = new THREE.PointLight(0xffeed4, 2.1, 20, 1.6);
     l.position.set(lz < S.platZ1 ? lside * 6.4 : 0, S.ceil - 0.35, lz);
     lside = -lside;
     scene.add(l); LIGHTS.p.push(l);
   }
-  var fill = new THREE.PointLight(0xfff0dc, 1.35, 7.5, 1.7);
+  var fill = new THREE.PointLight(0xfff2e6, 2.4, 8.0, 1.7);
   fill.position.set(0, 2.2, 0); scene.add(fill); LIGHTS.fill = fill;
-  var warm = new THREE.PointLight(0xffb066, 0.8, 12, 1.7);
-  warm.position.set(-6.5, 2.6, S.zBack - 4); scene.add(warm); LIGHTS.p.push(warm);
+  window.__LIGHTS = LIGHTS; window.__SCENE = scene; window.__RENDERER = renderer;
   var dayLight = new THREE.DirectionalLight(0xcfe4f7, 0.5);
   dayLight.position.set(4.6, 6, S.zBack + 2); dayLight.target.position.set(4.6, 0, S.zBack - 4);
   scene.add(dayLight); scene.add(dayLight.target); LIGHTS.day = dayLight;
@@ -925,13 +914,10 @@ var MODEL_FLIP = 0;
 
 function loadEnv() {
   return new Promise(function (res) {
-    try {
-      var pm = new THREE.PMREMGenerator(renderer);
-      new THREE.RGBELoader().load(ASSET + 'env_small.hdr', function (hdr) {
-        scene.environment = pm.fromEquirectangular(hdr).texture;
-        hdr.dispose(); pm.dispose(); res();
-      }, undefined, function () { res(); });
-    } catch (e) { res(); }
+    /* no image-based lighting on a phone: the HDR cost a 512KB download plus a
+       cubemap fetch on every fragment. Plain lights + emissive give the same read. */
+    scene.environment = null;
+    res();
   });
 }
 
@@ -1113,21 +1099,32 @@ function makeChar(idx, height, tint, look) {
         }
         /* keep people readable in the dark station: self-lit by a slice of their own
            texture (keeps colour and detail instead of a black silhouette) + more env */
-        o.material.envMapIntensity = 0.85;
+        /* people: matte, no metal, and a small constant lift from their own texture so
+           faces never crush to black in the dim station. Tuned against a pixel histogram. */
+        o.material.envMapIntensity = 0.25;
+        o.material.roughness = 0.88;
+        o.material.metalness = 0.0;
         if (o.material.map) {
           o.material.map.encoding = THREE.sRGBEncoding;
           o.material.emissive = new THREE.Color(0xffffff);
           o.material.emissiveMap = o.material.map;
-          o.material.emissiveIntensity = 0.22;
+          o.material.emissiveIntensity = 0.16;
         } else {
-          o.material.emissive = new THREE.Color(0x141210);
+          o.material.emissive = new THREE.Color(0x121110);
           o.material.emissiveIntensity = 1;
         }
+        /* lift the whole texture a third: the station is dim, the models are dark,
+           and this raises skin and clothes evenly without the flat look of emissive */
+        o.material.color.multiplyScalar(1.35);
         if (tint) o.material.color.multiply(tint);
       }
     }
   });
   if (look !== undefined && look !== null) recolorVertexColors(root, look);
+  if (window.__MTDBG) {
+    window.__CH = window.__CH || [];
+    root.traverse(function (o) { if ((o.isMesh || o.isSkinnedMesh) && o.material && window.__CH.indexOf(o.material) < 0) window.__CH.push(o.material); });
+  }
   var mixer = new THREE.AnimationMixer(root);
   var walkA = null, runA = null, idleA = null;
   if (tpl.clips.walk) { walkA = mixer.clipAction(tpl.clips.walk); walkA.play(); walkA.time = Math.random() * 0.8; walkA.weight = 1; }
@@ -3088,10 +3085,8 @@ function buildTunnel() {
     st.position.set(0, 3.24, z); TUNNEL.add(st);
   }
   /* a few real lights so the tunnel is not pitch black */
-  for (var lz = TUN.zStart - 14; lz > TUN.zEnd + 10; lz -= 42) {
-    var pl = new THREE.PointLight(0xffeccd, 3.2, 30, 1.1);
-    pl.position.set(0, 3.0, lz); TUNNEL.add(pl); TUN_LIGHTS.push(pl);
-  }
+  /* no point lights down the tunnel: the emissive strips carry it and the cab lamp
+     lights the driver. Eight extra lights were costing every fragment in the game. */
   /* signals */
   var glowTex = tex(64, 64, function (g) {
     var grd = g.createRadialGradient(32, 32, 1, 32, 32, 30);
@@ -3128,9 +3123,7 @@ function buildTunnel() {
   var tac = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, Math.abs(pz1 - pz0)), new THREE.MeshStandardMaterial({ map: rep(TX.tactile, 1, 18), roughness: 0.8 }));
   tac.position.set(-3.95, 0.02, (pz0 + pz1) / 2); TUNNEL.add(tac);
   /* platform lights */
-  for (var pzz = pz0 + 8; pzz < pz1; pzz += 30) {
-    var pl2 = new THREE.PointLight(0xfff1dc, 5.0, 30, 1.15);
-    pl2.position.set(-6.2, 3.2, pzz); TUNNEL.add(pl2); TUN_LIGHTS.push(pl2);
+  for (var pzz = pz0 + 8; pzz < pz1; pzz += 22) {
     var st2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.4), stripMat);
     st2.position.set(-6.2, 3.35, pzz); TUNNEL.add(st2);
   }
