@@ -572,7 +572,7 @@ function buildStation() {
     scene.add(w);
     solid(x + (x > 0 ? 0 : -0.5), x + (x > 0 ? 0.5 : 0), S.zFar, S.zBack);
     /* blue band */
-    var band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x14487f, roughness: 0.45 }));
+    var band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x0d3057, roughness: 0.82, metalness: 0.0 }));
     band.position.set(x - (x > 0 ? 0.22 : -0.22), 2.15, (S.zFar + S.zBack) / 2); scene.add(band);
     var skirt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, S.zBack - S.zFar), new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.7 }));
     skirt.position.set(x - (x > 0 ? 0.22 : -0.22), 0.35, (S.zFar + S.zBack) / 2); scene.add(skirt);
@@ -611,7 +611,7 @@ function buildStation() {
 
   /* ---- pillars ---- */
   var pillarGeo = new THREE.BoxGeometry(0.62, S.ceil, 0.62);
-  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.34, metalness: 0.08, color: 0xa8a49a, envMapIntensity: 0.5 });
+  var pillarMat = new THREE.MeshStandardMaterial({ map: rep(TX.marble, 1, 2), roughness: 0.46, metalness: 0.05, color: 0x9b978d, envMapIntensity: 0.4 });
   for (var pz = S.zFar + 5; pz < S.zBack - 3; pz += 6) {
     [5.9, -5.9].forEach(function (x) {
       var p = new THREE.Mesh(pillarGeo, pillarMat);
@@ -844,8 +844,8 @@ function dressStation() {
   /* station name bands running along both side walls */
   for (var z = S.zFar + 10; z < S.zBack - 6; z += 15) {
     [1, -1].forEach(function (sd) {
-      var b = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 1.05), M.band);
-      b.position.set(sd * (S.xWall - 0.23), 3.35, z);
+      var b = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.8), M.band);
+      b.position.set(sd * (S.xWall - 0.04), 3.3, z);
       b.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2;
       scene.add(b);
     });
@@ -874,8 +874,8 @@ function dressStation() {
   /* posters on the platform walls */
   for (var pz3 = S.zFar + 14; pz3 < S.platZ1 - 4; pz3 += 19) {
     [1, -1].forEach(function (sd) {
-      var ad2 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.5), M.ad[Math.abs(Math.round(pz3)) % M.ad.length]);
-      ad2.position.set(sd * (S.xWall - 0.26), 1.55, pz3);
+      var ad2 = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.32), M.ad[Math.abs(Math.round(pz3)) % M.ad.length]);
+      ad2.position.set(sd * (S.xWall - 0.05), 1.62, pz3);
       ad2.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2;
       scene.add(ad2);
     });
