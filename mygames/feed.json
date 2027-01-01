@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-01T06:10:47+02:00",
+ "updated_at": "2027-01-01T07:11:45+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -12,7 +12,7 @@
    "color": "#F5C518",
    "views": 1139,
    "plays": 161,
-   "downloads": 570,
+   "downloads": 571,
    "rating": null,
    "rating_count": 0,
    "referrers": [
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2027-01-01T06:10:47+02:00",
+  "updated_at": "2027-01-01T07:11:45+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
