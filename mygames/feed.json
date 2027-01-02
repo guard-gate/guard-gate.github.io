@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-02T00:11:00+02:00",
+ "updated_at": "2027-01-02T08:10:00+02:00",
  "source": "itch.io",
  "labels": {
   "launches": "devices opened"
@@ -252,7 +252,7 @@
    "rating_count": 0,
    "referrers": null,
    "comments": [],
-   "launches": 33,
+   "launches": 34,
    "launches_key": "taameya3d",
    "in_channel": true
   }
@@ -261,7 +261,7 @@
   "impressions": 74,
   "clicks": 0,
   "revenue_usd": 0.03,
-  "updated_at": "2027-01-02T00:11:00+02:00",
+  "updated_at": "2027-01-02T08:10:00+02:00",
   "note": "إعلان أدسـتيرا"
  },
  "channels": [
